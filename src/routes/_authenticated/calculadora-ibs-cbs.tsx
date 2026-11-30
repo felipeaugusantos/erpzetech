@@ -1,10 +1,15 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+
+import { supabase } from "@/integrations/supabase/client";
+import { useSessionData } from "@/hooks/useSessionData";
+import { aliquotasDoAno } from "@/lib/ibs-cbs";
 
 import { brl } from "@/lib/format";
 import { PageHeader } from "@/components/app/PageHeader";
 import { ClassificacaoIbsCbs } from "@/components/app/ClassificacaoIbsCbs";
-import { simularItemIbsCbs } from "@/lib/ibs-cbs-simulacao";
+import { simularItemIbsCbs, situacaoIbsCbs } from "@/lib/ibs-cbs-simulacao";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -29,7 +34,50 @@ const numero = (v: string) => {
 };
 const pct = (v: number) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 4 })}%`;
 
+const REGIMES: Record<string, string> = {
+  simples: "Simples Nacional",
+  simples_excesso: "Simples Nacional (excesso de sublimite)",
+  mei: "MEI",
+  presumido: "Lucro Presumido",
+  real: "Lucro Real",
+  normal: "Regime normal",
+};
+
+const SITUACAO: Record<string, string> = {
+  obrigatorio: "A NF-e desta empresa já leva o IBS/CBS.",
+  opcional: "O IBS/CBS ainda é opcional na NF-e desta empresa.",
+  aguardando_nt:
+    "Neste regime a NF-e só passa a levar o IBS/CBS em 2027 (orientação em nota técnica futura); o cálculo é estimativa para planejamento.",
+};
+
 function Calculadora() {
+  const { data: session } = useSessionData();
+  const empresa = session?.empresa ?? null;
+  const [filialId, setFilialId] = useState("empresa");
+  const { data: filiais = [] } = useQuery({
+    queryKey: ["calc-ibs-filiais"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("filiais").select("id, nome, cidade, estado").order("nome");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const { data: configs = [] } = useQuery({
+    queryKey: ["fiscal-config-filiais"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("fiscal_config").select("*");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const filial = filiais.find((f) => f.id === filialId) ?? null;
+  const regime = useMemo(() => {
+    const da = (configs.find((c) => c.filial_id === filialId) ?? null) as Record<string, unknown> | null;
+    const pad = (configs.find((c) => !c.filial_id) ?? null) as Record<string, unknown> | null;
+    return String(da?.["regime_tributario"] ?? pad?.["regime_tributario"] ?? "simples");
+  }, [configs, filialId]);
+  const cidade = filial?.cidade || empresa?.cidade || "";
+  const uf = filial?.estado || empresa?.estado || "";
   const [valor, setValor] = useState("1000,00");
   const [desconto, setDesconto] = useState("");
   const [icms, setIcms] = useState("");
@@ -53,6 +101,9 @@ function Calculadora() {
       }),
     [valor, desconto, icms, pis, cofins, ano, cst, cClass],
   );
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  const situacao = situacaoIbsCbs(regime, ano === hoje.slice(0, 4) ? hoje : `${ano}-01-04`);
+  const aliq = aliquotasDoAno(Number(ano));
 
   const campo = (id: string, rotulo: string, v: string, set: (s: string) => void) => (
     <div className="space-y-1">
@@ -69,6 +120,25 @@ function Calculadora() {
       />
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="space-y-4 rounded-lg border bg-card p-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor="calc-loja">Emitente</Label>
+              <Select value={filialId} onValueChange={setFilialId}>
+                <SelectTrigger id="calc-loja"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="empresa">{empresa?.nome_fantasia || empresa?.razao_social || "Empresa"}</SelectItem>
+                  {filiais.map((f) => (
+                    <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1 text-sm">
+              <p><span className="text-muted-foreground">Regime:</span> {REGIMES[regime] ?? regime}</p>
+              <p><span className="text-muted-foreground">Município:</span> {cidade ? `${cidade}${uf ? `/${uf}` : ""}` : "não informado no cadastro"}</p>
+            </div>
+          </div>
+          <p className="rounded-md bg-muted p-3 text-xs">{SITUACAO[situacao] ?? ""}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             {campo("calc-valor", "Valor da operação (R$)", valor, setValor)}
             {campo("calc-desconto", "Desconto (R$)", desconto, setDesconto)}
@@ -114,6 +184,11 @@ function Calculadora() {
               </dd>
             </dl>
           )}
+          <p className="text-xs text-muted-foreground">
+            {cidade ? `IBS municipal de ${cidade}: ` : "IBS municipal: "}
+            {aliq ? pct(aliq.ibsMun) : "a publicar"} em {ano}. Na transição a lei fixa a mesma alíquota para todos os
+            municípios; a alíquota própria de cada município só passa a valer quando for publicada.
+          </p>
           <p className="text-xs text-muted-foreground">
             2026: CBS 0,9% e IBS 0,1% (alíquotas de teste da transição). De 2027 em diante a CBS depende da alíquota de
             referência ainda não publicada.
