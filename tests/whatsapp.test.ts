@@ -462,3 +462,13 @@ describe("senha dos avisos", () => {
     assert.equal(tokenConfere("segredo-com-mais-de-16", "zt-1", t.slice(1)), false);
   });
 });
+
+it("modelo próprio da clínica sai exatamente como escrito, sem horário nem rodapé extras", async () => {
+  const { textoDoItem } = await import("../src/lib/whatsapp-despacho.ts");
+  const item = { id: "1", tenant_id: "t", instancia: "i", numero: "5516", tipo: "retorno_consulta" as const, tentativas: 0,
+    modelo: "Oi {tutor}, consulta do {pet} às {hora}.", loja: "Clínica", variaveis: { cliente: "Selma", pet: "Aparecido", hora: "14:00", data: "2026-11-30" } };
+  const t = textoDoItem(item);
+  if (t !== "Oi Selma, consulta do Aparecido às 14:00.") throw new Error(t);
+  const padrao = textoDoItem({ ...item, modelo: null });
+  if (!padrao.includes("SAIR")) throw new Error(padrao);
+});

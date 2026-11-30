@@ -39,7 +39,7 @@ describe("teste do lembrete da clínica", () => {
         "Clínica",
         "{tutor}, {pet}: {data} / {data} · {itens}",
       ),
-      "Ana, Thor: 20/11/2026 / 20/11/2026 · V10" + RODAPE_SAIR,
+      "Ana, Thor: 20/11/2026 / 20/11/2026 · V10",
     );
   });
 });

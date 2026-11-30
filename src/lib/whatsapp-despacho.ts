@@ -79,6 +79,7 @@ function textoClinica(item: ItemReservado & { tipo: TipoAvisoClinica }, agora: D
   const v = item.variaveis;
   const texto = (k: string) => (typeof v[k] === "string" ? (v[k] as string) : undefined);
   const padrao = MENSAGEM_PADRAO[modeloClinica(item.tipo, texto("data"), agora)];
+  const proprio = Boolean(item.modelo && item.modelo.trim()) && !Object.values(MENSAGEM_PADRAO).includes(item.modelo!);
   const base = item.modelo && item.modelo.trim() ? item.modelo : padrao;
   const data = texto("data");
   const tutor = texto("cliente");
@@ -93,7 +94,9 @@ function textoClinica(item: ItemReservado & { tipo: TipoAvisoClinica }, agora: D
       ...(data ? { data: dateBR(data) } : {}),
       ...(itens ? { itens } : {}),
       ...(hora ? { hora } : {}),
-    }).trim() + (hora && !base.includes("{hora}") ? `\nHorário da consulta: ${hora}.` : "") + RODAPE_SAIR
+    }).trim() +
+    // modelo da clínica sai exatamente como escrito (ela controla todo o texto); o padrão ganha horário e rodapé
+    (proprio ? "" : (hora && !base.includes("{hora}") ? `\nHorário da consulta: ${hora}.` : "") + RODAPE_SAIR)
   );
 }
 
