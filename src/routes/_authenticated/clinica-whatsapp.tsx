@@ -308,7 +308,7 @@ function WhatsAppClinica() {
           Envia sozinho entre 8h e 20h, com uma pausa entre as mensagens. Tutor que não aceita
           mensagens ou que responde SAIR não recebe. A vacina já agendada não gera lembrete, e o
           lembrete enviado tira o pet da lista manual de reforços. A mensagem que a clínica salvar sai
-          exatamente como escrita: use {hora} para o horário e, se quiser, avise como parar de receber.
+          exatamente como escrita: use {"{hora}"} para o horário e, se quiser, avise como parar de receber.
         </p>
         {[
           {
