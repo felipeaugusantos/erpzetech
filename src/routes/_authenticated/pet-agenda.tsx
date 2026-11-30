@@ -31,8 +31,10 @@ import { useSessionData } from "@/hooks/useSessionData";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useModulosCnae } from "@/lib/cnae";
-import { brl, dateBR } from "@/lib/format";
-import { isoBrasilia } from "@/lib/fuso";
+import { brl, dateBR, timeBR } from "@/lib/format";
+import { isoBrasilia, FUSO_HORARIO } from "@/lib/fuso";
+import { somaDias } from "@/lib/financeiro";
+import { inicioProximaConsulta } from "@/lib/proxima-consulta";
 import {
   FUNCOES_PROFISSIONAL,
   SITUACOES_AGENDA,
@@ -73,18 +75,11 @@ export const Route = createFileRoute("/_authenticated/pet-agenda")({
   component: AgendaModulo,
 });
 
-const hojeISO = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-const somaDias = (iso: string, n: number) => {
-  const d = new Date(`${iso}T12:00:00`);
-  d.setDate(d.getDate() + n);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-const hora = (d: Date) => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const hojeISO = () => isoBrasilia();
+const hora = (d: Date) => timeBR(d.toISOString());
 const diaExtenso = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR", {
+  new Date(`${iso}T12:00:00-03:00`).toLocaleDateString("pt-BR", {
+    timeZone: FUSO_HORARIO,
     weekday: "long",
     day: "2-digit",
     month: "long",
@@ -143,9 +138,8 @@ function Agenda() {
     queryKey: ["pet-agenda", dia],
     refetchInterval: 60_000,
     queryFn: async () => {
-      const ini = new Date(`${dia}T00:00:00`);
-      const fim = new Date(ini);
-      fim.setDate(fim.getDate() + 1);
+      const ini = new Date(`${dia}T00:00:00-03:00`);
+      const fim = new Date(`${somaDias(dia, 1)}T00:00:00-03:00`);
       const [ags, profs, pets, servicos, precos, clientes, pacs, usos] = await Promise.all([
         supabase
           .from("pet_agendamentos")
@@ -579,7 +573,7 @@ function NovoAgendamento({
 
   const selecionados = servicos.filter((s) => escolhidos.includes(s.id));
   const duracao = duracaoTotal(selecionados);
-  const inicio = new Date(`${data}T${horaIni}:00`);
+  const inicio = new Date(inicioProximaConsulta(data, horaIni) ?? NaN);
   const valido = !Number.isNaN(inicio.getTime());
   const fim = valido ? fimDoAtendimento(inicio, duracao) : null;
   const total = selecionados.reduce((s, sv) => {
@@ -802,17 +796,13 @@ function RemarcarDialog({
   onFeito: () => void;
 }) {
   const ini0 = ag.inicio;
-  const [data, setData] = useState(
-    `${ini0.getFullYear()}-${String(ini0.getMonth() + 1).padStart(2, "0")}-${String(ini0.getDate()).padStart(2, "0")}`,
-  );
-  const [horaIni, setHoraIni] = useState(
-    `${String(ini0.getHours()).padStart(2, "0")}:${String(ini0.getMinutes()).padStart(2, "0")}`,
-  );
+  const [data, setData] = useState(isoBrasilia(ini0));
+  const [horaIni, setHoraIni] = useState(hora(ini0));
   const [profId, setProfId] = useState(ag.profissional_id);
 
   const salvar = useMutation({
     mutationFn: async () => {
-      const inicio = new Date(`${data}T${horaIni}:00`);
+      const inicio = new Date(inicioProximaConsulta(data, horaIni) ?? NaN);
       if (Number.isNaN(inicio.getTime())) throw new Error("Informe o dia e a hora.");
       const { error } = await supabase.rpc("pet_reagendar", {
         p_id: ag.id,
