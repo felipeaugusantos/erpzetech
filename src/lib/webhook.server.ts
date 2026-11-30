@@ -17,6 +17,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { DepsWebhook, ProvedorWebhook } from "@/lib/webhook";
 import { tokenNoCabecalho } from "@/lib/webhook";
 import { lerEventoAsaas } from "@/lib/cobranca-gateway";
+import { lerPushPedido, URL_WEBHOOK_SHOPEE_PADRAO } from "@/lib/shopee-api";
 
 const PROVEDORES: Record<string, ProvedorWebhook> = {
   // Cobrança das mensalidades (Asaas). URL no painel do Asaas: https://<app>/api/public/webhooks/asaas, com o token em
@@ -42,6 +43,24 @@ const PROVEDORES: Record<string, ProvedorWebhook> = {
         status: e.status,
       });
       return resultado === "desconhecida" ? "ignorado" : "processado";
+    },
+  },
+  // Pedidos da Shopee (push code 3). URL no app da Shopee: https://<app>/api/public/webhooks/shopee. A Shopee assina
+  // url|corpo com a partner key (SHOPEE_PARTNER_KEY); a URL assinada vem de SHOPEE_WEBHOOK_URL.
+  shopee: {
+    nome: "shopee",
+    segredo: () => process.env["SHOPEE_PARTNER_KEY"],
+    cabecalhoAssinatura: "authorization",
+    textoAssinado: (corpo) => `${process.env["SHOPEE_WEBHOOK_URL"] || URL_WEBHOOK_SHOPEE_PADRAO}|${corpo}`,
+    extrair: (payload) => {
+      const p = lerPushPedido(payload);
+      return p ? { id: `${p.shopId}:${p.orderSn}:${p.status}:${p.atualizado}` } : { id: `aviso:${Date.now()}` };
+    },
+    processar: async (evento) => {
+      const p = lerPushPedido(evento.payload);
+      if (!p) return "ignorado";
+      const { processarPedidoShopee } = await import("@/lib/shopee-api.server");
+      return processarPedidoShopee(p);
     },
   },
   // Outros provedores. Exemplo:

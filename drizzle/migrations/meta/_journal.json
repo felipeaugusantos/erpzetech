@@ -1016,6 +1016,13 @@
       "when": 1796050623919,
       "tag": "0144_shopee_escopo_empresa",
       "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1796062334456,
+      "tag": "0145_shopee_pedidos_produtos",
+      "breakpoints": true
     }
   ]
 }

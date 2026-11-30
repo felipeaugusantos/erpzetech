@@ -183,6 +183,8 @@ import { Route as AuthenticatedRelatorioPetProfissionaisRouteImport } from './ro
 import { Route as AuthenticatedRotaRouteImport } from './routes/_authenticated/rota'
 import { Route as AuthenticatedSalaoRouteImport } from './routes/_authenticated/salao'
 import { Route as AuthenticatedShopeeRouteImport } from './routes/_authenticated/shopee'
+import { Route as AuthenticatedShopeeProdutosRouteImport } from './routes/_authenticated/shopee-produtos'
+import { Route as AuthenticatedShopeeVendasRouteImport } from './routes/_authenticated/shopee-vendas'
 import { Route as AuthenticatedSngpcRouteImport } from './routes/_authenticated/sngpc'
 import { Route as AuthenticatedSugestaoCompraRouteImport } from './routes/_authenticated/sugestao-compra'
 import { Route as AuthenticatedTecnicosRouteImport } from './routes/_authenticated/tecnicos'
@@ -237,6 +239,7 @@ import { Route as PortalReceitaIdRouteImport } from './routes/portal.receita.$id
 import { Route as ApiPublicHooksBackupClientesRouteImport } from './routes/api.public.hooks.backup-clientes'
 import { Route as ApiPublicHooksCobrancaDiariaRouteImport } from './routes/api.public.hooks.cobranca-diaria'
 import { Route as ApiPublicHooksWhatsappDespacharRouteImport } from './routes/api.public.hooks.whatsapp-despachar'
+import { Route as ApiPublicShopeeRetornoRouteImport } from './routes/api.public.shopee.retorno'
 import { Route as ApiPublicTvMonitoramentoRouteImport } from './routes/api.public.tv.monitoramento'
 import { Route as ApiPublicWebhooksProvedorRouteImport } from './routes/api.public.webhooks.$provedor'
 import { Route as ApiPublicWhatsappEventosRouteImport } from './routes/api.public.whatsapp.eventos'
@@ -1219,6 +1222,18 @@ const AuthenticatedShopeeRoute = AuthenticatedShopeeRouteImport.update({
   path: '/shopee',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedShopeeProdutosRoute =
+  AuthenticatedShopeeProdutosRouteImport.update({
+    id: '/shopee-produtos',
+    path: '/shopee-produtos',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedShopeeVendasRoute =
+  AuthenticatedShopeeVendasRouteImport.update({
+    id: '/shopee-vendas',
+    path: '/shopee-vendas',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSngpcRoute = AuthenticatedSngpcRouteImport.update({
   id: '/sngpc',
   path: '/sngpc',
@@ -1524,6 +1539,11 @@ const ApiPublicHooksWhatsappDespacharRoute =
     path: '/api/public/hooks/whatsapp-despachar',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicShopeeRetornoRoute = ApiPublicShopeeRetornoRouteImport.update({
+  id: '/api/public/shopee/retorno',
+  path: '/api/public/shopee/retorno',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTvMonitoramentoRoute =
   ApiPublicTvMonitoramentoRouteImport.update({
     id: '/api/public/tv/monitoramento',
@@ -1723,6 +1743,8 @@ export interface FileRoutesByFullPath {
   '/rota': typeof AuthenticatedRotaRoute
   '/salao': typeof AuthenticatedSalaoRoute
   '/shopee': typeof AuthenticatedShopeeRoute
+  '/shopee-produtos': typeof AuthenticatedShopeeProdutosRoute
+  '/shopee-vendas': typeof AuthenticatedShopeeVendasRoute
   '/sngpc': typeof AuthenticatedSngpcRoute
   '/sugestao-compra': typeof AuthenticatedSugestaoCompraRoute
   '/tecnicos': typeof AuthenticatedTecnicosRoute
@@ -1777,6 +1799,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/backup-clientes': typeof ApiPublicHooksBackupClientesRoute
   '/api/public/hooks/cobranca-diaria': typeof ApiPublicHooksCobrancaDiariaRoute
   '/api/public/hooks/whatsapp-despachar': typeof ApiPublicHooksWhatsappDespacharRoute
+  '/api/public/shopee/retorno': typeof ApiPublicShopeeRetornoRoute
   '/api/public/tv/monitoramento': typeof ApiPublicTvMonitoramentoRoute
   '/api/public/webhooks/$provedor': typeof ApiPublicWebhooksProvedorRoute
   '/api/public/whatsapp/eventos': typeof ApiPublicWhatsappEventosRoute
@@ -1956,6 +1979,8 @@ export interface FileRoutesByTo {
   '/rota': typeof AuthenticatedRotaRoute
   '/salao': typeof AuthenticatedSalaoRoute
   '/shopee': typeof AuthenticatedShopeeRoute
+  '/shopee-produtos': typeof AuthenticatedShopeeProdutosRoute
+  '/shopee-vendas': typeof AuthenticatedShopeeVendasRoute
   '/sngpc': typeof AuthenticatedSngpcRoute
   '/sugestao-compra': typeof AuthenticatedSugestaoCompraRoute
   '/tecnicos': typeof AuthenticatedTecnicosRoute
@@ -2010,6 +2035,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/backup-clientes': typeof ApiPublicHooksBackupClientesRoute
   '/api/public/hooks/cobranca-diaria': typeof ApiPublicHooksCobrancaDiariaRoute
   '/api/public/hooks/whatsapp-despachar': typeof ApiPublicHooksWhatsappDespacharRoute
+  '/api/public/shopee/retorno': typeof ApiPublicShopeeRetornoRoute
   '/api/public/tv/monitoramento': typeof ApiPublicTvMonitoramentoRoute
   '/api/public/webhooks/$provedor': typeof ApiPublicWebhooksProvedorRoute
   '/api/public/whatsapp/eventos': typeof ApiPublicWhatsappEventosRoute
@@ -2191,6 +2217,8 @@ export interface FileRoutesById {
   '/_authenticated/rota': typeof AuthenticatedRotaRoute
   '/_authenticated/salao': typeof AuthenticatedSalaoRoute
   '/_authenticated/shopee': typeof AuthenticatedShopeeRoute
+  '/_authenticated/shopee-produtos': typeof AuthenticatedShopeeProdutosRoute
+  '/_authenticated/shopee-vendas': typeof AuthenticatedShopeeVendasRoute
   '/_authenticated/sngpc': typeof AuthenticatedSngpcRoute
   '/_authenticated/sugestao-compra': typeof AuthenticatedSugestaoCompraRoute
   '/_authenticated/tecnicos': typeof AuthenticatedTecnicosRoute
@@ -2245,6 +2273,7 @@ export interface FileRoutesById {
   '/api/public/hooks/backup-clientes': typeof ApiPublicHooksBackupClientesRoute
   '/api/public/hooks/cobranca-diaria': typeof ApiPublicHooksCobrancaDiariaRoute
   '/api/public/hooks/whatsapp-despachar': typeof ApiPublicHooksWhatsappDespacharRoute
+  '/api/public/shopee/retorno': typeof ApiPublicShopeeRetornoRoute
   '/api/public/tv/monitoramento': typeof ApiPublicTvMonitoramentoRoute
   '/api/public/webhooks/$provedor': typeof ApiPublicWebhooksProvedorRoute
   '/api/public/whatsapp/eventos': typeof ApiPublicWhatsappEventosRoute
@@ -2426,6 +2455,8 @@ export interface FileRouteTypes {
     | '/rota'
     | '/salao'
     | '/shopee'
+    | '/shopee-produtos'
+    | '/shopee-vendas'
     | '/sngpc'
     | '/sugestao-compra'
     | '/tecnicos'
@@ -2480,6 +2511,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/backup-clientes'
     | '/api/public/hooks/cobranca-diaria'
     | '/api/public/hooks/whatsapp-despachar'
+    | '/api/public/shopee/retorno'
     | '/api/public/tv/monitoramento'
     | '/api/public/webhooks/$provedor'
     | '/api/public/whatsapp/eventos'
@@ -2659,6 +2691,8 @@ export interface FileRouteTypes {
     | '/rota'
     | '/salao'
     | '/shopee'
+    | '/shopee-produtos'
+    | '/shopee-vendas'
     | '/sngpc'
     | '/sugestao-compra'
     | '/tecnicos'
@@ -2713,6 +2747,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/backup-clientes'
     | '/api/public/hooks/cobranca-diaria'
     | '/api/public/hooks/whatsapp-despachar'
+    | '/api/public/shopee/retorno'
     | '/api/public/tv/monitoramento'
     | '/api/public/webhooks/$provedor'
     | '/api/public/whatsapp/eventos'
@@ -2893,6 +2928,8 @@ export interface FileRouteTypes {
     | '/_authenticated/rota'
     | '/_authenticated/salao'
     | '/_authenticated/shopee'
+    | '/_authenticated/shopee-produtos'
+    | '/_authenticated/shopee-vendas'
     | '/_authenticated/sngpc'
     | '/_authenticated/sugestao-compra'
     | '/_authenticated/tecnicos'
@@ -2947,6 +2984,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/backup-clientes'
     | '/api/public/hooks/cobranca-diaria'
     | '/api/public/hooks/whatsapp-despachar'
+    | '/api/public/shopee/retorno'
     | '/api/public/tv/monitoramento'
     | '/api/public/webhooks/$provedor'
     | '/api/public/whatsapp/eventos'
@@ -2976,6 +3014,7 @@ export interface RootRouteChildren {
   ApiPublicHooksBackupClientesRoute: typeof ApiPublicHooksBackupClientesRoute
   ApiPublicHooksCobrancaDiariaRoute: typeof ApiPublicHooksCobrancaDiariaRoute
   ApiPublicHooksWhatsappDespacharRoute: typeof ApiPublicHooksWhatsappDespacharRoute
+  ApiPublicShopeeRetornoRoute: typeof ApiPublicShopeeRetornoRoute
   ApiPublicTvMonitoramentoRoute: typeof ApiPublicTvMonitoramentoRoute
   ApiPublicWebhooksProvedorRoute: typeof ApiPublicWebhooksProvedorRoute
   ApiPublicWhatsappEventosRoute: typeof ApiPublicWhatsappEventosRoute
@@ -4202,6 +4241,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedShopeeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/shopee-produtos': {
+      id: '/_authenticated/shopee-produtos'
+      path: '/shopee-produtos'
+      fullPath: '/shopee-produtos'
+      preLoaderRoute: typeof AuthenticatedShopeeProdutosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/shopee-vendas': {
+      id: '/_authenticated/shopee-vendas'
+      path: '/shopee-vendas'
+      fullPath: '/shopee-vendas'
+      preLoaderRoute: typeof AuthenticatedShopeeVendasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/sngpc': {
       id: '/_authenticated/sngpc'
       path: '/sngpc'
@@ -4580,6 +4633,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksWhatsappDespacharRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/shopee/retorno': {
+      id: '/api/public/shopee/retorno'
+      path: '/api/public/shopee/retorno'
+      fullPath: '/api/public/shopee/retorno'
+      preLoaderRoute: typeof ApiPublicShopeeRetornoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/tv/monitoramento': {
       id: '/api/public/tv/monitoramento'
       path: '/api/public/tv/monitoramento'
@@ -4776,6 +4836,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRotaRoute: typeof AuthenticatedRotaRoute
   AuthenticatedSalaoRoute: typeof AuthenticatedSalaoRoute
   AuthenticatedShopeeRoute: typeof AuthenticatedShopeeRoute
+  AuthenticatedShopeeProdutosRoute: typeof AuthenticatedShopeeProdutosRoute
+  AuthenticatedShopeeVendasRoute: typeof AuthenticatedShopeeVendasRoute
   AuthenticatedSngpcRoute: typeof AuthenticatedSngpcRoute
   AuthenticatedSugestaoCompraRoute: typeof AuthenticatedSugestaoCompraRoute
   AuthenticatedTecnicosRoute: typeof AuthenticatedTecnicosRoute
@@ -4992,6 +5054,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRotaRoute: AuthenticatedRotaRoute,
   AuthenticatedSalaoRoute: AuthenticatedSalaoRoute,
   AuthenticatedShopeeRoute: AuthenticatedShopeeRoute,
+  AuthenticatedShopeeProdutosRoute: AuthenticatedShopeeProdutosRoute,
+  AuthenticatedShopeeVendasRoute: AuthenticatedShopeeVendasRoute,
   AuthenticatedSngpcRoute: AuthenticatedSngpcRoute,
   AuthenticatedSugestaoCompraRoute: AuthenticatedSugestaoCompraRoute,
   AuthenticatedTecnicosRoute: AuthenticatedTecnicosRoute,
@@ -5063,6 +5127,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksBackupClientesRoute: ApiPublicHooksBackupClientesRoute,
   ApiPublicHooksCobrancaDiariaRoute: ApiPublicHooksCobrancaDiariaRoute,
   ApiPublicHooksWhatsappDespacharRoute: ApiPublicHooksWhatsappDespacharRoute,
+  ApiPublicShopeeRetornoRoute: ApiPublicShopeeRetornoRoute,
   ApiPublicTvMonitoramentoRoute: ApiPublicTvMonitoramentoRoute,
   ApiPublicWebhooksProvedorRoute: ApiPublicWebhooksProvedorRoute,
   ApiPublicWhatsappEventosRoute: ApiPublicWhatsappEventosRoute,

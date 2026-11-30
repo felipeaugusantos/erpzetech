@@ -434,3 +434,7 @@ Decisão: o restaurante entra como ramo da mesma plataforma (mesmos login, empre
 
 Regras verificadas nesta solicitação: retorno deve gerar lembrete dentro da janela configurada; ficha deve oferecer volta à lista; dose informada deve ser preservada em todo caminho de aplicação e leitura.
 Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem volta e lê dose salva), tela de vacinas compartilhada, aplicação externa, visita offline, executor da fila, clinica_vacina_aplicar, clinica_vacina_registrar_externa, clinica_vacina_offline, clinica_cartao_vacinacao, wa_auto_varrer, _wa_enfileirar, wa_reservar, rodadaDeEnvio, despachar e rota de envio. Apenas os formulários e funções sem seleção explícita foram alterados; agendamento ausente foi ativado com autorização. Histórico, permissões e preferências existentes preservados.
+
+## Shopee
+- [ ] Cadastrar as credenciais do aplicativo Shopee (Partner ID e Partner Key) e conectar a primeira loja
+- [ ] Testar um pedido pago real de ponta a ponta

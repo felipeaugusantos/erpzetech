@@ -15804,6 +15804,136 @@ export type Database = {
         }
         Relationships: []
       }
+      shopee_lojas: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          deposito_id: string | null
+          emitir_nfe: boolean
+          empresa_id: string
+          id: string
+          nome: string | null
+          shop_id: number
+          tenant_id: string
+          updated_at: string
+          usuario_id: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          deposito_id?: string | null
+          emitir_nfe?: boolean
+          empresa_id: string
+          id?: string
+          nome?: string | null
+          shop_id: number
+          tenant_id: string
+          updated_at?: string
+          usuario_id: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          deposito_id?: string | null
+          emitir_nfe?: boolean
+          empresa_id?: string
+          id?: string
+          nome?: string | null
+          shop_id?: number
+          tenant_id?: string
+          updated_at?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopee_lojas_deposito_id_fkey"
+            columns: ["deposito_id"]
+            isOneToOne: false
+            referencedRelation: "depositos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopee_lojas_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shopee_pedidos: {
+        Row: {
+          comprador: string | null
+          created_at: string
+          detalhe: Json | null
+          empresa_id: string
+          erro: string | null
+          id: string
+          nfe_id: string | null
+          order_sn: string
+          pedido_id: string | null
+          shop_id: number
+          situacao: string
+          status_shopee: string
+          total: number | null
+          updated_at: string
+        }
+        Insert: {
+          comprador?: string | null
+          created_at?: string
+          detalhe?: Json | null
+          empresa_id: string
+          erro?: string | null
+          id?: string
+          nfe_id?: string | null
+          order_sn: string
+          pedido_id?: string | null
+          shop_id: number
+          situacao?: string
+          status_shopee: string
+          total?: number | null
+          updated_at?: string
+        }
+        Update: {
+          comprador?: string | null
+          created_at?: string
+          detalhe?: Json | null
+          empresa_id?: string
+          erro?: string | null
+          id?: string
+          nfe_id?: string | null
+          order_sn?: string
+          pedido_id?: string | null
+          shop_id?: number
+          situacao?: string
+          status_shopee?: string
+          total?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopee_pedidos_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopee_pedidos_nfe_id_fkey"
+            columns: ["nfe_id"]
+            isOneToOne: false
+            referencedRelation: "nfe"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopee_pedidos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shopee_preferencias: {
         Row: {
           estoque: boolean
@@ -15830,6 +15960,95 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "empresas"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      shopee_produtos: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          empresa_id: string
+          enviado_em: string | null
+          erro: string | null
+          id: string
+          item_id: number
+          model_id: number
+          preco: number
+          produto_id: string
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          empresa_id: string
+          enviado_em?: string | null
+          erro?: string | null
+          id?: string
+          item_id: number
+          model_id?: number
+          preco: number
+          produto_id: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          empresa_id?: string
+          enviado_em?: string | null
+          erro?: string | null
+          id?: string
+          item_id?: number
+          model_id?: number
+          preco?: number
+          produto_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopee_produtos_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopee_produtos_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shopee_tokens: {
+        Row: {
+          access_token: string
+          expira_em: string
+          refresh_token: string
+          shop_id: number
+          updated_at: string
+        }
+        Insert: {
+          access_token: string
+          expira_em: string
+          refresh_token: string
+          shop_id: number
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string
+          expira_em?: string
+          refresh_token?: string
+          shop_id?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopee_tokens_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: true
+            referencedRelation: "shopee_lojas"
+            referencedColumns: ["shop_id"]
           },
         ]
       }
@@ -17525,6 +17744,7 @@ export type Database = {
         Returns: string
       }
       _saas_tolerancia_dias: { Args: never; Returns: number }
+      _shopee_gestao: { Args: { p_empresa: string }; Returns: boolean }
       _sinal_valor: { Args: { p_texto: string }; Returns: number }
       _sngpc_assinatura: {
         Args: { p_fim: string; p_inicio: string }
@@ -20240,6 +20460,10 @@ export type Database = {
       separacao_salvar: {
         Args: { p_itens: Json; p_pedido_id: string }
         Returns: number
+      }
+      shopee_gerar_venda: {
+        Args: { p_order_sn: string; p_shop_id: number }
+        Returns: Json
       }
       sngpc_cancelar: {
         Args: { p_id: string; p_motivo: string }

@@ -408,6 +408,8 @@ const groups: Group[] = [
       { label: "Plano e assinatura", to: "/planos", icon: Wallet },
       { label: "Assistente WhatsApp", to: "/assistente-whatsapp", icon: MessageCircle },
       { label: "Shopee", to: "/shopee", icon: ShoppingCart },
+      { label: "Vendas Shopee", to: "/shopee-vendas", icon: ShoppingCart },
+      { label: "Produtos Shopee", to: "/shopee-produtos", icon: ShoppingCart },
       { label: "Configurações", to: "/configuracoes", icon: Settings },
       { label: "Backup na nuvem", to: "/backup-nuvem", icon: DatabaseBackup },
       { label: "Chamados de suporte", to: "/chamados", icon: MessageCircle },
@@ -705,7 +707,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               // o menu da empresa é organizado pela administração
               if (i.to === "/menu-personalizado") return souGestao;
               if (i.to === "/assistente-whatsapp") return souGestao;
-              if (i.to === "/shopee") return souGestao;
+              if (i.to === "/shopee" || i.to === "/shopee-vendas" || i.to === "/shopee-produtos") return souGestao;
               // as regras fiscais da empresa são da administração
               if (i.to === "/fiscal-regras") return souGestao;
               // ajustar os tributos aproximados: administração e financeiro (o banco confere de novo)
