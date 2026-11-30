@@ -416,6 +416,7 @@ Decisão: o restaurante entra como ramo da mesma plataforma (mesmos login, empre
 - [ ] Conferir gravação e releitura da dose explícita com conta veterinária e paciente de teste: sessão disponível é administrativa sem vínculo veterinário; nenhuma aplicação real criada.
 
 ## Horários e avisos de retorno
+- [ ] Agendar Aparecido em 30/11/2026 às 14h Brasília, aviso de 60 minutos ao WhatsApp cadastrado da tutora autorizado; bloqueado: sessão do solicitante está na ZE REGISTRA, paciente pertence à Firmino Brindes; sem troca de empresa nem acesso clínico delegado. Agenda autenticada conferida, sem agendamento novo para Aparecido; conexão da empresa do paciente está ativa e aceita avisos. Não criar por acesso privilegiado nem alterar a empresa da conta; precisa identificar conta autorizada da clínica. Recebimento das 13h permanece não verificado.
 - [x] Integrar o horário já disponível na próxima consulta à fila automática; antecedências 60/90/120 minutos e opção de desligar. Funções e campos instalados conferidos, 52 testes de horários/envio passaram e seleção conferida com sessão real.
 - [ ] Conferir salvamento/reabertura e recebimento real: empresa da sessão está com WhatsApp desconectado; falta sessão veterinária com agendamento de teste autorizado. Nenhuma mensagem enviada manualmente, nem consulta real alterada. O retorno do dia 7 não foi identificado pelo usuário.
 
