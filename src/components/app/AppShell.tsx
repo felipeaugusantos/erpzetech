@@ -216,6 +216,7 @@ const groups: Group[] = [
       { label: "Impostos por nota", to: "/impostos-nota", icon: Percent },
       { label: "Configuração de prefeitura", to: "/prefeitura", icon: Landmark },
       { label: "Simulação de nota", to: "/nfe-simulacao", icon: Calculator },
+      { label: "Calculadora IBS/CBS", to: "/calculadora-ibs-cbs", icon: Calculator },
     ],
   },
   {
@@ -459,6 +460,7 @@ const AREA_DA_TELA: Record<string, string> = {
   "/prefeitura": "Fiscal",
   "/certificado-nfse": "Fiscal",
   "/nfe-simulacao": "Notas Fiscais",
+  "/calculadora-ibs-cbs": "Fiscal",
   "/fluxo-caixa": "Financeiro",
 };
 

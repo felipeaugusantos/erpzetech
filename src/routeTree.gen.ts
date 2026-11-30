@@ -30,6 +30,7 @@ import { Route as AuthenticatedBalancaRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedBalancoFiscalRouteImport } from './routes/_authenticated/balanco-fiscal'
 import { Route as AuthenticatedBancoMovimentosRouteImport } from './routes/_authenticated/banco-movimentos'
 import { Route as AuthenticatedCaixaRouteImport } from './routes/_authenticated/caixa'
+import { Route as AuthenticatedCalculadoraIbsCbsRouteImport } from './routes/_authenticated/calculadora-ibs-cbs'
 import { Route as AuthenticatedCardapioRouteImport } from './routes/_authenticated/cardapio'
 import { Route as AuthenticatedCategoriasRouteImport } from './routes/_authenticated/categorias'
 import { Route as AuthenticatedCertificadoNfseRouteImport } from './routes/_authenticated/certificado-nfse'
@@ -353,6 +354,12 @@ const AuthenticatedCaixaRoute = AuthenticatedCaixaRouteImport.update({
   path: '/caixa',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCalculadoraIbsCbsRoute =
+  AuthenticatedCalculadoraIbsCbsRouteImport.update({
+    id: '/calculadora-ibs-cbs',
+    path: '/calculadora-ibs-cbs',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCardapioRoute = AuthenticatedCardapioRouteImport.update({
   id: '/cardapio',
   path: '/cardapio',
@@ -1563,6 +1570,7 @@ export interface FileRoutesByFullPath {
   '/balanco-fiscal': typeof AuthenticatedBalancoFiscalRoute
   '/banco-movimentos': typeof AuthenticatedBancoMovimentosRoute
   '/caixa': typeof AuthenticatedCaixaRoute
+  '/calculadora-ibs-cbs': typeof AuthenticatedCalculadoraIbsCbsRoute
   '/cardapio': typeof AuthenticatedCardapioRoute
   '/categorias': typeof AuthenticatedCategoriasRoute
   '/certificado-nfse': typeof AuthenticatedCertificadoNfseRoute
@@ -1795,6 +1803,7 @@ export interface FileRoutesByTo {
   '/balanco-fiscal': typeof AuthenticatedBalancoFiscalRoute
   '/banco-movimentos': typeof AuthenticatedBancoMovimentosRoute
   '/caixa': typeof AuthenticatedCaixaRoute
+  '/calculadora-ibs-cbs': typeof AuthenticatedCalculadoraIbsCbsRoute
   '/cardapio': typeof AuthenticatedCardapioRoute
   '/categorias': typeof AuthenticatedCategoriasRoute
   '/certificado-nfse': typeof AuthenticatedCertificadoNfseRoute
@@ -2029,6 +2038,7 @@ export interface FileRoutesById {
   '/_authenticated/balanco-fiscal': typeof AuthenticatedBalancoFiscalRoute
   '/_authenticated/banco-movimentos': typeof AuthenticatedBancoMovimentosRoute
   '/_authenticated/caixa': typeof AuthenticatedCaixaRoute
+  '/_authenticated/calculadora-ibs-cbs': typeof AuthenticatedCalculadoraIbsCbsRoute
   '/_authenticated/cardapio': typeof AuthenticatedCardapioRoute
   '/_authenticated/categorias': typeof AuthenticatedCategoriasRoute
   '/_authenticated/certificado-nfse': typeof AuthenticatedCertificadoNfseRoute
@@ -2263,6 +2273,7 @@ export interface FileRouteTypes {
     | '/balanco-fiscal'
     | '/banco-movimentos'
     | '/caixa'
+    | '/calculadora-ibs-cbs'
     | '/cardapio'
     | '/categorias'
     | '/certificado-nfse'
@@ -2495,6 +2506,7 @@ export interface FileRouteTypes {
     | '/balanco-fiscal'
     | '/banco-movimentos'
     | '/caixa'
+    | '/calculadora-ibs-cbs'
     | '/cardapio'
     | '/categorias'
     | '/certificado-nfse'
@@ -2728,6 +2740,7 @@ export interface FileRouteTypes {
     | '/_authenticated/balanco-fiscal'
     | '/_authenticated/banco-movimentos'
     | '/_authenticated/caixa'
+    | '/_authenticated/calculadora-ibs-cbs'
     | '/_authenticated/cardapio'
     | '/_authenticated/categorias'
     | '/_authenticated/certificado-nfse'
@@ -3116,6 +3129,13 @@ declare module '@tanstack/react-router' {
       path: '/caixa'
       fullPath: '/caixa'
       preLoaderRoute: typeof AuthenticatedCaixaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/calculadora-ibs-cbs': {
+      id: '/_authenticated/calculadora-ibs-cbs'
+      path: '/calculadora-ibs-cbs'
+      fullPath: '/calculadora-ibs-cbs'
+      preLoaderRoute: typeof AuthenticatedCalculadoraIbsCbsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/cardapio': {
@@ -4603,6 +4623,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBalancoFiscalRoute: typeof AuthenticatedBalancoFiscalRoute
   AuthenticatedBancoMovimentosRoute: typeof AuthenticatedBancoMovimentosRoute
   AuthenticatedCaixaRoute: typeof AuthenticatedCaixaRoute
+  AuthenticatedCalculadoraIbsCbsRoute: typeof AuthenticatedCalculadoraIbsCbsRoute
   AuthenticatedCardapioRoute: typeof AuthenticatedCardapioRoute
   AuthenticatedCategoriasRoute: typeof AuthenticatedCategoriasRoute
   AuthenticatedCertificadoNfseRoute: typeof AuthenticatedCertificadoNfseRoute
@@ -4811,6 +4832,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBalancoFiscalRoute: AuthenticatedBalancoFiscalRoute,
   AuthenticatedBancoMovimentosRoute: AuthenticatedBancoMovimentosRoute,
   AuthenticatedCaixaRoute: AuthenticatedCaixaRoute,
+  AuthenticatedCalculadoraIbsCbsRoute: AuthenticatedCalculadoraIbsCbsRoute,
   AuthenticatedCardapioRoute: AuthenticatedCardapioRoute,
   AuthenticatedCategoriasRoute: AuthenticatedCategoriasRoute,
   AuthenticatedCertificadoNfseRoute: AuthenticatedCertificadoNfseRoute,
