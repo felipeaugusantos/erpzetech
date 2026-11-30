@@ -181,6 +181,7 @@ import { Route as AuthenticatedRelatorioLocacoesRouteImport } from './routes/_au
 import { Route as AuthenticatedRelatorioPetProfissionaisRouteImport } from './routes/_authenticated/relatorio-pet-profissionais'
 import { Route as AuthenticatedRotaRouteImport } from './routes/_authenticated/rota'
 import { Route as AuthenticatedSalaoRouteImport } from './routes/_authenticated/salao'
+import { Route as AuthenticatedShopeeRouteImport } from './routes/_authenticated/shopee'
 import { Route as AuthenticatedSngpcRouteImport } from './routes/_authenticated/sngpc'
 import { Route as AuthenticatedSugestaoCompraRouteImport } from './routes/_authenticated/sugestao-compra'
 import { Route as AuthenticatedTecnicosRouteImport } from './routes/_authenticated/tecnicos'
@@ -211,6 +212,7 @@ import { Route as AuthenticatedZeTechPlanosRouteImport } from './routes/_authent
 import { Route as AuthenticatedZeTechRelatorioFiscalRouteImport } from './routes/_authenticated/ze-tech-relatorio-fiscal'
 import { Route as AuthenticatedZeTechRelatoriosRouteImport } from './routes/_authenticated/ze-tech-relatorios'
 import { Route as AuthenticatedZeTechRestauracaoRouteImport } from './routes/_authenticated/ze-tech-restauracao'
+import { Route as AuthenticatedZeTechShopeeRouteImport } from './routes/_authenticated/ze-tech-shopee'
 import { Route as AuthenticatedZeTechTecnicosRouteImport } from './routes/_authenticated/ze-tech-tecnicos'
 import { Route as AuthenticatedZeTechTempoRealRouteImport } from './routes/_authenticated/ze-tech-tempo-real'
 import { Route as MenuEmpresaRouteImport } from './routes/menu.$empresa'
@@ -1205,6 +1207,11 @@ const AuthenticatedSalaoRoute = AuthenticatedSalaoRouteImport.update({
   path: '/salao',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedShopeeRoute = AuthenticatedShopeeRouteImport.update({
+  id: '/shopee',
+  path: '/shopee',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSngpcRoute = AuthenticatedSngpcRouteImport.update({
   id: '/sngpc',
   path: '/sngpc',
@@ -1375,6 +1382,12 @@ const AuthenticatedZeTechRestauracaoRoute =
   AuthenticatedZeTechRestauracaoRouteImport.update({
     id: '/ze-tech-restauracao',
     path: '/ze-tech-restauracao',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedZeTechShopeeRoute =
+  AuthenticatedZeTechShopeeRouteImport.update({
+    id: '/ze-tech-shopee',
+    path: '/ze-tech-shopee',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedZeTechTecnicosRoute =
@@ -1701,6 +1714,7 @@ export interface FileRoutesByFullPath {
   '/relatorio-pet-profissionais': typeof AuthenticatedRelatorioPetProfissionaisRoute
   '/rota': typeof AuthenticatedRotaRoute
   '/salao': typeof AuthenticatedSalaoRoute
+  '/shopee': typeof AuthenticatedShopeeRoute
   '/sngpc': typeof AuthenticatedSngpcRoute
   '/sugestao-compra': typeof AuthenticatedSugestaoCompraRoute
   '/tecnicos': typeof AuthenticatedTecnicosRoute
@@ -1731,6 +1745,7 @@ export interface FileRoutesByFullPath {
   '/ze-tech-relatorio-fiscal': typeof AuthenticatedZeTechRelatorioFiscalRoute
   '/ze-tech-relatorios': typeof AuthenticatedZeTechRelatoriosRoute
   '/ze-tech-restauracao': typeof AuthenticatedZeTechRestauracaoRoute
+  '/ze-tech-shopee': typeof AuthenticatedZeTechShopeeRoute
   '/ze-tech-tecnicos': typeof AuthenticatedZeTechTecnicosRoute
   '/ze-tech-tempo-real': typeof AuthenticatedZeTechTempoRealRoute
   '/menu/$empresa': typeof MenuEmpresaRoute
@@ -1931,6 +1946,7 @@ export interface FileRoutesByTo {
   '/relatorio-pet-profissionais': typeof AuthenticatedRelatorioPetProfissionaisRoute
   '/rota': typeof AuthenticatedRotaRoute
   '/salao': typeof AuthenticatedSalaoRoute
+  '/shopee': typeof AuthenticatedShopeeRoute
   '/sngpc': typeof AuthenticatedSngpcRoute
   '/sugestao-compra': typeof AuthenticatedSugestaoCompraRoute
   '/tecnicos': typeof AuthenticatedTecnicosRoute
@@ -1961,6 +1977,7 @@ export interface FileRoutesByTo {
   '/ze-tech-relatorio-fiscal': typeof AuthenticatedZeTechRelatorioFiscalRoute
   '/ze-tech-relatorios': typeof AuthenticatedZeTechRelatoriosRoute
   '/ze-tech-restauracao': typeof AuthenticatedZeTechRestauracaoRoute
+  '/ze-tech-shopee': typeof AuthenticatedZeTechShopeeRoute
   '/ze-tech-tecnicos': typeof AuthenticatedZeTechTecnicosRoute
   '/ze-tech-tempo-real': typeof AuthenticatedZeTechTempoRealRoute
   '/menu/$empresa': typeof MenuEmpresaRoute
@@ -2163,6 +2180,7 @@ export interface FileRoutesById {
   '/_authenticated/relatorio-pet-profissionais': typeof AuthenticatedRelatorioPetProfissionaisRoute
   '/_authenticated/rota': typeof AuthenticatedRotaRoute
   '/_authenticated/salao': typeof AuthenticatedSalaoRoute
+  '/_authenticated/shopee': typeof AuthenticatedShopeeRoute
   '/_authenticated/sngpc': typeof AuthenticatedSngpcRoute
   '/_authenticated/sugestao-compra': typeof AuthenticatedSugestaoCompraRoute
   '/_authenticated/tecnicos': typeof AuthenticatedTecnicosRoute
@@ -2193,6 +2211,7 @@ export interface FileRoutesById {
   '/_authenticated/ze-tech-relatorio-fiscal': typeof AuthenticatedZeTechRelatorioFiscalRoute
   '/_authenticated/ze-tech-relatorios': typeof AuthenticatedZeTechRelatoriosRoute
   '/_authenticated/ze-tech-restauracao': typeof AuthenticatedZeTechRestauracaoRoute
+  '/_authenticated/ze-tech-shopee': typeof AuthenticatedZeTechShopeeRoute
   '/_authenticated/ze-tech-tecnicos': typeof AuthenticatedZeTechTecnicosRoute
   '/_authenticated/ze-tech-tempo-real': typeof AuthenticatedZeTechTempoRealRoute
   '/menu/$empresa': typeof MenuEmpresaRoute
@@ -2395,6 +2414,7 @@ export interface FileRouteTypes {
     | '/relatorio-pet-profissionais'
     | '/rota'
     | '/salao'
+    | '/shopee'
     | '/sngpc'
     | '/sugestao-compra'
     | '/tecnicos'
@@ -2425,6 +2445,7 @@ export interface FileRouteTypes {
     | '/ze-tech-relatorio-fiscal'
     | '/ze-tech-relatorios'
     | '/ze-tech-restauracao'
+    | '/ze-tech-shopee'
     | '/ze-tech-tecnicos'
     | '/ze-tech-tempo-real'
     | '/menu/$empresa'
@@ -2625,6 +2646,7 @@ export interface FileRouteTypes {
     | '/relatorio-pet-profissionais'
     | '/rota'
     | '/salao'
+    | '/shopee'
     | '/sngpc'
     | '/sugestao-compra'
     | '/tecnicos'
@@ -2655,6 +2677,7 @@ export interface FileRouteTypes {
     | '/ze-tech-relatorio-fiscal'
     | '/ze-tech-relatorios'
     | '/ze-tech-restauracao'
+    | '/ze-tech-shopee'
     | '/ze-tech-tecnicos'
     | '/ze-tech-tempo-real'
     | '/menu/$empresa'
@@ -2856,6 +2879,7 @@ export interface FileRouteTypes {
     | '/_authenticated/relatorio-pet-profissionais'
     | '/_authenticated/rota'
     | '/_authenticated/salao'
+    | '/_authenticated/shopee'
     | '/_authenticated/sngpc'
     | '/_authenticated/sugestao-compra'
     | '/_authenticated/tecnicos'
@@ -2886,6 +2910,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ze-tech-relatorio-fiscal'
     | '/_authenticated/ze-tech-relatorios'
     | '/_authenticated/ze-tech-restauracao'
+    | '/_authenticated/ze-tech-shopee'
     | '/_authenticated/ze-tech-tecnicos'
     | '/_authenticated/ze-tech-tempo-real'
     | '/menu/$empresa'
@@ -4150,6 +4175,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSalaoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/shopee': {
+      id: '/_authenticated/shopee'
+      path: '/shopee'
+      fullPath: '/shopee'
+      preLoaderRoute: typeof AuthenticatedShopeeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/sngpc': {
       id: '/_authenticated/sngpc'
       path: '/sngpc'
@@ -4358,6 +4390,13 @@ declare module '@tanstack/react-router' {
       path: '/ze-tech-restauracao'
       fullPath: '/ze-tech-restauracao'
       preLoaderRoute: typeof AuthenticatedZeTechRestauracaoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ze-tech-shopee': {
+      id: '/_authenticated/ze-tech-shopee'
+      path: '/ze-tech-shopee'
+      fullPath: '/ze-tech-shopee'
+      preLoaderRoute: typeof AuthenticatedZeTechShopeeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/ze-tech-tecnicos': {
@@ -4715,6 +4754,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRelatorioPetProfissionaisRoute: typeof AuthenticatedRelatorioPetProfissionaisRoute
   AuthenticatedRotaRoute: typeof AuthenticatedRotaRoute
   AuthenticatedSalaoRoute: typeof AuthenticatedSalaoRoute
+  AuthenticatedShopeeRoute: typeof AuthenticatedShopeeRoute
   AuthenticatedSngpcRoute: typeof AuthenticatedSngpcRoute
   AuthenticatedSugestaoCompraRoute: typeof AuthenticatedSugestaoCompraRoute
   AuthenticatedTecnicosRoute: typeof AuthenticatedTecnicosRoute
@@ -4745,6 +4785,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedZeTechRelatorioFiscalRoute: typeof AuthenticatedZeTechRelatorioFiscalRoute
   AuthenticatedZeTechRelatoriosRoute: typeof AuthenticatedZeTechRelatoriosRoute
   AuthenticatedZeTechRestauracaoRoute: typeof AuthenticatedZeTechRestauracaoRoute
+  AuthenticatedZeTechShopeeRoute: typeof AuthenticatedZeTechShopeeRoute
   AuthenticatedZeTechTecnicosRoute: typeof AuthenticatedZeTechTecnicosRoute
   AuthenticatedZeTechTempoRealRoute: typeof AuthenticatedZeTechTempoRealRoute
   AuthenticatedClinicaBularioIdRoute: typeof AuthenticatedClinicaBularioIdRoute
@@ -4928,6 +4969,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedRelatorioPetProfissionaisRoute,
   AuthenticatedRotaRoute: AuthenticatedRotaRoute,
   AuthenticatedSalaoRoute: AuthenticatedSalaoRoute,
+  AuthenticatedShopeeRoute: AuthenticatedShopeeRoute,
   AuthenticatedSngpcRoute: AuthenticatedSngpcRoute,
   AuthenticatedSugestaoCompraRoute: AuthenticatedSugestaoCompraRoute,
   AuthenticatedTecnicosRoute: AuthenticatedTecnicosRoute,
@@ -4959,6 +5001,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedZeTechRelatorioFiscalRoute,
   AuthenticatedZeTechRelatoriosRoute: AuthenticatedZeTechRelatoriosRoute,
   AuthenticatedZeTechRestauracaoRoute: AuthenticatedZeTechRestauracaoRoute,
+  AuthenticatedZeTechShopeeRoute: AuthenticatedZeTechShopeeRoute,
   AuthenticatedZeTechTecnicosRoute: AuthenticatedZeTechTecnicosRoute,
   AuthenticatedZeTechTempoRealRoute: AuthenticatedZeTechTempoRealRoute,
   AuthenticatedClinicaBularioIdRoute: AuthenticatedClinicaBularioIdRoute,

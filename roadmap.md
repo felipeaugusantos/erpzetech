@@ -1,5 +1,12 @@
 # Roadmap
 
+## Shopee — módulo adicional
+- [x] Tela de contratação e situação do módulo por empresa, sem preço presumido nem cobrança automática.
+- [x] Gestão de liberação pela equipe Ze Tech, sem alterar outros módulos ou permissões.
+- [x] Preferências de integração persistidas para empresas liberadas; sem simular conexão ou sincronização.
+- [x] Conferir acesso, liberação/revogação e reabertura das preferências com testes e conta autorizada: 17 testes passaram; conferido na própria empresa, liberação temporária revogada e preferências restauradas; nenhuma cobrança, produto ou pedido criado.
+- [ ] Conexão e sincronização reais de produtos, estoque e pedidos: dependem do aplicativo e credenciais oficiais da Shopee; fora desta etapa de preparação comercial.
+
 - [x] Preparar configurações do assistente WhatsApp para todos os negócios, sem preço ou ativação: nome, boas-vindas, responsável humano e preferências de orçamento/agendamento. Salvar/reabrir conferido com conta real; nome temporário restaurado, sem mensagens ou cobrança.
 - [ ] Assistente WhatsApp operacional 24 horas: recepção durável, respostas de IA, orçamento pelos preços da empresa, reserva real por agenda e transferência humana; adicional pago com preço ainda indefinido. Contratação e cobrança aguardam definição comercial; respostas reais ainda não ativadas.
 

@@ -406,6 +406,7 @@ const groups: Group[] = [
       { label: "Filial extra", to: "/filial-extra", icon: Building2 },
       { label: "Plano e assinatura", to: "/planos", icon: Wallet },
       { label: "Assistente WhatsApp", to: "/assistente-whatsapp", icon: MessageCircle },
+      { label: "Shopee", to: "/shopee", icon: ShoppingCart },
       { label: "Configurações", to: "/configuracoes", icon: Settings },
       { label: "Backup na nuvem", to: "/backup-nuvem", icon: DatabaseBackup },
       { label: "Chamados de suporte", to: "/chamados", icon: MessageCircle },
@@ -702,6 +703,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               // o menu da empresa é organizado pela administração
               if (i.to === "/menu-personalizado") return souGestao;
               if (i.to === "/assistente-whatsapp") return souGestao;
+              if (i.to === "/shopee") return souGestao;
               // as regras fiscais da empresa são da administração
               if (i.to === "/fiscal-regras") return souGestao;
               // ajustar os tributos aproximados: administração e financeiro (o banco confere de novo)
@@ -788,6 +790,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       { label: "Tempo real das lojas", to: "/ze-tech-tempo-real", icon: Gauge },
       { label: "Clientes da rede", to: "/ze-tech-clientes", icon: Users },
       { label: "Contrato da clínica", to: "/ze-tech-contratos", icon: Stethoscope },
+      { label: "Adicional Shopee", to: "/ze-tech-shopee", icon: ShoppingCart },
       { label: "Backup por cliente", to: "/ze-tech-backups", icon: DatabaseBackup },
       { label: "Restauração de backup", to: "/ze-tech-restauracao", icon: DatabaseBackup },
       { label: "Lojas da rede", to: "/ze-tech-lojas", icon: Building2 },

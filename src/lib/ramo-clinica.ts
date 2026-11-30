@@ -9,7 +9,7 @@ import {
 
 /** Liberação que é de outro ramo (a clínica, o pet shop e o marcador "sem pet shop" não contam). */
 const ehOutroModulo = (m: string) =>
-  m !== "clinica" && m !== "petshop" && m !== MARCADOR_SEM_PETSHOP;
+  m !== "clinica" && m !== "petshop" && m !== MARCADOR_SEM_PETSHOP && m !== "shopee";
 
 /**
  * Itens da área Pet shop que a clínica sem pet shop mantém, porque a clínica depende deles: cadastro de pets e tutores, contatos,

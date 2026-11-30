@@ -15804,6 +15804,35 @@ export type Database = {
         }
         Relationships: []
       }
+      shopee_preferencias: {
+        Row: {
+          estoque: boolean
+          pedidos: boolean
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          estoque?: boolean
+          pedidos?: boolean
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          estoque?: boolean
+          pedidos?: boolean
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopee_preferencias_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sngpc_documentos: {
         Row: {
           cancelado_em: string | null
