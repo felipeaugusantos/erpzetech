@@ -52,6 +52,7 @@ import { Route as AuthenticatedClinicaFilaRouteImport } from './routes/_authenti
 import { Route as AuthenticatedClinicaInternacaoRouteImport } from './routes/_authenticated/clinica-internacao'
 import { Route as AuthenticatedClinicaInternacaoHistoricoRouteImport } from './routes/_authenticated/clinica-internacao-historico'
 import { Route as AuthenticatedClinicaLaudosRouteImport } from './routes/_authenticated/clinica-laudos'
+import { Route as AuthenticatedClinicaLembretesRouteImport } from './routes/_authenticated/clinica-lembretes'
 import { Route as AuthenticatedClinicaOfflineRouteImport } from './routes/_authenticated/clinica-offline'
 import { Route as AuthenticatedClinicaPainelRouteImport } from './routes/_authenticated/clinica-painel'
 import { Route as AuthenticatedClinicaPortalRouteImport } from './routes/_authenticated/clinica-portal'
@@ -476,6 +477,12 @@ const AuthenticatedClinicaLaudosRoute =
   AuthenticatedClinicaLaudosRouteImport.update({
     id: '/clinica-laudos',
     path: '/clinica-laudos',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedClinicaLembretesRoute =
+  AuthenticatedClinicaLembretesRouteImport.update({
+    id: '/clinica-lembretes',
+    path: '/clinica-lembretes',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedClinicaOfflineRoute =
@@ -1565,6 +1572,7 @@ export interface FileRoutesByFullPath {
   '/clinica-internacao': typeof AuthenticatedClinicaInternacaoRoute
   '/clinica-internacao-historico': typeof AuthenticatedClinicaInternacaoHistoricoRoute
   '/clinica-laudos': typeof AuthenticatedClinicaLaudosRoute
+  '/clinica-lembretes': typeof AuthenticatedClinicaLembretesRoute
   '/clinica-offline': typeof AuthenticatedClinicaOfflineRoute
   '/clinica-painel': typeof AuthenticatedClinicaPainelRoute
   '/clinica-portal': typeof AuthenticatedClinicaPortalRoute
@@ -1794,6 +1802,7 @@ export interface FileRoutesByTo {
   '/clinica-internacao': typeof AuthenticatedClinicaInternacaoRoute
   '/clinica-internacao-historico': typeof AuthenticatedClinicaInternacaoHistoricoRoute
   '/clinica-laudos': typeof AuthenticatedClinicaLaudosRoute
+  '/clinica-lembretes': typeof AuthenticatedClinicaLembretesRoute
   '/clinica-offline': typeof AuthenticatedClinicaOfflineRoute
   '/clinica-painel': typeof AuthenticatedClinicaPainelRoute
   '/clinica-portal': typeof AuthenticatedClinicaPortalRoute
@@ -2025,6 +2034,7 @@ export interface FileRoutesById {
   '/_authenticated/clinica-internacao': typeof AuthenticatedClinicaInternacaoRoute
   '/_authenticated/clinica-internacao-historico': typeof AuthenticatedClinicaInternacaoHistoricoRoute
   '/_authenticated/clinica-laudos': typeof AuthenticatedClinicaLaudosRoute
+  '/_authenticated/clinica-lembretes': typeof AuthenticatedClinicaLembretesRoute
   '/_authenticated/clinica-offline': typeof AuthenticatedClinicaOfflineRoute
   '/_authenticated/clinica-painel': typeof AuthenticatedClinicaPainelRoute
   '/_authenticated/clinica-portal': typeof AuthenticatedClinicaPortalRoute
@@ -2256,6 +2266,7 @@ export interface FileRouteTypes {
     | '/clinica-internacao'
     | '/clinica-internacao-historico'
     | '/clinica-laudos'
+    | '/clinica-lembretes'
     | '/clinica-offline'
     | '/clinica-painel'
     | '/clinica-portal'
@@ -2485,6 +2496,7 @@ export interface FileRouteTypes {
     | '/clinica-internacao'
     | '/clinica-internacao-historico'
     | '/clinica-laudos'
+    | '/clinica-lembretes'
     | '/clinica-offline'
     | '/clinica-painel'
     | '/clinica-portal'
@@ -2715,6 +2727,7 @@ export interface FileRouteTypes {
     | '/_authenticated/clinica-internacao'
     | '/_authenticated/clinica-internacao-historico'
     | '/_authenticated/clinica-laudos'
+    | '/_authenticated/clinica-lembretes'
     | '/_authenticated/clinica-offline'
     | '/_authenticated/clinica-painel'
     | '/_authenticated/clinica-portal'
@@ -3232,6 +3245,13 @@ declare module '@tanstack/react-router' {
       path: '/clinica-laudos'
       fullPath: '/clinica-laudos'
       preLoaderRoute: typeof AuthenticatedClinicaLaudosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/clinica-lembretes': {
+      id: '/_authenticated/clinica-lembretes'
+      path: '/clinica-lembretes'
+      fullPath: '/clinica-lembretes'
+      preLoaderRoute: typeof AuthenticatedClinicaLembretesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/clinica-offline': {
@@ -4566,6 +4586,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedClinicaInternacaoRoute: typeof AuthenticatedClinicaInternacaoRoute
   AuthenticatedClinicaInternacaoHistoricoRoute: typeof AuthenticatedClinicaInternacaoHistoricoRoute
   AuthenticatedClinicaLaudosRoute: typeof AuthenticatedClinicaLaudosRoute
+  AuthenticatedClinicaLembretesRoute: typeof AuthenticatedClinicaLembretesRoute
   AuthenticatedClinicaOfflineRoute: typeof AuthenticatedClinicaOfflineRoute
   AuthenticatedClinicaPainelRoute: typeof AuthenticatedClinicaPainelRoute
   AuthenticatedClinicaPortalRoute: typeof AuthenticatedClinicaPortalRoute
@@ -4773,6 +4794,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedClinicaInternacaoHistoricoRoute:
     AuthenticatedClinicaInternacaoHistoricoRoute,
   AuthenticatedClinicaLaudosRoute: AuthenticatedClinicaLaudosRoute,
+  AuthenticatedClinicaLembretesRoute: AuthenticatedClinicaLembretesRoute,
   AuthenticatedClinicaOfflineRoute: AuthenticatedClinicaOfflineRoute,
   AuthenticatedClinicaPainelRoute: AuthenticatedClinicaPainelRoute,
   AuthenticatedClinicaPortalRoute: AuthenticatedClinicaPortalRoute,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -241,6 +241,7 @@ function WhatsAppClinica() {
       <PageHeader
         title="WhatsApp da clínica"
         description="Lembretes de vacina e de retorno enviados pelo sistema, na mesma conexão de WhatsApp da empresa. Use um número só da clínica: a conexão é pelo WhatsApp Web, não oficial, e o WhatsApp pode restringir números que enviam em excesso."
+        actions={<Button variant="outline" asChild><Link to="/clinica-lembretes" search={{ inicio: "", fim: "", status: "todos", pagina: 1 }}>Lembretes enviados</Link></Button>}
       />
 
       <div className="panel mb-6 max-w-2xl space-y-3 p-4">

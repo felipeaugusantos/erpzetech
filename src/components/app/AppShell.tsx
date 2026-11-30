@@ -299,6 +299,7 @@ const groups: Group[] = [
       { label: "Painel de vacinas", to: "/clinica-vacinas-painel", icon: Syringe },
       { label: "Reforços de vacina", to: "/clinica-reforcos", icon: MessageCircle },
       { label: "WhatsApp da clínica", to: "/clinica-whatsapp", icon: MessageCircle },
+      { label: "Lembretes enviados", to: "/clinica-lembretes", icon: Send },
       { label: "Campanhas WhatsApp", to: "/clinica-campanhas", icon: Send },
       { label: "Internações a cobrar", to: "/clinica-cobrancas", icon: BedDouble },
     ],
@@ -715,6 +716,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 i.to === "/clinica-whatsapp"
               )
                 return souGestao || souRecepcao;
+              if (i.to === "/clinica-lembretes") return souGestao || souRecepcao || souVeterinario;
               // a recepção registra a fila e o veterinário acompanha e chama o próximo
               if (i.to === "/clinica-campanhas") return souGestao || souVeterinario;
               if (i.to === "/clinica-fila") return souGestao || souRecepcao || souVeterinario;
