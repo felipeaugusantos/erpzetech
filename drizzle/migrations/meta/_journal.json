@@ -995,6 +995,13 @@
       "when": 1795816433178,
       "tag": "0141_campanha_modelos_desativacao_gestores",
       "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1796047063679,
+      "tag": "0142_clinica_lembretes_por_horario",
+      "breakpoints": true
     }
   ]
 }

@@ -84,6 +84,7 @@ function textoClinica(item: ItemReservado & { tipo: TipoAvisoClinica }, agora: D
   const tutor = texto("cliente");
   const pet = texto("pet");
   const itens = texto("itens");
+  const hora = texto("hora");
   return (
     montarMensagem(base, {
       ...(tutor ? { tutor } : {}),
@@ -91,7 +92,8 @@ function textoClinica(item: ItemReservado & { tipo: TipoAvisoClinica }, agora: D
       ...(item.loja ? { loja: item.loja } : {}),
       ...(data ? { data: dateBR(data) } : {}),
       ...(itens ? { itens } : {}),
-    }).trim() + RODAPE_SAIR
+      ...(hora ? { hora } : {}),
+    }).trim() + (hora && !base.includes("{hora}") ? `\nHorário da consulta: ${hora}.` : "") + RODAPE_SAIR
   );
 }
 

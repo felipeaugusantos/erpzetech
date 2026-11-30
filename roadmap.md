@@ -415,5 +415,9 @@ Decisão: o restaurante entra como ramo da mesma plataforma (mesmos login, empre
 - [x] Rotina automática autorizada ativa a cada 5 minutos. Rodada real respondeu 200, criou e enviou dois lembretes sem erro e com identificadores salvos; recebimento final ainda não confirmado pelos retornos do WhatsApp.
 - [ ] Conferir gravação e releitura da dose explícita com conta veterinária e paciente de teste: sessão disponível é administrativa sem vínculo veterinário; nenhuma aplicação real criada.
 
+## Horários e avisos de retorno
+- [x] Integrar o horário já disponível na próxima consulta à fila automática; antecedências 60/90/120 minutos e opção de desligar. Funções e campos instalados conferidos, 52 testes de horários/envio passaram e seleção conferida com sessão real.
+- [ ] Conferir salvamento/reabertura e recebimento real: empresa da sessão está com WhatsApp desconectado; falta sessão veterinária com agendamento de teste autorizado. Nenhuma mensagem enviada manualmente, nem consulta real alterada. O retorno do dia 7 não foi identificado pelo usuário.
+
 Regras verificadas nesta solicitação: retorno deve gerar lembrete dentro da janela configurada; ficha deve oferecer volta à lista; dose informada deve ser preservada em todo caminho de aplicação e leitura.
 Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem volta e lê dose salva), tela de vacinas compartilhada, aplicação externa, visita offline, executor da fila, clinica_vacina_aplicar, clinica_vacina_registrar_externa, clinica_vacina_offline, clinica_cartao_vacinacao, wa_auto_varrer, _wa_enfileirar, wa_reservar, rodadaDeEnvio, despachar e rota de envio. Apenas os formulários e funções sem seleção explícita foram alterados; agendamento ausente foi ativado com autorização. Histórico, permissões e preferências existentes preservados.

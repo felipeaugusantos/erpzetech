@@ -11171,6 +11171,7 @@ export type Database = {
           fim: string
           id: string
           inicio: string
+          lembrete_minutos: number | null
           motivo: string | null
           observacoes: string | null
           pet_id: string
@@ -11189,6 +11190,7 @@ export type Database = {
           fim: string
           id?: string
           inicio: string
+          lembrete_minutos?: number | null
           motivo?: string | null
           observacoes?: string | null
           pet_id: string
@@ -11207,6 +11209,7 @@ export type Database = {
           fim?: string
           id?: string
           inicio?: string
+          lembrete_minutos?: number | null
           motivo?: string | null
           observacoes?: string | null
           pet_id?: string
@@ -16887,6 +16890,7 @@ export type Database = {
           reforco_dias_antes: number
           reforco_dias_atraso: number
           retorno_dias_antes: number
+          retorno_minutos_antes: number
           tenant_id: string
         }
         Insert: {
@@ -16903,6 +16907,7 @@ export type Database = {
           reforco_dias_antes?: number
           reforco_dias_atraso?: number
           retorno_dias_antes?: number
+          retorno_minutos_antes?: number
           tenant_id?: string
         }
         Update: {
@@ -16919,6 +16924,7 @@ export type Database = {
           reforco_dias_antes?: number
           reforco_dias_atraso?: number
           retorno_dias_antes?: number
+          retorno_minutos_antes?: number
           tenant_id?: string
         }
         Relationships: [
@@ -17520,6 +17526,7 @@ export type Database = {
         Returns: string
       }
       _wa_numero: { Args: { p_texto: string }; Returns: string }
+      _wa_retorno_horario_enfileirar: { Args: never; Returns: number }
       _wa_variaveis: {
         Args: { p_ref: string; p_tenant: string; p_tipo: string }
         Returns: Json
@@ -18084,6 +18091,10 @@ export type Database = {
       clinica_wa_enfileirar: {
         Args: { p_referencia: string; p_tipo: string }
         Returns: string
+      }
+      clinica_wa_horario_salvar: {
+        Args: { p_minutos: number }
+        Returns: undefined
       }
       clinica_wa_mensagem_cancelar: {
         Args: { p_id: string }

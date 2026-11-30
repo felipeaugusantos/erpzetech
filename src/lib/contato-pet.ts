@@ -61,7 +61,7 @@ export const CAMPOS_MENSAGEM: Record<TipoMensagem, string[]> = {
   retorno_clinica: ["data"],
   vacina_antes: ["data", "itens"],
   vacina_atrasada: ["data", "itens"],
-  consulta_antes: ["data"],
+  consulta_antes: ["data", "hora"],
 };
 
 /** Lista de nomes em português: "A", "A e B", "A, B e C". */

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -68,6 +69,7 @@ type Config = {
   reforco_dias_antes: number;
   reforco_dias_atraso: number;
   retorno_dias_antes: number;
+  retorno_minutos_antes: number;
 };
 
 type Linha = {
@@ -104,7 +106,7 @@ function WhatsAppClinica() {
       const { data, error } = await supabase
         .from("wa_config")
         .select(
-          "estado, numero, auto_reforco, auto_retorno, reforco_dias_antes, reforco_dias_atraso, retorno_dias_antes",
+          "estado, numero, auto_reforco, auto_retorno, reforco_dias_antes, reforco_dias_atraso, retorno_dias_antes, retorno_minutos_antes",
         )
         .maybeSingle();
       if (error) throw error;
@@ -176,6 +178,18 @@ function WhatsAppClinica() {
   }, [esperando]);
 
   const [dias, setDias] = useState({ reforcoAntes: 3, reforcoAtraso: 7, retornoAntes: 2 });
+  const [minutosRetorno, setMinutosRetorno] = useState("120");
+  useEffect(() => {
+    if (config) setMinutosRetorno(String(config.retorno_minutos_antes));
+  }, [config]);
+  const horario = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc("clinica_wa_horario_salvar", { p_minutos: Number(minutosRetorno) });
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Lembrete por horário salvo."); refresh(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
   useEffect(() => {
     if (config)
       setDias({
@@ -323,6 +337,20 @@ function WhatsAppClinica() {
         ))}
         <div className="space-y-2 rounded border p-3">
           <h3 className="text-xs font-semibold">Regras de envio</h3>
+          <div className="space-y-2 border-b pb-3">
+            <Label htmlFor="retorno-minutos">Consulta agendada: antecedência do lembrete</Label>
+            <Select value={minutosRetorno} onValueChange={setMinutosRetorno} disabled={!podeRegras || horario.isPending}>
+              <SelectTrigger id="retorno-minutos"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="120">2 horas antes</SelectItem>
+                <SelectItem value="90">1 hora e 30 minutos antes</SelectItem>
+                <SelectItem value="60">1 hora antes</SelectItem>
+                <SelectItem value="0">Desligado</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">Também aos sábados, domingos e segundas-feiras, entre 8h e 20h (Brasília). Verificação a cada 5 minutos; o envio depende da conexão e pode atrasar. Consultas sem horário mantêm o aviso por data.</p>
+            {podeRegras && <Button size="sm" variant="outline" disabled={estado !== "conectada" || horario.isPending} onClick={() => horario.mutate()}>{horario.isPending ? "Salvando…" : "Salvar antecedência"}</Button>}
+          </div>
           <div className="grid items-end gap-3 sm:grid-cols-3">
             {[
               {

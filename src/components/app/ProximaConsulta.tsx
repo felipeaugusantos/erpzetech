@@ -23,6 +23,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { dateTimeBR } from "@/lib/format";
 import { isoBrasilia } from "@/lib/fuso";
 import { erroProximaConsulta, inicioProximaConsulta } from "@/lib/proxima-consulta";
+import { instanteLembreteRetorno } from "@/lib/retorno-horario";
 
 type Opcoes = {
   meu_veterinario: string;
@@ -81,6 +82,7 @@ function AgendarConsulta({
   const [dia, setDia] = useState("");
   void diaSugerido;
   const [hora, setHora] = useState("");
+  const [lembrete, setLembrete] = useState("clinica");
   const [profissional, setProfissional] = useState("");
   const [servico, setServico] = useState("");
   const [observacoes, setObservacoes] = useState("");
@@ -97,13 +99,16 @@ function AgendarConsulta({
   const dados = opcoes.data;
   const vet = profissional || dados?.meu_veterinario || "";
   const sv = servico || (dados?.servicos.length === 1 ? dados.servicos[0]?.id : "") || "";
+  const inicioPrevisto = inicioProximaConsulta(dia, hora);
+  const avisoPrevisto = inicioPrevisto ? instanteLembreteRetorno(inicioPrevisto, Number(lembrete)) : null;
   const salvar = useMutation({
     mutationFn: async () => {
       const erro = erroProximaConsulta(dia, hora);
       if (erro) throw new Error(erro);
       const inicio = inicioProximaConsulta(dia, hora);
       if (!inicio || !vet || !sv) throw new Error("Escolha o veterinário e o serviço.");
-      const payload = { pet_id: petId, profissional_id: vet, servico_id: sv, inicio, observacoes };
+      const payload = { pet_id: petId, profissional_id: vet, servico_id: sv, inicio, observacoes,
+        lembrete_minutos: lembrete === "clinica" ? null : Number(lembrete) };
       const assinatura = JSON.stringify(payload);
       const chave = tentativa?.assinatura === assinatura ? tentativa.chave : crypto.randomUUID();
       setTentativa({ assinatura, chave });
@@ -226,6 +231,20 @@ function AgendarConsulta({
                   onChange={(e) => setObservacoes(e.target.value)}
                   disabled={salvar.isPending}
                 />
+              </div>
+              <div>
+                <Label htmlFor="pc-lembrete">Lembrete por WhatsApp</Label>
+                <Select value={lembrete} onValueChange={setLembrete} disabled={salvar.isPending}>
+                  <SelectTrigger id="pc-lembrete"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="clinica">Padrão da clínica</SelectItem>
+                    <SelectItem value="120">2 horas antes</SelectItem>
+                    <SelectItem value="90">1 hora e 30 minutos antes</SelectItem>
+                    <SelectItem value="60">1 hora antes</SelectItem>
+                    <SelectItem value="0">Sem lembrete por horário</SelectItem>
+                  </SelectContent>
+                </Select>
+                {avisoPrevisto && <p className="mt-1 text-xs text-muted-foreground">Lembrete previsto: {dateTimeBR(avisoPrevisto)} (Brasília)</p>}
               </div>
             </>
           )
