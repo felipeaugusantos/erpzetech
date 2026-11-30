@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 
 import { brl, num } from "@/lib/format";
+import { competenciaNfse, ibsCbsDaNfse } from "@/lib/nfse-ibs-cbs";
 
 /** Dados da nota usados na geração do PDF e do XML. */
 export type NotaArquivo = {
@@ -82,6 +83,26 @@ export function gerarXmlNfse(nota: NotaArquivo, itens: ItemArquivo[]) {
   const e = nota.emitente;
   const d = nota.destinatario;
   const discriminacao = itens.map((i) => `${i.descricao} — ${n(i.total).toFixed(2)}`).join(" | ");
+  const competencia = competenciaNfse(nota.created_at);
+  const ibsCbs = ibsCbsDaNfse({ competencia, baseCalculo: n(nota.valor_total) });
+  const grupoIbsCbs = !ibsCbs.exigido
+    ? ""
+    : ibsCbs.ok
+      ? `
+        <IBSCBS>
+          <CST>${ibsCbs.resultado.cst}</CST>
+          <cClassTrib>${ibsCbs.resultado.cClassTrib}</cClassTrib>
+          <vBC>${ibsCbs.resultado.vBC.toFixed(2)}</vBC>
+          <pIBSUF>${ibsCbs.resultado.pIBSUF.toFixed(4)}</pIBSUF>
+          <vIBSUF>${ibsCbs.resultado.vIBSUF.toFixed(2)}</vIBSUF>
+          <pIBSMun>${ibsCbs.resultado.pIBSMun.toFixed(4)}</pIBSMun>
+          <vIBSMun>${ibsCbs.resultado.vIBSMun.toFixed(2)}</vIBSMun>
+          <vIBS>${ibsCbs.resultado.vIBS.toFixed(2)}</vIBS>
+          <pCBS>${ibsCbs.resultado.pCBS.toFixed(4)}</pCBS>
+          <vCBS>${ibsCbs.resultado.vCBS.toFixed(2)}</vCBS>
+        </IBSCBS>`
+      : `
+        <!-- ${esc(ibsCbs.aviso)} -->`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <GerarNfseEnvio>
   <Rps>
@@ -95,7 +116,7 @@ export function gerarXmlNfse(nota: NotaArquivo, itens: ItemArquivo[]) {
         <DataEmissao>${esc(nota.created_at)}</DataEmissao>
         <Situacao>${esc(nota.situacao)}</Situacao>
       </Rps>
-      <Competencia>${esc(String(nota.created_at).slice(0, 10))}</Competencia>
+      <Competencia>${esc(competencia)}</Competencia>
       <Servico>
         <Valores>
           <ValorServicos>${n(nota.valor_total).toFixed(2)}</ValorServicos>
@@ -105,7 +126,7 @@ export function gerarXmlNfse(nota: NotaArquivo, itens: ItemArquivo[]) {
           <ValorIcms>${n(nota.valor_icms).toFixed(2)}</ValorIcms>
           <ValorIcmsSt>${n(nota.valor_icms_st).toFixed(2)}</ValorIcmsSt>
           <ValorIss>${n(nota.valor_iss).toFixed(2)}</ValorIss>
-          <Aliquota>${n(itens[0]?.aliquota_iss).toFixed(2)}</Aliquota>
+          <Aliquota>${n(itens[0]?.aliquota_iss).toFixed(2)}</Aliquota>${grupoIbsCbs}
         </Valores>
         <IssRetido>${nota.iss_retido ? 1 : 2}</IssRetido>
         <ItemListaServico>${esc(nota.codigo_servico)}</ItemListaServico>
