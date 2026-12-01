@@ -180,10 +180,13 @@ function Prontuario() {
                   className="panel p-3 text-left hover:bg-muted"
                   onClick={() => navegar({ to: "/clinica-prontuario", search: { pet: p.id } })}
                 >
-                  <span className="font-medium">{p.nome}</span>
+                  <span className="block break-words font-medium">{p.nome}</span>
+                  <span className="block break-words text-sm">
+                    Tutor(a): <span className="font-medium">{p.tutor || "—"}</span>
+                  </span>
                   <span className="block text-xs text-muted-foreground">
                     {rotulo(ESPECIES, p.especie)}
-                    {p.raca ? ` · ${p.raca}` : ""} · tutor(a) {p.tutor}
+                    {p.raca ? ` · ${p.raca}` : ""}
                   </span>
                 </button>
               ))}
