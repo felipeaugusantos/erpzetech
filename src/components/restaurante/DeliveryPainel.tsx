@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useEntregadores } from "@/hooks/useEntregadores";
 import { useSessionData } from "@/hooks/useSessionData";
 import {
   ROTULO_ETAPA,
@@ -39,6 +40,8 @@ export function DeliveryPainel({
   const qc = useQueryClient();
   const { data: sessao } = useSessionData();
   const [entregador, setEntregador] = useState(comanda.entregador ?? "");
+  const { data: entregadores = [] } = useEntregadores();
+  const [entregadorId, setEntregadorId] = useState("");
   const [taxa, setTaxa] = useState<string | null>(null);
 
   const comida = itens.filter((i) => i.cardapio_item_id !== taxaItemId);
@@ -58,11 +61,16 @@ export function DeliveryPainel({
 
   const avancar = useMutation({
     mutationFn: (p: { para: "aguardando" | "saiu" | "entregue" }) =>
-      rpcRestaurante("restaurante_delivery_avancar", {
-        p_comanda_id: comanda.id,
-        p_situacao: p.para,
-        p_entregador: p.para === "saiu" ? entregador.trim() || null : null,
-      }),
+      p.para === "saiu" && entregadorId
+        ? rpcRestaurante("restaurante_delivery_sair", {
+            p_comanda_id: comanda.id,
+            p_entregador_id: entregadorId,
+          })
+        : rpcRestaurante("restaurante_delivery_avancar", {
+            p_comanda_id: comanda.id,
+            p_situacao: p.para,
+            p_entregador: p.para === "saiu" ? entregador.trim() || null : null,
+          }),
     onSuccess: atualizar,
     onError: erro,
   });
@@ -189,16 +197,34 @@ export function DeliveryPainel({
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {comanda.entrega_situacao === "aguardando" && (
             <>
-              <Input
-                aria-label="Entregador"
-                className="h-8 w-40"
-                placeholder="Entregador"
-                value={entregador}
-                onChange={(e) => setEntregador(e.target.value)}
-              />
+              {entregadores.length > 0 ? (
+                <select
+                  aria-label="Entregador"
+                  className="h-8 w-44 rounded-md border border-input bg-background px-2 text-sm"
+                  value={entregadorId}
+                  onChange={(e) => setEntregadorId(e.target.value)}
+                >
+                  <option value="">Escolha o entregador</option>
+                  {entregadores.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.nome}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <Input
+                  aria-label="Entregador"
+                  className="h-8 w-40"
+                  placeholder="Entregador"
+                  value={entregador}
+                  onChange={(e) => setEntregador(e.target.value)}
+                />
+              )}
               <Button
                 size="sm"
-                disabled={etapa !== "pronto" || avancar.isPending}
+                disabled={
+                  etapa !== "pronto" || avancar.isPending || (entregadores.length > 0 && !entregadorId)
+                }
                 title={etapa !== "pronto" ? "Falta enviar ou preparar itens" : undefined}
                 onClick={() => avancar.mutate({ para: "saiu" })}
               >

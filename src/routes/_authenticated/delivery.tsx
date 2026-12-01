@@ -7,6 +7,7 @@ import { ModuloBloqueado } from "@/components/app/ModuloCnae";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { ComandaDialog } from "@/components/restaurante/ComandaDialog";
 import { PedidosExternos } from "@/components/restaurante/PedidosExternos";
+import { EntregadoresDialog } from "@/components/restaurante/EntregadoresDialog";
 import { NovoDeliveryDialog } from "@/components/restaurante/NovoDeliveryDialog";
 import { RestauranteOffline } from "@/components/restaurante/RestauranteOffline";
 import { useOnline } from "@/lib/offline";
@@ -29,9 +30,9 @@ import {
 export const Route = createFileRoute("/_authenticated/delivery")({
   head: () => ({
     meta: [
-      { title: "Delivery — EZRA ERP" },
+      { title: "Delivery — ERP Ze Tech" },
       { name: "description", content: "Pedidos de entrega do restaurante." },
-      { property: "og:title", content: "Delivery — EZRA ERP" },
+      { property: "og:title", content: "Delivery — ERP Ze Tech" },
       { property: "og:description", content: "Pedidos de entrega do restaurante." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -53,6 +54,7 @@ function Delivery() {
   const roles = session?.roles ?? [];
   const agora = useRelogio();
   const [novo, setNovo] = useState(false);
+  const [entregadores, setEntregadores] = useState(false);
   const [aberta, setAberta] = useState<string | null>(null);
   const online = useOnline();
 
@@ -146,9 +148,14 @@ function Delivery() {
         title="Delivery"
         description="Pedidos de entrega do restaurante, da montagem até o cliente."
         actions={
-          <Button onClick={() => setNovo(true)}>
-            <Plus className="mr-1 size-4" /> Novo pedido
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setEntregadores(true)}>
+              <Bike className="mr-1 size-4" /> Entregadores
+            </Button>
+            <Button onClick={() => setNovo(true)}>
+              <Plus className="mr-1 size-4" /> Novo pedido
+            </Button>
+          </div>
         }
       />
 
@@ -206,6 +213,10 @@ function Delivery() {
         <p className="mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           <Bike className="size-4" /> Nenhum pedido de delivery hoje.
         </p>
+      )}
+
+      {entregadores && (
+        <EntregadoresDialog roles={roles} onFechar={() => setEntregadores(false)} />
       )}
 
       {novo && (

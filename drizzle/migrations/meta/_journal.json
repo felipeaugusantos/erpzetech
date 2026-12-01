@@ -1023,6 +1023,20 @@
       "when": 1796062334456,
       "tag": "0145_shopee_pedidos_produtos",
       "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1796158436237,
+      "tag": "0146_restaurante_entregadores",
+      "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1796158487676,
+      "tag": "0147_restaurante_entregadores_trava_contador",
+      "breakpoints": true
     }
   ]
 }
