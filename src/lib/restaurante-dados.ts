@@ -157,6 +157,10 @@ export type CardapioItem = {
   codigo_externo: string | null;
   preco_ifood: number | null;
   ativo: boolean;
+  /** custos por unidade vendida fora da ficha (não baixam estoque) */
+  custo_embalagem?: number;
+  custo_gas?: number;
+  custo_mao_obra?: number;
 };
 
 export type CardapioGrupo = {

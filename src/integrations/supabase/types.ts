@@ -912,6 +912,9 @@ export type Database = {
           categoria_id: string | null
           codigo_externo: string | null
           created_at: string
+          custo_embalagem: number
+          custo_gas: number
+          custo_mao_obra: number
           descricao: string | null
           estacao: string
           foto_path: string | null
@@ -934,6 +937,9 @@ export type Database = {
           categoria_id?: string | null
           codigo_externo?: string | null
           created_at?: string
+          custo_embalagem?: number
+          custo_gas?: number
+          custo_mao_obra?: number
           descricao?: string | null
           estacao?: string
           foto_path?: string | null
@@ -955,6 +961,9 @@ export type Database = {
           categoria_id?: string | null
           codigo_externo?: string | null
           created_at?: string
+          custo_embalagem?: number
+          custo_gas?: number
+          custo_mao_obra?: number
           descricao?: string | null
           estacao?: string
           foto_path?: string | null

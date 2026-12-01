@@ -5,9 +5,10 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useCardapio } from "@/hooks/useCardapio";
 import { useFichaTecnica } from "@/hooks/useFichaTecnica";
 import { brl } from "@/lib/format";
-import { consumoReal, custoDoPrato, faixaCmv, margemDoPrato } from "@/lib/ficha-tecnica";
+import { consumoReal, custoDoPrato, custoExtraDoPrato, faixaCmv, margemDoPrato } from "@/lib/ficha-tecnica";
 import { CHAVE_REST, tabela, type FichaTecnica } from "@/lib/restaurante-dados";
 
 const paraNumero = (v: string) => Number(v.replace(",", ".")) || 0;
@@ -97,13 +98,26 @@ export function FichaEditor({
     onError: erro,
   });
 
-  const custo = custoDoPrato(
+  const { data: cardapio } = useCardapio();
+  const item = alvo.tipo === "item" ? cardapio?.itens.find((i) => i.id === alvo.id) : undefined;
+  const extra = item ? custoExtraDoPrato(item) : 0;
+  const salvarExtra = useMutation({
+    mutationFn: async (dados: Record<string, number>) => {
+      const r = await tabela("cardapio_itens").update(dados as never).eq("id", alvo.id);
+      if (r.error) throw new Error(r.error.message);
+    },
+    onSuccess: atualizar,
+    onError: erro,
+  });
+
+  const custoInsumos = custoDoPrato(
     linhas.map((l) => ({
       quantidade: Number(l.quantidade),
       perda_percentual: Number(l.perda_percentual),
       custoUnitario: custos.get(l.produto_id) ?? 0,
     })),
   );
+  const custo = Math.round((custoInsumos + extra) * 100) / 100;
   const margem = alvo.tipo === "item" && preco !== undefined ? margemDoPrato(preco, custo) : null;
   const semCusto = linhas.some((l) => (custos.get(l.produto_id) ?? 0) <= 0);
 
@@ -217,7 +231,37 @@ export function FichaEditor({
         )}
       </div>
 
-      {linhas.length > 0 && (
+      {item && (
+        <div className="grid gap-2 border-t pt-2 sm:grid-cols-3">
+          {(
+            [
+              ["custo_embalagem", "Embalagem (R$)"],
+              ["custo_gas", "Gás/energia (R$)"],
+              ["custo_mao_obra", "Mão de obra (R$)"],
+            ] as const
+          ).map(([campo, rotulo]) => (
+            <label key={`${item.id}-${campo}`} className="text-xs">
+              {rotulo}
+              <Input
+                aria-label={`${rotulo} por prato`}
+                className="h-8 text-right"
+                inputMode="decimal"
+                defaultValue={texto(Number(item[campo] ?? 0))}
+                onBlur={(e) => {
+                  const v = paraNumero(e.target.value);
+                  if (v >= 0 && v !== Number(item[campo] ?? 0)) salvarExtra.mutate({ [campo]: v });
+                  else e.target.value = texto(Number(item[campo] ?? 0));
+                }}
+              />
+            </label>
+          ))}
+          <p className="text-xs text-muted-foreground sm:col-span-3">
+            Custos extras por prato vendido. Entram no custo e na margem, mas não baixam estoque.
+          </p>
+        </div>
+      )}
+
+      {(linhas.length > 0 || extra > 0) && (
         <div className="border-t pt-2 text-sm">
           <div className="flex justify-between">
             <span>{alvo.tipo === "item" ? "Custo do prato" : "Custo desta opção"}</span>

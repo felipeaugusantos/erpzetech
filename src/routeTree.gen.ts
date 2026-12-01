@@ -131,6 +131,7 @@ import { Route as AuthenticatedManufaturaAgendaRouteImport } from './routes/_aut
 import { Route as AuthenticatedManufaturaApontarRouteImport } from './routes/_authenticated/manufatura-apontar'
 import { Route as AuthenticatedManufaturaBomsRouteImport } from './routes/_authenticated/manufatura-boms'
 import { Route as AuthenticatedManufaturaCorteRouteImport } from './routes/_authenticated/manufatura-corte'
+import { Route as AuthenticatedManufaturaEstoqueRouteImport } from './routes/_authenticated/manufatura-estoque'
 import { Route as AuthenticatedManufaturaEtapasRouteImport } from './routes/_authenticated/manufatura-etapas'
 import { Route as AuthenticatedManufaturaMargemRouteImport } from './routes/_authenticated/manufatura-margem'
 import { Route as AuthenticatedManufaturaNecessidadeRouteImport } from './routes/_authenticated/manufatura-necessidade'
@@ -933,6 +934,12 @@ const AuthenticatedManufaturaCorteRoute =
     path: '/manufatura-corte',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedManufaturaEstoqueRoute =
+  AuthenticatedManufaturaEstoqueRouteImport.update({
+    id: '/manufatura-estoque',
+    path: '/manufatura-estoque',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedManufaturaEtapasRoute =
   AuthenticatedManufaturaEtapasRouteImport.update({
     id: '/manufatura-etapas',
@@ -1691,6 +1698,7 @@ export interface FileRoutesByFullPath {
   '/manufatura-apontar': typeof AuthenticatedManufaturaApontarRoute
   '/manufatura-boms': typeof AuthenticatedManufaturaBomsRoute
   '/manufatura-corte': typeof AuthenticatedManufaturaCorteRoute
+  '/manufatura-estoque': typeof AuthenticatedManufaturaEstoqueRoute
   '/manufatura-etapas': typeof AuthenticatedManufaturaEtapasRoute
   '/manufatura-margem': typeof AuthenticatedManufaturaMargemRoute
   '/manufatura-necessidade': typeof AuthenticatedManufaturaNecessidadeRoute
@@ -1927,6 +1935,7 @@ export interface FileRoutesByTo {
   '/manufatura-apontar': typeof AuthenticatedManufaturaApontarRoute
   '/manufatura-boms': typeof AuthenticatedManufaturaBomsRoute
   '/manufatura-corte': typeof AuthenticatedManufaturaCorteRoute
+  '/manufatura-estoque': typeof AuthenticatedManufaturaEstoqueRoute
   '/manufatura-etapas': typeof AuthenticatedManufaturaEtapasRoute
   '/manufatura-margem': typeof AuthenticatedManufaturaMargemRoute
   '/manufatura-necessidade': typeof AuthenticatedManufaturaNecessidadeRoute
@@ -2165,6 +2174,7 @@ export interface FileRoutesById {
   '/_authenticated/manufatura-apontar': typeof AuthenticatedManufaturaApontarRoute
   '/_authenticated/manufatura-boms': typeof AuthenticatedManufaturaBomsRoute
   '/_authenticated/manufatura-corte': typeof AuthenticatedManufaturaCorteRoute
+  '/_authenticated/manufatura-estoque': typeof AuthenticatedManufaturaEstoqueRoute
   '/_authenticated/manufatura-etapas': typeof AuthenticatedManufaturaEtapasRoute
   '/_authenticated/manufatura-margem': typeof AuthenticatedManufaturaMargemRoute
   '/_authenticated/manufatura-necessidade': typeof AuthenticatedManufaturaNecessidadeRoute
@@ -2403,6 +2413,7 @@ export interface FileRouteTypes {
     | '/manufatura-apontar'
     | '/manufatura-boms'
     | '/manufatura-corte'
+    | '/manufatura-estoque'
     | '/manufatura-etapas'
     | '/manufatura-margem'
     | '/manufatura-necessidade'
@@ -2639,6 +2650,7 @@ export interface FileRouteTypes {
     | '/manufatura-apontar'
     | '/manufatura-boms'
     | '/manufatura-corte'
+    | '/manufatura-estoque'
     | '/manufatura-etapas'
     | '/manufatura-margem'
     | '/manufatura-necessidade'
@@ -2876,6 +2888,7 @@ export interface FileRouteTypes {
     | '/_authenticated/manufatura-apontar'
     | '/_authenticated/manufatura-boms'
     | '/_authenticated/manufatura-corte'
+    | '/_authenticated/manufatura-estoque'
     | '/_authenticated/manufatura-etapas'
     | '/_authenticated/manufatura-margem'
     | '/_authenticated/manufatura-necessidade'
@@ -3877,6 +3890,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedManufaturaCorteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/manufatura-estoque': {
+      id: '/_authenticated/manufatura-estoque'
+      path: '/manufatura-estoque'
+      fullPath: '/manufatura-estoque'
+      preLoaderRoute: typeof AuthenticatedManufaturaEstoqueRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/manufatura-etapas': {
       id: '/_authenticated/manufatura-etapas'
       path: '/manufatura-etapas'
@@ -4784,6 +4804,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedManufaturaApontarRoute: typeof AuthenticatedManufaturaApontarRoute
   AuthenticatedManufaturaBomsRoute: typeof AuthenticatedManufaturaBomsRoute
   AuthenticatedManufaturaCorteRoute: typeof AuthenticatedManufaturaCorteRoute
+  AuthenticatedManufaturaEstoqueRoute: typeof AuthenticatedManufaturaEstoqueRoute
   AuthenticatedManufaturaEtapasRoute: typeof AuthenticatedManufaturaEtapasRoute
   AuthenticatedManufaturaMargemRoute: typeof AuthenticatedManufaturaMargemRoute
   AuthenticatedManufaturaNecessidadeRoute: typeof AuthenticatedManufaturaNecessidadeRoute
@@ -4999,6 +5020,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedManufaturaApontarRoute: AuthenticatedManufaturaApontarRoute,
   AuthenticatedManufaturaBomsRoute: AuthenticatedManufaturaBomsRoute,
   AuthenticatedManufaturaCorteRoute: AuthenticatedManufaturaCorteRoute,
+  AuthenticatedManufaturaEstoqueRoute: AuthenticatedManufaturaEstoqueRoute,
   AuthenticatedManufaturaEtapasRoute: AuthenticatedManufaturaEtapasRoute,
   AuthenticatedManufaturaMargemRoute: AuthenticatedManufaturaMargemRoute,
   AuthenticatedManufaturaNecessidadeRoute:

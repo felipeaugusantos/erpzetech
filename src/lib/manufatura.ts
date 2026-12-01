@@ -236,3 +236,20 @@ export function erroDoCompromisso(c: {
   if (!c.endereco.trim() && !c.ordemTemPedido) return "Informe o endereço.";
   return "";
 }
+
+export type CamadaEstoque = "materia_prima" | "produto_pronto";
+
+/**
+ * Em que camada da fábrica um produto fica: o que tem lista de materiais é produto pronto; o que só
+ * aparece como insumo é matéria-prima. Produto intermediário (tem lista e é insumo de outra) conta
+ * como produto pronto, porque sai de uma ordem de produção. Fora das listas, não entra no painel.
+ */
+export function camadaDoProduto(
+  produtoId: string,
+  produzidos: ReadonlySet<string>,
+  insumos: ReadonlySet<string>,
+): CamadaEstoque | null {
+  if (produzidos.has(produtoId)) return "produto_pronto";
+  if (insumos.has(produtoId)) return "materia_prima";
+  return null;
+}

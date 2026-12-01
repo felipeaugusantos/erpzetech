@@ -329,6 +329,7 @@ const groups: Group[] = [
     items: [
       { label: "Listas de materiais", to: "/manufatura-boms", icon: ClipboardList },
       { label: "Ordens de produção", to: "/manufatura-ordens", icon: Factory },
+      { label: "Estoque da fábrica", to: "/manufatura-estoque", icon: Warehouse },
       { label: "Apontamento", to: "/manufatura-apontar", icon: ClipboardList },
       { label: "Roteiro e custo por hora", to: "/manufatura-etapas", icon: Calculator },
       { label: "Necessidade de materiais", to: "/manufatura-necessidade", icon: ShoppingCart },
@@ -679,6 +680,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               if (
                 i.to === "/manufatura-boms" ||
                 i.to === "/manufatura-ordens" ||
+                i.to === "/manufatura-estoque" ||
                 i.to === "/manufatura-etapas" ||
                 i.to === "/manufatura-margem"
               )

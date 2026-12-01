@@ -17,7 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { useCardapio } from "@/hooks/useCardapio";
 import { useFichaTecnica } from "@/hooks/useFichaTecnica";
 import { brl } from "@/lib/format";
-import { custoDoPrato, faixaCmv, margemDoPrato } from "@/lib/ficha-tecnica";
+import { custoDoPrato, custoExtraDoPrato, faixaCmv, margemDoPrato } from "@/lib/ficha-tecnica";
 import { CHAVE_REST, tabela } from "@/lib/restaurante-dados";
 
 /** Estoque do restaurante: depósito da cozinha, baixa pela ficha técnica e custo e margem de cada prato. */
@@ -91,6 +91,7 @@ export function EstoqueRestaurante({ tenantId }: { tenantId: string }) {
         custo = custos.get(i.produto_id) ?? 0;
         origem = "revenda";
       }
+      if (custo !== null) custo = Math.round((custo + custoExtraDoPrato(i)) * 100) / 100;
       return {
         item: i,
         custo,

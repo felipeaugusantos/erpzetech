@@ -38,6 +38,18 @@ export function custoDoPrato(linhas: LinhaFicha[]): number {
   return arredonda(total, 2);
 }
 
+/** Custos do prato fora dos insumos (embalagem, gás/energia e mão de obra), em R$ por unidade vendida. */
+export function custoExtraDoPrato(i: {
+  custo_embalagem?: number | null;
+  custo_gas?: number | null;
+  custo_mao_obra?: number | null;
+}): number {
+  return arredonda(
+    Number(i.custo_embalagem ?? 0) + Number(i.custo_gas ?? 0) + Number(i.custo_mao_obra ?? 0),
+    2,
+  );
+}
+
 export type Margem = {
   custo: number;
   lucro: number;
