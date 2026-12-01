@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   conferirPacienteLaudo,
   lerLaudoTexto,
+  lerIdentificacaoLaudo,
   laboratorioDoLaudo,
   type LaudoPdf,
 } from "@/lib/laudo-exame-pdf";
@@ -52,7 +53,6 @@ export function ImportarExamesPetPdf({
   );
   const [aberto, setAberto] = useState(false);
   const { data: preferencias } = usePreferenciasClinica();
-  const soArquivo = preferencias?.importacao_exame === "arquivo";
   const [ocupado, setOcupado] = useState(false);
   const [previa, setPrevia] = useState<{
     laudo: LaudoPdf;
@@ -60,7 +60,9 @@ export function ImportarExamesPetPdf({
     chave: string;
     arquivo: File;
     modelos: ModeloImportacao[];
+    semTabela?: boolean;
   } | null>(null);
+  const soArquivo = preferencias?.importacao_exame === "arquivo" || !!previa?.semTabela;
   const [confirmado, setConfirmado] = useState(false);
   const [laboratorio, setLaboratorio] = useState("");
   const [nomePdf, setNomePdf] = useState("");
@@ -78,7 +80,17 @@ export function ImportarExamesPetPdf({
         throw new Error("Envie um PDF digital de até 10 MB.");
       const { textoDoPdf } = await import("@/lib/danfe-pdf");
       const textoPdf = await textoDoPdf(file);
-      const laudo = lerLaudoTexto(textoPdf);
+      let laudo: LaudoPdf;
+      let semTabela = false;
+      try {
+        laudo = lerLaudoTexto(textoPdf);
+      } catch (erro) {
+        // Laudos descritivos (ultrassom, raio-x) não têm tabela: só guardamos o PDF.
+        const id = lerIdentificacaoLaudo(textoPdf);
+        if (!id) throw erro;
+        laudo = id;
+        semTabela = true;
+      }
       if (!conferirPacienteLaudo(laudo, pet))
         throw new Error(
           `PDF: ${laudo.paciente} (${laudo.especie === "cao" ? "Cão" : laudo.especie === "gato" ? "Gato" : laudo.especie}). Paciente selecionado: ${pet.nome} (${pet.especie === "cao" ? "Cão" : pet.especie === "gato" ? "Gato" : pet.especie}). Abra os exames do paciente indicado no PDF para importar.`,
@@ -86,10 +98,10 @@ export function ImportarExamesPetPdf({
       const { data, error } = await supabase.rpc("clinica_exame_modelos");
       if (error) throw error;
       const modelos = (data ?? []) as unknown as ModeloImportacao[];
-      const grupos = agruparLaudoImportacao(laudo, modelos);
+      const grupos = semTabela ? [] : agruparLaudoImportacao(laudo, modelos);
       if (token !== geracao.current) return;
       anexos.current.clear();
-      setPrevia({ laudo, grupos, modelos, chave: crypto.randomUUID(), arquivo: file });
+      setPrevia({ laudo, grupos, modelos, chave: crypto.randomUUID(), arquivo: file, semTabela });
       setNomePdf(file.name.replace(/\.pdf$/i, ""));
       setColeta(laudo.coleta || dataPadrao || "");
       setEmissao(laudo.emissao ?? "");
@@ -281,8 +293,9 @@ export function ImportarExamesPetPdf({
               </div>
               {soArquivo && (
                 <p className="rounded-md border bg-secondary/40 p-3 text-sm">
-                  Ajuste da clínica: o PDF será guardado no prontuário como laudo, sem preencher os
-                  valores. Para mudar, vá em Configurações › Clínica.
+                  {previa.semTabela
+                    ? "Este laudo é descritivo (sem tabela de valores, como ultrassom ou raio-x). O PDF será guardado no prontuário como laudo, sem preencher valores."
+                    : "Ajuste da clínica: o PDF será guardado no prontuário como laudo, sem preencher os valores. Para mudar, vá em Configurações › Clínica."}
                 </p>
               )}
               {!soArquivo &&

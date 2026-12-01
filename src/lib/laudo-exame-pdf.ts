@@ -414,3 +414,32 @@ export function laboratorioDoLaudo(texto: string): string {
   const m = texto.match(/\b(Laborat[óo]rio\s+[A-ZÀ-Ú][\wÀ-ú.&-]*(?:\s+[A-ZÀ-Ú][\wÀ-ú.&-]*){0,4})/);
   return m?.[1]?.trim().slice(0, 120) ?? "";
 }
+
+/**
+ * Narrative reports (ultrasound, X-ray) have no result table. This reads only the
+ * labelled "Animal/Paciente:" and "Espécie:" fields so the PDF can be saved as an
+ * attachment; it never extracts values. Returns null when not exactly one of each.
+ */
+export function lerIdentificacaoLaudo(texto: string): LaudoPdf | null {
+  const limpo = texto.replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/\s*\|\s*/g, "   ");
+  const nomes = new Set<string>();
+  const especies = new Set<string>();
+  let paciente = "";
+  for (const m of limpo.matchAll(/(?:^|\s)(?:animal|paciente)\s*:\s*([^\n:]+?)(?=\s{2,}|\s+\p{L}+\s*:|\n|$)/giu)) {
+    const nome = (m[1] ?? "").trim();
+    if (nome) {
+      nomes.add(chaveLaudo(nome));
+      paciente = nome;
+    }
+  }
+  for (const m of limpo.matchAll(/esp[ée]cie\s*:\s*(\p{L}+)/giu)) {
+    const e = chaveLaudo(m[1] ?? "");
+    if (/^(canin[ao]|cao|cachorro)$/.test(e)) especies.add("cao");
+    else if (/^(felin[ao]|gat[ao])$/.test(e)) especies.add("gato");
+    else especies.add(e);
+  }
+  if (nomes.size !== 1 || especies.size !== 1) return null;
+  const especie = [...especies][0] ?? "";
+  if (!["cao", "gato"].includes(especie)) return null;
+  return { paciente, especie, coleta: "", itens: [], avisos: [] };
+}
