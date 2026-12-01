@@ -42,7 +42,7 @@ export function GlobalSearch({
   const pode = (to: string) => telas.some((t) => t.to === to);
 
   const { data } = useQuery({
-    queryKey: ["global-search", debounced, veClinica],
+    queryKey: ["global-search", "pet-tutor", debounced, veClinica],
     enabled: open && debounced.length >= 2,
     queryFn: async () => {
       const like = `%${debounced}%`;
@@ -59,8 +59,8 @@ export function GlobalSearch({
           .limit(5),
         supabase.from("obras").select("id, nome").ilike("nome", like).limit(5),
         veClinica
-          ? supabase.from("pets").select("id, nome, especie").ilike("nome", like).limit(5)
-          : Promise.resolve({ data: [] as { id: string; nome: string; especie: string }[] }),
+          ? supabase.from("pets").select("id, nome, especie, cliente:clientes(nome)").ilike("nome", like).limit(5)
+          : Promise.resolve({ data: [] as { id: string; nome: string; especie: string; cliente: { nome: string } | null }[] }),
       ]);
       return {
         clientes: clientes.data ?? [],
@@ -154,7 +154,7 @@ export function GlobalSearch({
             {data.pets.map((p) => (
               <CommandItem
                 key={p.id}
-                value={`pet-${p.id}-${p.nome}`}
+                value={`pet-${p.id}-${p.nome}-${p.cliente?.nome ?? ""}`}
                 onSelect={() => {
                   fechar();
                   if (pode("/clinica-prontuario"))
@@ -162,9 +162,14 @@ export function GlobalSearch({
                   else navigate({ to: "/pets" });
                 }}
               >
-                <PawPrint className="mr-2 size-4" />
-                {p.nome}
-                <span className="ml-auto text-xs text-muted-foreground">{p.especie}</span>
+                <PawPrint className="mr-2 size-4 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words font-medium">{p.nome}</span>
+                  <span className="block break-words text-xs text-muted-foreground">
+                    Tutor(a): {p.cliente?.nome || "Não cadastrado"}
+                  </span>
+                </span>
+                <span className="ml-2 shrink-0 text-xs text-muted-foreground">{p.especie}</span>
               </CommandItem>
             ))}
           </CommandGroup>
