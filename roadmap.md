@@ -1,5 +1,10 @@
 # Roadmap
 
+## Importação do certificado digital
+- [x] Importar A1 .pfx/.p12 com senha pela configuração fiscal, validando CNPJ, chave privada e validade; arquivo e senha ficam somente com o emissor fiscal.
+- [x] Seis testes passaram; tela autenticada confirmou recusa de arquivo inválido e limpeza de senha, sem substituir certificado existente; build e lint OK.
+- [ ] Conferir importação real no emissor: depende do certificado A1 da empresa e sua senha, não fornecidos nesta solicitação.
+
 ## Shopee — módulo adicional
 - [x] Tela de contratação e situação do módulo por empresa, sem preço presumido nem cobrança automática.
 - [x] Gestão de liberação pela equipe Ze Tech, sem alterar outros módulos ou permissões.

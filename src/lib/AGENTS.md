@@ -1,5 +1,7 @@
 # Offline sales
 
+- A1 certificate imports validate the ICP-Brasil SAN CNPJ, matching private key and validity server-side before an administrator-scoped ACBr upload; persist only metadata, never the certificate or password, to prevent cross-tenant replacement and secret exposure.
+
 - Clinic WhatsApp tests reuse the saved reminder renderer and existing Evolution connection, reserve a unique attempt before sending, and store independent test rows with callback reconciliation so they never alter patient reminder/contact history or silently resend uncertain attempts.
 
 - Automatic clinic reminders use independent tenant message models for upcoming vaccines, overdue vaccines and upcoming consultations; reservation and default rendering select by the same São Paulo calendar date, keeping manual reminder models separate.

@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, FileText, Save, ShieldCheck } from "lucide-react";
+import { Building2, FileText, Save, ShieldCheck, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useSessionData } from "@/hooks/useSessionData";
 import { dateBR } from "@/lib/format";
+import { importarCertificadoDigital } from "@/lib/certificado-digital.functions";
+import { validarArquivoCertificado } from "@/lib/certificado-digital";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,13 +28,13 @@ import {
 export const Route = createFileRoute("/_authenticated/certificado-nfse")({
   head: () => ({
     meta: [
-      { title: "Certificado digital e NFS-e — EZRA ERP" },
+      { title: "Certificado digital e NFS-e — ERP Ze Tech" },
       {
         name: "description",
         content:
           "Informe o certificado digital A1 ou A3 e os dados da prefeitura para emitir nota fiscal de serviço.",
       },
-      { property: "og:title", content: "Certificado digital e NFS-e — EZRA ERP" },
+      { property: "og:title", content: "Certificado digital e NFS-e — ERP Ze Tech" },
       {
         property: "og:description",
         content: "Certificado A1 ou A3 e configuração da nota de serviço por prefeitura.",
@@ -82,6 +85,47 @@ function CertificadoNfse() {
   const { data: session } = useSessionData();
   const isAdmin = session?.roles.includes("administrador") ?? false;
   const [form, setForm] = useState(vazio);
+  const arquivoInput = useRef<HTMLInputElement>(null);
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [senha, setSenha] = useState("");
+  const [importando, setImportando] = useState(false);
+  const importar = useServerFn(importarCertificadoDigital);
+
+  async function enviarCertificado() {
+    if (!arquivo || !config?.id || !senha || importando) return;
+    setImportando(true);
+    try {
+      validarArquivoCertificado(arquivo.name, arquivo.size);
+      const bytes = new Uint8Array(await arquivo.arrayBuffer());
+      let binario = "";
+      for (const byte of bytes) binario += String.fromCharCode(byte);
+      const resultado = await importar({
+        data: { configId: config.id, nome: arquivo.name, arquivo: btoa(binario), senha },
+      });
+      setForm((f) => ({
+        ...f,
+        certificado_tipo: "A1",
+        certificado_nome: resultado.nome,
+        certificado_titular: resultado.titular,
+        certificado_validade: resultado.validade,
+      }));
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["fiscal-config-certificado"] }),
+        qc.invalidateQueries({ queryKey: ["fiscal-config"] }),
+        qc.invalidateQueries({ queryKey: ["fiscal-config-nfce"] }),
+      ]);
+      toast.success("Certificado importado no emissor fiscal.");
+    } catch (erro) {
+      toast.error(
+        erro instanceof Error ? erro.message : "Não foi possível importar o certificado.",
+      );
+    } finally {
+      setSenha("");
+      setArquivo(null);
+      if (arquivoInput.current) arquivoInput.current.value = "";
+      setImportando(false);
+    }
+  }
 
   const { data: config, isLoading } = useQuery({
     queryKey: ["fiscal-config-certificado"],
@@ -206,6 +250,59 @@ function CertificadoNfse() {
             O A1 é um arquivo instalado no servidor de emissão; o A3 fica em cartão ou token e
             precisa estar conectado na máquina que emite.
           </p>
+          {isAdmin && form.certificado_tipo === "A1" && (
+            <div className="mb-5 space-y-3 border-b pb-5">
+              <div>
+                <Label htmlFor="certificado-arquivo">Arquivo do certificado A1</Label>
+                <Input
+                  id="certificado-arquivo"
+                  ref={arquivoInput}
+                  type="file"
+                  accept=".pfx,.p12"
+                  disabled={importando}
+                  onChange={(e) => {
+                    const selecionado = e.target.files?.[0];
+                    setArquivo(null);
+                    if (!selecionado) return;
+                    try {
+                      validarArquivoCertificado(selecionado.name, selecionado.size);
+                      setArquivo(selecionado);
+                    } catch (erro) {
+                      e.target.value = "";
+                      toast.error(erro instanceof Error ? erro.message : "Arquivo inválido.");
+                    }
+                  }}
+                />
+              </div>
+              <div>
+                <Label htmlFor="certificado-senha">Senha do certificado</Label>
+                <Input
+                  id="certificado-senha"
+                  type="password"
+                  autoComplete="new-password"
+                  maxLength={256}
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
+                  disabled={importando}
+                />
+              </div>
+              <Button
+                onClick={() => void enviarCertificado()}
+                disabled={!arquivo || !senha || !config?.id || importando}
+              >
+                <Upload className="size-4" /> {importando ? "Importando…" : "Importar certificado"}
+              </Button>
+              {!config?.id && (
+                <p className="text-sm text-muted-foreground">
+                  Salve a configuração da empresa antes de importar.
+                </p>
+              )}
+              <p className="text-sm text-muted-foreground">
+                A1 (.pfx ou .p12), até 1 MB. A importação substitui o certificado da empresa no
+                emissor fiscal. A senha não fica salva no ERP.
+              </p>
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <Label>Tipo</Label>
