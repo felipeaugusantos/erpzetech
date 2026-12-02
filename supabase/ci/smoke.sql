@@ -558,7 +558,7 @@ DECLARE
     '_lr_foto_perfil_ok', '_lr_foto_pode_enviar', '_lr_foto_pode_ler',
     -- prontuário: cada função confere o perfil Veterinário, a clínica liberada e o cadastro com CRMV
     'clinica_pacientes', 'clinica_atendimento_abrir', 'clinica_atendimento_salvar', 'clinica_atendimento_fechar',
-    'clinica_adendo_criar', 'clinica_historico', 'clinica_pet_alergias',
+    'clinica_adendo_criar', 'clinica_adendo_editar', 'clinica_historico', 'clinica_pet_alergias',
     -- vacinas: catálogo e cartão para a gestão, o veterinário e a recepção; aplicação só do veterinário
     'clinica_vacinas_catalogo', 'clinica_vacina_catalogo_salvar', 'clinica_vacina_produtos', 'clinica_lotes_vacina', 'clinica_aplicadores', 'clinica_vacina_aplicar',
     'clinica_vacina_registrar_externa', 'clinica_vacina_cancelar', 'clinica_cartao_vacinacao',
@@ -4716,6 +4716,21 @@ BEGIN
   PERFORM ci.exige(jsonb_array_length(r->'adendos')=1 AND r->'adendos'->0->>'texto'='Tutor relatou melhora após 3 dias.', 'edição preserva apenas o adendo explícito anterior');
   PERFORM ci.deve_falhar_dono(format($c$UPDATE pet_atendimentos_clinicos SET diagnostico = 'outro' WHERE id = %L$c$, at1), 'UPDATE direto continua barrado depois da correção');
   PERFORM ci.deve_falhar_dono(format($c$UPDATE pet_atendimento_adendos SET texto = 'x' WHERE atendimento_id = %L$c$, at1), 'o adendo da correção não se altera');
+
+  -- Revisões do texto: só o autor, preservando o original e sem sobrescrever outra sessão.
+  PERFORM ci.deve_falhar(va, format($c$SELECT clinica_adendo_editar(%L,'consulta','Outra versão',0)$c$, r->'adendos'->0->>'id'), 'outro veterinário não edita adendo');
+  PERFORM ci.deve_falhar(gest, format($c$SELECT clinica_adendo_editar(%L,'consulta','Outra versão',0)$c$, r->'adendos'->0->>'id'), 'gestor não edita adendo');
+  PERFORM ci.deve_falhar(vb, format($c$SELECT clinica_adendo_editar(%L,'consulta',' ',0)$c$, r->'adendos'->0->>'id'), 'edição de adendo vazio recusada');
+  PERFORM ci.entrar(vb);
+  PERFORM clinica_adendo_editar((r->'adendos'->0->>'id')::uuid,'consulta','Tutor relatou melhora após 4 dias.',0);
+  PERFORM ci.sair();
+  PERFORM ci.exige((SELECT texto='Tutor relatou melhora após 3 dias.' AND jsonb_array_length(revisoes)=1 AND revisoes->0->>'texto'='Tutor relatou melhora após 4 dias.' FROM pet_atendimento_adendos WHERE id=(r->'adendos'->0->>'id')::uuid), 'editar adendo preserva original e acrescenta versão');
+  PERFORM ci.deve_falhar(vb, format($c$SELECT clinica_adendo_editar(%L,'consulta','Versão atrasada',0)$c$, r->'adendos'->0->>'id'), 'edição concorrente não sobrescreve versão');
+  PERFORM ci.deve_falhar_dono(format($c$UPDATE pet_atendimento_adendos SET revisoes='[]'::jsonb WHERE id=%L$c$, r->'adendos'->0->>'id'), 'versões não podem ser apagadas');
+  PERFORM ci.entrar(vb);
+  PERFORM ci.exige(_clinica_atendimento_json(at1)->'adendos'->0->>'texto'='Tutor relatou melhora após 4 dias.', 'leitor clínico mostra versão atual');
+  PERFORM clinica_adendo_editar((r->'adendos'->0->>'id')::uuid,'consulta','Tutor relatou melhora após 3 dias.',1);
+  PERFORM ci.sair();
 
   -- castração na consulta: só o veterinário responsável, e a mudança fica na auditoria
   PERFORM ci.deve_falhar(vb, format($c$SELECT clinica_pet_castrado_definir(%L,true)$c$,at1), 'outro veterinário altera castração');

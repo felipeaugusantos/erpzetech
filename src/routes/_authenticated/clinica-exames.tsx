@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, FileUp, Lock, Plus, Printer, Search, TrendingUp } f
 import { toast } from "sonner";
 
 import { AnexosClinicos } from "@/components/app/AnexosClinicos";
+import { EditarAdendo } from "@/components/app/EditarAdendo";
 import { ExcluirExame } from "@/components/app/ExcluirExame";
 import { LimpezaPdfsExames } from "@/components/app/LimpezaPdfsExames";
 import { ImportarLaudoPdf } from "@/components/app/ImportarLaudoPdf";
@@ -978,10 +979,11 @@ function Formulario({
           <ul className="grid gap-2 text-sm">
             {exame.adendos.map((a) => (
               <li key={a.id} className="rounded-md border p-2">
-                <p className="whitespace-pre-wrap">{a.texto}</p>
+                <p className="whitespace-pre-wrap break-words">{a.texto}</p>
                 <p className="text-xs text-muted-foreground">
                   {a.veterinario} (CRMV {a.crmv}-{a.crmv_uf}) · {dateTimeBR(a.created_at)}
                 </p>
+                <EditarAdendo adendo={a} tipo="exame" fechado={exame.situacao === "fechado"} />
               </li>
             ))}
           </ul>

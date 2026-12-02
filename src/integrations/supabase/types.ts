@@ -11464,6 +11464,7 @@ export type Database = {
           crmv_uf: string
           data_consulta: string | null
           id: string
+          revisoes: NonNullable<Json>
           tenant_id: string
           texto: string
           veterinario_id: string
@@ -11478,6 +11479,7 @@ export type Database = {
           crmv_uf: string
           data_consulta?: string | null
           id?: string
+          revisoes?: NonNullable<Json>
           tenant_id?: string
           texto: string
           veterinario_id: string
@@ -11491,6 +11493,7 @@ export type Database = {
           crmv_uf?: string
           data_consulta?: string | null
           id?: string
+          revisoes?: NonNullable<Json>
           tenant_id?: string
           texto?: string
           veterinario_id?: string
@@ -12055,6 +12058,7 @@ export type Database = {
           crmv_uf: string
           exame_id: string
           id: string
+          revisoes: NonNullable<Json>
           tenant_id: string
           texto: string
           veterinario_id: string
@@ -12066,6 +12070,7 @@ export type Database = {
           crmv_uf: string
           exame_id: string
           id?: string
+          revisoes?: NonNullable<Json>
           tenant_id?: string
           texto: string
           veterinario_id: string
@@ -12076,6 +12081,7 @@ export type Database = {
           crmv_uf?: string
           exame_id?: string
           id?: string
+          revisoes?: NonNullable<Json>
           tenant_id?: string
           texto?: string
           veterinario_id?: string
@@ -17849,6 +17855,10 @@ export type Database = {
         Returns: Json
       }
       _clinica_receita_modelo_itens: { Args: { p_itens: Json }; Returns: Json }
+      _clinica_validar_revisao_adendo: {
+        Args: { p_antes: Json; p_depois: Json; p_limite: number }
+        Returns: undefined
+      }
       _clinica_vet: { Args: Record<PropertyKey, never>; Returns: string }
       _contador_travas_funcoes: {
         Args: Record<PropertyKey, never>
@@ -18394,6 +18404,15 @@ export type Database = {
       clinica_adendo_criar: {
         Args: { p_atendimento_id: string; p_texto: string }
         Returns: Json
+      }
+      clinica_adendo_editar: {
+        Args: {
+          p_id: string
+          p_revisao: number
+          p_texto: string
+          p_tipo: string
+        }
+        Returns: undefined
       }
       clinica_anexo_abrir: { Args: { p_id: string }; Returns: Json }
       clinica_anexo_cancelar: {

@@ -1,5 +1,6 @@
 import { VacinasPaciente } from "@/components/app/VacinasPaciente";
 import { CorrecaoDoAdendo } from "@/components/app/CorrecaoDoAdendo";
+import { EditarAdendo } from "@/components/app/EditarAdendo";
 import { AnexosClinicos } from "@/components/app/AnexosClinicos";
 import { ImportarExamesPetPdf } from "@/components/app/ImportarExamesPetPdf";
 import { AvisoExamesConsulta } from "@/components/app/AvisoExamesConsulta";
@@ -119,18 +120,21 @@ function Prontuario() {
         description="Ficha e histórico do paciente. Só o veterinário vê o texto clínico; cada abertura de ficha fica registrada."
         actions={
           <>
-          {pet && (
-            <Button variant="outline" onClick={() => {
-              setTermo("");
-              setBusca("");
-              void navegar({ to: "/clinica-prontuario", search: { pet: undefined } });
-            }}>
-              <ArrowLeft className="size-4" /> Voltar
+            {pet && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setTermo("");
+                  setBusca("");
+                  void navegar({ to: "/clinica-prontuario", search: { pet: undefined } });
+                }}
+              >
+                <ArrowLeft className="size-4" /> Voltar
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => setCadastrando(true)}>
+              <UserPlus className="size-4" /> Cadastrar paciente
             </Button>
-          )}
-          <Button variant="outline" onClick={() => setCadastrando(true)}>
-            <UserPlus className="size-4" /> Cadastrar paciente
-          </Button>
           </>
         }
       />
@@ -810,6 +814,11 @@ function FichaDoPaciente({ petId }: { petId: string }) {
                           Adendo de {d.veterinario} (CRMV {d.crmv}/{d.crmv_uf}) em{" "}
                           {dateTimeBR(d.created_at)}
                         </p>
+                        <EditarAdendo
+                          adendo={d}
+                          tipo="consulta"
+                          fechado={a.situacao === "fechado"}
+                        />
                       </div>
                     ))}
 

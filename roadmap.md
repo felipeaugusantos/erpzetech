@@ -454,6 +454,10 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 - [x] Cadastro de raças compartilhado pela clínica e pet shop, com espécie e ativação; raças anteriores dos pets aproveitadas sem alterar animais ou preços. Seletores em Pets, cadastro rápido clínico e preços permitem cadastrar e selecionar sem fechar o formulário; modo sem conexão preservado.
 - [x] Salvamento e releitura de raça temporária confirmados com sessão real, sem salvar o pet nem perder seu rascunho; desativação conferida e raça de teste removida. 48 testes passaram; computador/celular sem erros nem rolagem lateral; publicação não solicitada.
 
+## Alteração de adendos
+- [ ] Permitir ao veterinário autor editar adendos de consultas e exames, mantendo o texto original e todas as revisões.
+- [ ] Conferir gravação, releitura, permissões e histórico de versões.
+
 ## Consulta de NF-e contra o CNPJ
 - [x] Consulta existente ampliada: todas as notas ou pendentes, histórico por CNPJ e ambiente, acompanhamento de processamento sem iniciar outra consulta nem anunciar conclusão antecipada; rotina automática reutiliza o emissor.
 - [x] 17 testes passaram; tela autenticada e recusa de configuração conferidas. Nenhuma distribuição paga, ciência ou manifestação enviada.

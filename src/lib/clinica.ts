@@ -1,6 +1,7 @@
 // Regras da clínica sem dependência de tela: tipos do prontuário, formulário e conferências (as regras de verdade ficam no banco).
+import type { VersoesAdendo } from "./adendos";
 
-export type AdendoClinico = {
+export type AdendoClinico = VersoesAdendo & {
   id: string;
   texto: string;
   created_at: string;

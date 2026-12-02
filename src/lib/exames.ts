@@ -1,5 +1,6 @@
 // Regras dos modelos de exame sem dependência de tela: tipos, rótulos e conferências (as regras de verdade ficam no banco).
 import Decimal from "decimal.js";
+import type { VersoesAdendo } from "./adendos";
 
 export const TIPOS_EXAME = [
   { value: "hemograma", label: "Hemograma" },
@@ -166,7 +167,7 @@ export type ResultadoExame = {
   nota: string | null;
 };
 
-export type AdendoExame = {
+export type AdendoExame = VersoesAdendo & {
   id: string;
   texto: string;
   created_at: string;
