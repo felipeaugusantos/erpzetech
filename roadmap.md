@@ -453,4 +453,5 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 ## Consulta de NF-e contra o CNPJ
 - [x] Consulta existente ampliada: todas as notas ou pendentes, histórico por CNPJ e ambiente, acompanhamento de processamento sem iniciar outra consulta nem anunciar conclusão antecipada; rotina automática reutiliza o emissor.
 - [x] 17 testes passaram; tela autenticada e recusa de configuração conferidas. Nenhuma distribuição paga, ciência ou manifestação enviada.
-- [ ] Ativar e conferir consulta automática real: aguarda escolha da empresa; Firmino tem cadastro e A1 válido, mas o emissor retorna 403 ao ler distribuições/documentos e 404 na configuração; serviço precisa ser liberado no emissor. ZE REGISTRA não está cadastrada. Não alterar cadastros ou habilitar ciência automática sem autorização.
+- [x] Empresa escolhida: Firmino Brindes. Busca automática em produção ativada a cada 24 horas; PUT e releitura GET confirmados (200), com ciência automática desligada. O 404 anterior era configuração inexistente, criada com autorização. Nenhuma distribuição manual, manifestação, compra ou movimento de estoque enviado.
+- [ ] Conferir execução e leitura das notas da Firmino: emissor ainda retorna 403 (`InsufficientPermissions`) no histórico de distribuições e nos documentos; depende da liberação desse acesso no emissor. ZE REGISTRA não foi alterada.
