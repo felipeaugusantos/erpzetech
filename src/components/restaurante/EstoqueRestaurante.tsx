@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ShoppingCart } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -16,7 +18,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { useCardapio } from "@/hooks/useCardapio";
 import { useFichaTecnica } from "@/hooks/useFichaTecnica";
-import { brl } from "@/lib/format";
+import { brl, num } from "@/lib/format";
 import { custoDoPrato, custoExtraDoPrato, faixaCmv, margemDoPrato } from "@/lib/ficha-tecnica";
 import { CHAVE_REST, tabela } from "@/lib/restaurante-dados";
 
@@ -102,6 +104,12 @@ export function EstoqueRestaurante({ tenantId }: { tenantId: string }) {
   }, [cardapio, dados, custos]);
 
   const semFicha = pratos.filter((p) => p.origem === "sem").length;
+  const insumosDaFicha = new Set((dados?.ficha ?? []).map((f) => f.produto_id));
+  const saldos = new Map(
+    (dados?.estoques ?? [])
+      .filter((e) => e.deposito_id === config?.deposito_id)
+      .map((e) => [e.produto_id, Number(e.quantidade)]),
+  );
 
   return (
     <div className="mt-4 max-w-3xl space-y-5">
@@ -140,6 +148,55 @@ export function EstoqueRestaurante({ tenantId }: { tenantId: string }) {
         <Button onClick={() => salvar.mutate()} disabled={salvar.isPending}>
           Salvar
         </Button>
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-display font-semibold">
+            Insumos da cozinha ·{" "}
+            {depositos.find((d) => d.id === config?.deposito_id)?.nome ?? "Sem depósito salvo"}
+          </h3>
+          {config?.deposito_id && (
+            <Button variant="outline" asChild>
+              <Link to="/compras" search={{ deposito: config.deposito_id }}>
+                <ShoppingCart className="size-4" /> Compras da cozinha
+              </Link>
+            </Button>
+          )}
+        </div>
+        {config?.deposito_id && (
+          <div className="overflow-x-auto rounded border">
+            <table className="w-full text-sm">
+              <thead className="bg-secondary text-left">
+                <tr>
+                  <th className="p-2">Insumo</th>
+                  <th className="p-2 text-right">Saldo</th>
+                  <th className="p-2 text-right">Custo unitário</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(dados?.produtos ?? [])
+                  .filter((p) => insumosDaFicha.has(p.id))
+                  .map((p) => (
+                    <tr key={p.id} className="border-t">
+                      <td className="p-2">{p.descricao}</td>
+                      <td className="p-2 text-right">
+                        {num(saldos.get(p.id) ?? 0, 3)} {p.unidade}
+                      </td>
+                      <td className="p-2 text-right">{brl(custos.get(p.id) ?? 0)}</td>
+                    </tr>
+                  ))}
+                {insumosDaFicha.size === 0 && (
+                  <tr>
+                    <td colSpan={3} className="p-4 text-muted-foreground">
+                      Nenhum insumo vinculado às fichas técnicas.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <section>

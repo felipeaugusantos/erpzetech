@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSessionData } from "@/hooks/useSessionData";
 import { brl, dateBR } from "@/lib/format";
 import { corCompra, labelCompra, situacoesCompra } from "@/lib/financeiro";
+import { depositoDaCompra } from "@/lib/compras-depositos";
 import { PageHeader, EmptyState, StatCard } from "@/components/app/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,21 +40,29 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/compras/")({
+  validateSearch: (s: Record<string, unknown>): { deposito?: string } =>
+    typeof s["deposito"] === "string" ? { deposito: s["deposito"] } : {},
   head: () => ({
     meta: [
-      { title: "Compras — EZRA ERP" },
+      { title: "Compras — ERP Ze Tech" },
       {
         name: "description",
         content: "Solicitações, cotações, pedidos de compra e recebimento de mercadorias.",
       },
-      { property: "og:title", content: "Compras — EZRA ERP" },
-      { property: "og:description", content: "Fluxo de compras da loja de materiais." },
+      { property: "og:title", content: "Compras — ERP Ze Tech" },
+      {
+        property: "og:description",
+        content: "Pedidos e recebimentos por depósito da fábrica, cozinha e loja.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Compras,
 });
 
 function Compras() {
+  const { deposito: depositoFiltro } = Route.useSearch();
   const { data: session } = useSessionData();
   const profile = session?.profile ?? null;
   const navigate = useNavigate();
@@ -71,7 +80,11 @@ function Compras() {
   const { data: depositos = [] } = useQuery({
     queryKey: ["depositos-lista"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("depositos").select("id, nome").order("nome");
+      const { data, error } = await supabase
+        .from("depositos")
+        .select("id, nome, ativo, filial_id")
+        .eq("ativo", true)
+        .order("nome");
       if (error) throw error;
       return data;
     },
@@ -104,31 +117,37 @@ function Compras() {
 
   const depositoPadrao = useMemo(
     () =>
+      depositoFiltro ??
       depositos.find((d) => d.nome.toLowerCase().includes("principal"))?.id ??
       depositos[0]?.id ??
       "",
-    [depositos],
+    [depositos, depositoFiltro],
   );
 
   const lista = useMemo(() => {
     const t = busca.trim().toLowerCase();
     return compras.filter((c) => {
+      if (depositoFiltro && c.deposito_id !== depositoFiltro) return false;
       if (filtro !== "todos" && c.situacao !== filtro) return false;
       if (!t) return true;
       const forn = (c.fornecedores as { razao_social: string } | null)?.razao_social ?? "";
       return `${c.numero} ${forn}`.toLowerCase().includes(t);
     });
-  }, [compras, filtro, busca]);
+  }, [compras, filtro, busca, depositoFiltro]);
 
-  const abertas = compras.filter((c) =>
+  const comprasDoDeposito = compras.filter(
+    (c) => !depositoFiltro || c.deposito_id === depositoFiltro,
+  );
+
+  const abertas = comprasDoDeposito.filter((c) =>
     ["rascunho", "cotacao", "aprovado", "pedido_enviado", "parcialmente_recebido"].includes(
       c.situacao,
     ),
   );
-  const aguardando = compras.filter((c) =>
+  const aguardando = comprasDoDeposito.filter((c) =>
     ["aprovado", "pedido_enviado", "parcialmente_recebido"].includes(c.situacao),
   );
-  const recebidasMes = compras.filter(
+  const recebidasMes = comprasDoDeposito.filter(
     (c) =>
       c.situacao === "recebido" &&
       (c.updated_at ?? "").slice(0, 7) === new Date().toISOString().slice(0, 7),
@@ -137,15 +156,14 @@ function Compras() {
   const criar = useMutation({
     mutationFn: async () => {
       if (!profile?.tenant_id) throw new Error("Usuário sem empresa vinculada");
-      const deposito = depositoId || depositoPadrao;
-      if (!deposito) throw new Error("Cadastre um depósito antes de comprar");
+      const deposito = depositoDaCompra(depositoId || depositoPadrao, depositos);
       const { data, error } = await supabase
         .from("compras")
         .insert({
           tenant_id: profile.tenant_id,
           empresa_id: profile.empresa_id,
-          filial_id: profile.filial_id,
-          deposito_id: deposito,
+          filial_id: deposito.filial_id,
+          deposito_id: deposito.id,
           fornecedor_id: fornecedorId || null,
           previsao_entrega: previsao || null,
           condicao_pagamento: condicao || null,
@@ -172,10 +190,9 @@ function Compras() {
 
   const sugerir = useMutation({
     mutationFn: async () => {
-      const deposito = depositoId || depositoPadrao;
-      if (!deposito) throw new Error("Selecione o depósito");
+      const deposito = depositoDaCompra(depositoId || depositoPadrao, depositos);
       const { data, error } = await supabase.rpc("gerar_compra_estoque_minimo", {
-        p_deposito_id: deposito,
+        p_deposito_id: deposito.id,
       });
       if (error) throw error;
       return data as string;
@@ -193,7 +210,11 @@ function Compras() {
     <div>
       <PageHeader
         title="Compras"
-        description="Necessidade → cotação → pedido de compra → recebimento no estoque."
+        description={
+          depositoFiltro
+            ? `Depósito de entrada: ${depositos.find((d) => d.id === depositoFiltro)?.nome ?? "indisponível"}`
+            : "Pedidos de compra e recebimentos por depósito."
+        }
         actions={
           <>
             <Button variant="outline" asChild>
@@ -244,6 +265,24 @@ function Compras() {
       </div>
 
       <div className="panel mb-4 flex flex-wrap items-center gap-3 p-3">
+        <Select
+          value={depositoFiltro ?? "todos"}
+          onValueChange={(v) => {
+            void navigate({ to: "/compras", search: v === "todos" ? {} : { deposito: v } });
+          }}
+        >
+          <SelectTrigger className="w-full sm:w-60" aria-label="Filtrar compras por depósito">
+            <SelectValue placeholder="Todos os depósitos" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todos os depósitos</SelectItem>
+            {depositos.map((d) => (
+              <SelectItem key={d.id} value={d.id}>
+                {d.nome}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Tabs value={filtro} onValueChange={setFiltro}>
           <TabsList className="flex-wrap">
             <TabsTrigger value="todos">Todas</TabsTrigger>
@@ -391,7 +430,10 @@ function Compras() {
             <Button variant="outline" onClick={() => setNovaAberta(false)}>
               Cancelar
             </Button>
-            <Button onClick={() => criar.mutate()} disabled={criar.isPending}>
+            <Button
+              onClick={() => criar.mutate()}
+              disabled={criar.isPending || !depositos.some((d) => d.id === depositoId)}
+            >
               Criar e adicionar itens
             </Button>
           </DialogFooter>

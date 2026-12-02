@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSessionData } from "@/hooks/useSessionData";
 import { brl, dateBR, dateTimeBR, num } from "@/lib/format";
+import { CONSULTAS_APOS_RECEBIMENTO } from "@/lib/compras-depositos";
 import {
   corCompra,
   divergencias,
@@ -53,9 +54,9 @@ export const Route = createFileRoute("/_authenticated/compras/$id")({
     s["precos"] === "1" || s["precos"] === 1 ? { precos: "1" } : {},
   head: () => ({
     meta: [
-      { title: "Pedido de compra — EZRA ERP" },
+      { title: "Pedido de compra — ERP Ze Tech" },
       { name: "description", content: "Itens, cotações e recebimento do pedido de compra." },
-      { property: "og:title", content: "Pedido de compra — EZRA ERP" },
+      { property: "og:title", content: "Pedido de compra — ERP Ze Tech" },
       { property: "og:description", content: "Acompanhe a compra do pedido ao recebimento." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -395,6 +396,9 @@ function CompraDetalhe() {
       setDocumento("");
       invalidate();
       void queryClient.invalidateQueries({ queryKey: ["contas-pagar"] });
+      for (const chave of CONSULTAS_APOS_RECEBIMENTO) {
+        void queryClient.invalidateQueries({ queryKey: [chave] });
+      }
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -937,6 +941,9 @@ function CompraDetalhe() {
           <DialogHeader>
             <DialogTitle>Registrar recebimento</DialogTitle>
           </DialogHeader>
+          <p className="text-sm font-medium">
+            Depósito de entrada: {(compra?.depositos as { nome: string } | null)?.nome ?? "—"}
+          </p>
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>

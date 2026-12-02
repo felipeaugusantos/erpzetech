@@ -443,3 +443,9 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 ## Shopee
 - [ ] Cadastrar as credenciais do aplicativo Shopee (Partner ID e Partner Key) e conectar a primeira loja
 - [ ] Testar um pedido pago real de ponta a ponta
+
+## Compras da fábrica e cozinha
+- [x] Vincular a tela de compras existente ao depósito escolhido na fábrica e ao depósito salvo da cozinha.
+- [x] Atualizar as consultas de saldo e custo após o recebimento, sem entrada de estoque no pedido em rascunho.
+- [x] 22 testes passaram, lint e build OK; duas compras temporárias receberam 1,25 KG em depósitos distintos e o saldo foi relido na tela. Saldos estornados e produto desativado; histórico imutável de teste preservado e identificado. Acesso da fábrica e formulário no celular conferidos.
+- [ ] Definir o depósito da cozinha: empresa atual não tem depósito salvo; aguarda resposta do usuário. A fábrica também não tem fichas/ordens, por isso o painel foi conferido vazio, sem fabricar dados de produção.

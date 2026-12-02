@@ -30,7 +30,7 @@ export function useFichaTecnica() {
           .select("id, descricao, codigo_interno, unidade, custo")
           .order("descricao"),
         tabela("restaurante_config").select("*").maybeSingle(),
-        supabase.from("estoques").select("produto_id, deposito_id, custo_medio"),
+        supabase.from("estoques").select("produto_id, deposito_id, custo_medio, quantidade"),
       ]);
       if (ficha.error) throw new Error(ficha.error.message);
       if (produtos.error) throw new Error(produtos.error.message);
