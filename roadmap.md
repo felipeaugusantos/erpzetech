@@ -473,3 +473,8 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 - [x] Botão Exames abre a consulta selecionada usando o vínculo explícito ou a data da coleta quando existe uma única consulta naquele dia; opção de ver todos e voltar, sem alterar exames salvos.
 - [x] Testes de datas, vínculos e avisos passaram; prontuário abriu autenticado como administrador, sem pacientes clínicos disponíveis. Telas gerais Exames/Laudos continuam mostrando o histórico completo por escolha explícita; nenhum exame salvo alterado.
 - [ ] Conferir abertura por consulta com paciente real: sessão disponível é administrativa, sem vínculo veterinário ou prontuários acessíveis.
+
+## Comparação de exames entre datas
+- [x] Comparação lado a lado por coleta, com resultados exatos, referências próprias, laudos e acesso aos anexos, sem alterar registros; acesso pela lista de exames do prontuário e aba Comparar datas em Laudos.
+- [x] 32 testes de lógica/precisão e regressão do prontuário passaram; computador, celular sem transbordamento e troca de datas conferidos com respostas controladas 18/11 e 30/11, 26,9 e 30,5 preservados. Nenhum registro clínico alterado.
+- [ ] Conferir comparação com exames reais: sessão disponível é administrativa sem vínculo veterinário; publicação não solicitada.

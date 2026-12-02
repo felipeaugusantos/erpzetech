@@ -47,17 +47,24 @@ export function ExamesProntuario({
             : "Exames e laudos do paciente"}
           {lista.data && <Badge variant="secondary">{exames.length}</Badge>}
         </h3>
-        {consulta && aoVerTodos ? (
-          <Button size="sm" variant="outline" onClick={aoVerTodos}>
-            <FlaskConical className="size-4" /> Ver todos os exames
-          </Button>
-        ) : (
-          <Button asChild size="sm" variant="outline" className="min-h-11 w-full sm:w-auto">
-            <Link to="/clinica-laudos" search={{ pet: petId }}>
-              <FileText className="size-4" /> Laudos e evolução
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm" variant="outline">
+            <Link to="/clinica-laudos" search={{ pet: petId, comparar: true }}>
+              <CalendarDays className="size-4" /> Comparar datas
             </Link>
           </Button>
-        )}
+          {consulta && aoVerTodos ? (
+            <Button size="sm" variant="outline" onClick={aoVerTodos}>
+              <FlaskConical className="size-4" /> Ver todos os exames
+            </Button>
+          ) : (
+            <Button asChild size="sm" variant="outline" className="min-h-11 w-full sm:w-auto">
+              <Link to="/clinica-laudos" search={{ pet: petId }}>
+                <FileText className="size-4" /> Laudos e evolução
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
       {lista.isPending ? (
         <div className="h-24 animate-pulse bg-muted" aria-label="Carregando exames" />

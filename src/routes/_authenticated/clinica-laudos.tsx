@@ -8,6 +8,7 @@ import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { MiniGraficoExame } from "@/components/app/MiniGraficoExame";
 import { AnexosClinicos } from "@/components/app/AnexosClinicos";
 import { ExcluirExame } from "@/components/app/ExcluirExame";
+import { CompararExames } from "@/components/app/CompararExames";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,8 +36,11 @@ import { ESPECIES, rotulo } from "@/lib/pet";
 import { dateBR, dateTimeBR } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/clinica-laudos")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { pet: string | undefined; comparar?: boolean } => ({
     pet: typeof search["pet"] === "string" ? search["pet"] : undefined,
+    ...(search["comparar"] === true || search["comparar"] === "true" ? { comparar: true } : {}),
   }),
   head: () => ({
     meta: [
@@ -139,6 +143,7 @@ function Tela() {
 }
 
 function Laudos({ petId }: { petId: string }) {
+  const { comparar } = Route.useSearch();
   const [busca, setBusca] = useState("");
   const [imprimindo, setImprimindo] = useState(false);
   const [emissao, setEmissao] = useState("");
@@ -227,8 +232,8 @@ function Laudos({ petId }: { petId: string }) {
       ) : carregando ? (
         <div className="h-40 animate-pulse bg-muted" aria-label="Carregando laudos" />
       ) : (
-        <Tabs defaultValue="laudos">
-          <TabsList>
+        <Tabs defaultValue={comparar ? "comparar" : "laudos"}>
+          <TabsList className="h-auto flex-wrap justify-start gap-1">
             <TabsTrigger value="laudos">
               <FileText className="size-4" />
               Todos os laudos ({exames.length})
@@ -241,7 +246,13 @@ function Laudos({ petId }: { petId: string }) {
               <TrendingUp className="size-4" />
               Evolução
             </TabsTrigger>
+            <TabsTrigger value="comparar">
+              <FileText className="size-4" /> Comparar datas
+            </TabsTrigger>
           </TabsList>
+          <TabsContent value="comparar" className="mt-4">
+            <CompararExames key={petId} petId={petId} exames={exames} />
+          </TabsContent>
           <TabsContent value="laudos" className="mt-4 grid gap-3">
             {!exames.length && <EmptyState title="Nenhum laudo registrado" />}
             {exames.map((e) => (
