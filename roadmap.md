@@ -464,3 +464,7 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 - [x] Empresa escolhida: Firmino Brindes. Busca automática em produção ativada a cada 24 horas; PUT e releitura GET confirmados (200), com ciência automática desligada. O 404 anterior era configuração inexistente, criada com autorização. Nenhuma distribuição manual, manifestação, compra ou movimento de estoque enviado.
 - [x] Corrigir autorização das consultas: adicionado `distribuicao-nfe` ao token; leitura real do histórico e dos documentos da Firmino autorizada (200), ambas com listas vazias. Teste de regressão do escopo incluído; ZE REGISTRA não foi alterada.
 - [ ] Conferir execução automática e chegada de notas da Firmino: histórico e documentos ainda vazios; depende da próxima rodada do emissor e de documentos disponíveis, sem forçar distribuição manual.
+
+## Telefone do tutor
+- [x] Mostrar o telefone salvo no resumo do tutor ao editar o pet e na carteirinha digital/impressa, preservando endereço, dados clínicos e permissões existentes.
+- [x] Telas conferidas com sessão real, sem alterar cadastros; 19 testes de vacinação/tutor passaram. Publicação não solicitada.

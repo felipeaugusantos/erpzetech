@@ -7,9 +7,11 @@ import { diasAte, rotuloDose, type CartaoVacinacao } from "@/lib/vacinas";
 export function CarteirinhaVacinacao({
   cartao: c,
   hoje,
+  telefoneTutor,
 }: {
   cartao: CartaoVacinacao;
   hoje: string;
+  telefoneTutor: string;
 }) {
   const proximas = [...c.proximas].sort((a, b) =>
     a.proxima_dose_em.localeCompare(b.proxima_dose_em),
@@ -49,6 +51,7 @@ export function CarteirinhaVacinacao({
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Tutor(a)</p>
           <p className="break-words font-semibold">{c.tutor}</p>
+          <p className="mt-1 break-words text-sm font-semibold">Telefone: {telefoneTutor}</p>
           <p className="mt-1 text-sm">
             Sexo:{" "}
             {c.pet.sexo === "macho" ? "Macho" : c.pet.sexo === "femea" ? "Fêmea" : "Não informado"}

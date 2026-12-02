@@ -613,6 +613,9 @@ function Pets() {
                       if (!t) return null;
                       return (
                         <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+                          <p className="break-words text-sm font-semibold text-foreground">
+                            Telefone: {t.telefone?.trim() || "Não informado"}
+                          </p>
                           <p>
                             {t.cpf
                               ? `CPF: ${t.cpf}`

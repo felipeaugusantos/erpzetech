@@ -48,6 +48,26 @@ function Cartao() {
   const { data: sessao } = useSessionData();
   const veterinario = (sessao?.roles ?? []).includes("veterinario");
   const hoje = hojeISO();
+  const telefoneTutor = useQuery({
+    queryKey: ["clinica-cartao-telefone", pet],
+    enabled: Boolean(pet),
+    queryFn: async () => {
+      const { data: paciente, error: erroPet } = await supabase
+        .from("pets")
+        .select("cliente_id")
+        .eq("id", pet ?? "")
+        .maybeSingle();
+      if (erroPet) throw erroPet;
+      if (!paciente?.cliente_id) return null;
+      const { data: tutor, error: erroTutor } = await supabase
+        .from("clientes")
+        .select("telefone")
+        .eq("id", paciente.cliente_id)
+        .maybeSingle();
+      if (erroTutor) throw erroTutor;
+      return tutor?.telefone?.trim() || null;
+    },
+  });
   const {
     data: c,
     isLoading,
@@ -111,7 +131,17 @@ function Cartao() {
         }
       />
 
-      <CarteirinhaVacinacao cartao={c} hoje={hoje} />
+      <CarteirinhaVacinacao
+        cartao={c}
+        hoje={hoje}
+        telefoneTutor={
+          telefoneTutor.isPending
+            ? "Carregando…"
+            : telefoneTutor.isError
+              ? "Não foi possível carregar"
+              : telefoneTutor.data || "Não informado"
+        }
+      />
     </div>
   );
 }
