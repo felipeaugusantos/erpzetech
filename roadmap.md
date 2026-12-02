@@ -455,8 +455,8 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 - [x] Salvamento e releitura de raça temporária confirmados com sessão real, sem salvar o pet nem perder seu rascunho; desativação conferida e raça de teste removida. 48 testes passaram; computador/celular sem erros nem rolagem lateral; publicação não solicitada.
 
 ## Alteração de adendos
-- [ ] Permitir ao veterinário autor editar adendos de consultas e exames, mantendo o texto original e todas as revisões.
-- [ ] Conferir gravação, releitura, permissões e histórico de versões.
+- [x] Permitir ao veterinário autor editar adendos de consultas e exames, mantendo o texto original e todas as revisões.
+- [x] Gravação, releitura, recusa de edição antiga e histórico conferidos com o autor real em teste desfeito; 33 testes, lint e build OK.
 
 ## Consulta de NF-e contra o CNPJ
 - [x] Consulta existente ampliada: todas as notas ou pendentes, histórico por CNPJ e ambiente, acompanhamento de processamento sem iniciar outra consulta nem anunciar conclusão antecipada; rotina automática reutiliza o emissor.
