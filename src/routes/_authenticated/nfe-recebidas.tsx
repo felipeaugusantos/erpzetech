@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Search, RefreshCw } from "lucide-react";
+import { useSessionData } from "@/hooks/useSessionData";
 
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -33,9 +35,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { brl, dateBR } from "@/lib/format";
+import { brl, dateBR, dateTimeBR } from "@/lib/format";
 import {
   buscarNotasRecebidas,
+  historicoConsultasRecebidas,
   historicoManifestacoes,
   listarNotasRecebidas,
   manifestarNota,
@@ -43,6 +46,7 @@ import {
   salvarConfigNotasRecebidas,
 } from "@/lib/nfe-recebidas.functions";
 import {
+  PAPEIS_CONFIG_RECEBIDAS,
   EVENTOS_COM_JUSTIFICATIVA,
   EVENTOS_MANIFESTACAO,
   type TipoEvento,
@@ -51,12 +55,20 @@ import {
 export const Route = createFileRoute("/_authenticated/nfe-recebidas")({
   head: () => ({
     meta: [
-      { title: "Notas recebidas — EZRA ERP" },
+      { title: "Notas contra o CNPJ — ERP Ze Tech" },
       {
         name: "description",
         content:
           "Busque as notas fiscais emitidas contra o CNPJ da empresa e registre a ciência, a confirmação ou a recusa.",
       },
+      { property: "og:title", content: "Notas contra o CNPJ — ERP Ze Tech" },
+      {
+        property: "og:description",
+        content:
+          "Consulta de NF-e contra o CNPJ, busca automática e histórico de consultas fiscais.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: NotasRecebidas,
@@ -71,10 +83,13 @@ type Nota = {
 };
 
 function NotasRecebidas() {
+  const { data: sessao } = useSessionData();
+  const podeConfigurar = PAPEIS_CONFIG_RECEBIDAS.some((p) => sessao?.roles.includes(p));
   const qc = useQueryClient();
   const [ambiente, setAmbiente] = useState<"producao" | "homologacao">("producao");
   const [cnpjEscolhido, setCnpjEscolhido] = useState<string | null>(null);
   const [pagina, setPagina] = useState(0);
+  const [todas, setTodas] = useState(true);
   const [alvo, setAlvo] = useState<{ nota: Nota; tipo: TipoEvento } | null>(null);
   const [justificativa, setJustificativa] = useState("");
 
@@ -87,10 +102,23 @@ function NotasRecebidas() {
   const cnpj = atual?.cnpj ?? "";
 
   const notas = useQuery({
-    queryKey: ["nfe-recebidas-notas", ambiente, cnpj, pagina],
-    enabled: !!cnpj,
-    queryFn: () => listarNotasRecebidas({ data: { cnpj, ambiente, pagina } }),
+    queryKey: ["nfe-recebidas-notas", ambiente, cnpj, pagina, todas],
+    enabled: !!cnpj && !!atual?.config,
+    queryFn: () => listarNotasRecebidas({ data: { cnpj, ambiente, pagina, todas } }),
   });
+  const consultas = useQuery({
+    queryKey: ["nfe-recebidas-consultas", ambiente, cnpj],
+    enabled: !!cnpj && !!atual?.config,
+    queryFn: () => historicoConsultasRecebidas({ data: { cnpj, ambiente } }),
+    refetchInterval: (q) => (q.state.data?.[0]?.status === "processando" ? 5000 : false),
+  });
+  const ultimaConsultaId = consultas.data?.[0]?.id;
+  const ultimaConsultaStatus = consultas.data?.[0]?.status;
+  useEffect(() => {
+    if (ultimaConsultaStatus === "concluido") {
+      void qc.invalidateQueries({ queryKey: ["nfe-recebidas-notas", ambiente, cnpj] });
+    }
+  }, [ultimaConsultaId, ultimaConsultaStatus, ambiente, cnpj, qc]);
   const historico = useQuery({
     queryKey: ["nfe-recebidas-historico"],
     queryFn: () => historicoManifestacoes(),
@@ -100,8 +128,12 @@ function NotasRecebidas() {
     mutationFn: () => buscarNotasRecebidas({ data: { cnpj, ambiente } }),
     onSuccess: (r) => {
       if (r.status === "erro") toast.error(r.mensagem ?? "A Sefaz recusou a consulta.");
-      else toast.success(r.mensagem ?? "Consulta concluída.");
+      else if (r.status === "processando")
+        toast.info("Consulta em processamento; aguardando o emissor fiscal.");
+      else if (r.status === "concluido") toast.success(r.mensagem ?? "Consulta concluída.");
+      else toast.warning(r.mensagem ?? "O emissor ainda não confirmou a consulta.");
       void qc.invalidateQueries({ queryKey: ["nfe-recebidas-notas"] });
+      void qc.invalidateQueries({ queryKey: ["nfe-recebidas-consultas"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -158,7 +190,7 @@ function NotasRecebidas() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Notas recebidas"
+        title="Notas contra o CNPJ"
         description="Notas fiscais emitidas contra o CNPJ da empresa, para dar ciência, confirmar ou recusar."
         actions={
           <>
@@ -177,7 +209,13 @@ function NotasRecebidas() {
                 <SelectItem value="homologacao">Homologação</SelectItem>
               </SelectContent>
             </Select>
-            <Button onClick={() => buscar.mutate()} disabled={!cnpj || buscar.isPending}>
+            <Button
+              onClick={() => buscar.mutate()}
+              disabled={
+                !cnpj || !cfg || buscar.isPending || consultas.data?.[0]?.status === "processando"
+              }
+            >
+              <Search className="size-4" />
               {buscar.isPending ? "Buscando…" : "Buscar notas agora"}
             </Button>
           </>
@@ -224,13 +262,16 @@ function NotasRecebidas() {
 
       {atual && (
         <div className="space-y-3 rounded-lg border p-4">
+          <p className="text-sm font-medium">
+            {atual.nome} · CNPJ {cnpj}
+          </p>
           <h2 className="font-semibold">Busca automática</h2>
           {atual.erro && (
             <Alert>
               <AlertTitle>Configuração indisponível</AlertTitle>
               <AlertDescription>
-                {atual.erro} O certificado digital A1 da empresa precisa estar cadastrado no emissor
-                fiscal.
+                {atual.erro} Confira o cadastro da empresa, o certificado A1 e a liberação do
+                serviço de distribuição de NF-e no emissor fiscal.
               </AlertDescription>
             </Alert>
           )}
@@ -240,13 +281,14 @@ function NotasRecebidas() {
                 Buscar notas automaticamente
                 <Switch
                   checked={cfg.distribuicao_automatica}
-                  disabled={config.isPending}
+                  disabled={config.isPending || !podeConfigurar}
                   onCheckedChange={(v) => config.mutate({ ...cfg, distribuicao_automatica: v })}
                 />
               </label>
               <div className="flex items-center justify-between gap-3 text-sm">
                 A cada
                 <Select
+                  disabled={config.isPending || !podeConfigurar}
                   value={String(cfg.distribuicao_intervalo_horas)}
                   onValueChange={(v) =>
                     config.mutate({ ...cfg, distribuicao_intervalo_horas: Number(v) })
@@ -268,7 +310,7 @@ function NotasRecebidas() {
                 Dar ciência automaticamente
                 <Switch
                   checked={cfg.ciencia_automatica}
-                  disabled={config.isPending}
+                  disabled={config.isPending || !podeConfigurar}
                   onCheckedChange={(v) => config.mutate({ ...cfg, ciencia_automatica: v })}
                 />
               </label>
@@ -281,8 +323,91 @@ function NotasRecebidas() {
         </div>
       )}
 
+      {cfg && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-semibold">Consultas ao CNPJ</h2>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void consultas.refetch();
+                void qc.invalidateQueries({ queryKey: ["nfe-recebidas-notas"] });
+              }}
+              disabled={consultas.isFetching}
+            >
+              <RefreshCw className="size-4" /> Atualizar resultado
+            </Button>
+          </div>
+          {consultas.isError && (
+            <Alert variant="destructive">
+              <AlertTitle>Consulta indisponível</AlertTitle>
+              <AlertDescription>{(consultas.error as Error).message}</AlertDescription>
+            </Alert>
+          )}
+          {consultas.data?.length === 0 && (
+            <p className="text-sm text-muted-foreground">Nenhuma consulta registrada no emissor.</p>
+          )}
+          {!!consultas.data?.length && (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Quando</TableHead>
+                    <TableHead>Situação</TableHead>
+                    <TableHead>Documentos no retorno</TableHead>
+                    <TableHead>Resultado</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {consultas.data.map((c) => (
+                    <TableRow key={c.id}>
+                      <TableCell className="whitespace-nowrap">
+                        {c.quando ? dateTimeBR(c.quando) : "—"}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={c.status === "erro" ? "destructive" : "secondary"}>
+                          {c.status === "processando"
+                            ? "Em processamento"
+                            : c.status === "concluido"
+                              ? "Concluída"
+                              : c.status === "erro"
+                                ? "Erro"
+                                : c.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{c.novos ?? "—"}</TableCell>
+                      <TableCell>{c.mensagem ?? "—"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </section>
+      )}
+
       <section className="space-y-2">
-        <h2 className="font-semibold">Aguardando manifestação</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-semibold">
+            {todas ? "Notas localizadas" : "Aguardando manifestação"}
+          </h2>
+          <Select
+            value={todas ? "todas" : "pendentes"}
+            onValueChange={(v) => {
+              setTodas(v === "todas");
+              setPagina(0);
+            }}
+          >
+            <SelectTrigger className="w-60" aria-label="Filtrar notas">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todas">Todas as notas localizadas</SelectItem>
+              <SelectItem value="pendentes">Sem manifestação conclusiva</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         {notas.isError && (
           <Alert variant="destructive">
             <AlertTitle>Não foi possível listar as notas</AlertTitle>
@@ -291,56 +416,60 @@ function NotasRecebidas() {
         )}
         {notas.data && notas.data.notas.length === 0 && (
           <EmptyState
-            title="Nenhuma nota pendente"
+            title={todas ? "Nenhuma nota localizada" : "Nenhuma nota pendente"}
             description="Use Buscar notas agora para consultar a Sefaz."
           />
         )}
         {notas.data && notas.data.notas.length > 0 && (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Emitente</TableHead>
-                <TableHead>Emissão</TableHead>
-                <TableHead className="text-right">Valor</TableHead>
-                <TableHead>Chave</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {notas.data.notas.map((n) => (
-                <TableRow key={n.chave}>
-                  <TableCell>
-                    {n.emitente}
-                    <div className="text-xs text-muted-foreground">{n.emitenteCnpj}</div>
-                  </TableCell>
-                  <TableCell>{n.emissao ? dateBR(n.emissao) : "—"}</TableCell>
-                  <TableCell className="text-right">{brl(n.valor)}</TableCell>
-                  <TableCell className="font-mono text-xs">{n.chave}</TableCell>
-                  <TableCell className="space-x-1 text-right whitespace-nowrap">
-                    {(Object.keys(EVENTOS_MANIFESTACAO) as TipoEvento[]).map((tipo) => (
-                      <Button
-                        key={tipo}
-                        size="sm"
-                        variant={tipo === "210200" ? "default" : "outline"}
-                        onClick={() => {
-                          setJustificativa("");
-                          setAlvo({ nota: n, tipo });
-                        }}
-                      >
-                        {tipo === "210200"
-                          ? "Confirmar"
-                          : tipo === "210210"
-                            ? "Ciência"
-                            : tipo === "210220"
-                              ? "Desconhecer"
-                              : "Não realizada"}
-                      </Button>
-                    ))}
-                  </TableCell>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Emitente</TableHead>
+                  <TableHead>Emissão</TableHead>
+                  <TableHead className="text-right">Valor</TableHead>
+                  <TableHead>Chave</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {notas.data.notas.map((n) => (
+                  <TableRow key={n.chave}>
+                    <TableCell>
+                      {n.emitente}
+                      <div className="text-xs text-muted-foreground">{n.emitenteCnpj}</div>
+                    </TableCell>
+                    <TableCell>{n.emissao ? dateBR(n.emissao) : "—"}</TableCell>
+                    <TableCell className="text-right">{brl(n.valor)}</TableCell>
+                    <TableCell className="min-w-48 break-all font-mono text-xs">
+                      {n.chave}
+                    </TableCell>
+                    <TableCell className="space-x-1 text-right whitespace-nowrap">
+                      {(Object.keys(EVENTOS_MANIFESTACAO) as TipoEvento[]).map((tipo) => (
+                        <Button
+                          key={tipo}
+                          size="sm"
+                          variant={tipo === "210200" ? "default" : "outline"}
+                          onClick={() => {
+                            setJustificativa("");
+                            setAlvo({ nota: n, tipo });
+                          }}
+                        >
+                          {tipo === "210200"
+                            ? "Confirmar"
+                            : tipo === "210210"
+                              ? "Ciência"
+                              : tipo === "210220"
+                                ? "Desconhecer"
+                                : "Não realizada"}
+                        </Button>
+                      ))}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
         {totalPaginas > 1 && (
           <div className="flex items-center justify-end gap-2 text-sm">

@@ -7,6 +7,8 @@ import {
   configRecebidasValida,
   exigirCnpjPermitido,
   validarManifestacao,
+  pedidoDistribuicao,
+  resumoConsulta,
 } from "../src/lib/nfe-recebidas.ts";
 
 const CHAVE = "35261000574422000170550010000130801293016607";
@@ -20,6 +22,37 @@ test("ciência e confirmação não pedem justificativa", () => {
   assert.equal(
     validarManifestacao({ chave: CHAVE, tipo: "210200", justificativa: "x" }).justificativa,
     null,
+  );
+});
+
+test("consulta contra o CNPJ retoma o último NSU e nunca força o intervalo da Sefaz", () => {
+  assert.deepEqual(pedidoDistribuicao("13.322.613/0001-97", "producao", { ultimo_nsu: 123 }), {
+    cpf_cnpj: "13322613000197",
+    ambiente: "producao",
+    tipo_consulta: "dist-nsu",
+    dist_nsu: 123,
+    ignorar_tempo_espera: false,
+  });
+});
+test("consulta ainda em processamento é reaproveitada sem iniciar outra", () => {
+  assert.equal(
+    pedidoDistribuicao("13322613000197", "producao", { id: "consulta-1", status: "processando" }),
+    null,
+  );
+});
+test("acompanhamento preserva processamento e não inventa conclusão nem documentos", () => {
+  assert.deepEqual(resumoConsulta({ id: "consulta-1", status: "processando" }), {
+    id: "consulta-1",
+    status: "processando",
+    mensagem: null,
+    quando: null,
+    ultimoNsu: null,
+    maxNsu: null,
+    novos: null,
+  });
+  assert.equal(
+    resumoConsulta({ status: "concluido", documentos: [1, 2], ultimo_nsu: 123 }).novos,
+    2,
   );
 });
 

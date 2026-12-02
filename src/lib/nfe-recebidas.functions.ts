@@ -11,6 +11,9 @@ import {
   configRecebidasValida,
   exigirCnpjPermitido,
   validarManifestacao,
+  pedidoDistribuicao,
+  resumoConsulta,
+  type ConsultaDistribuicao,
   type ConfigRecebidas,
 } from "./nfe-recebidas.ts";
 
@@ -116,11 +119,14 @@ export const salvarConfigNotasRecebidas = createServerFn({ method: "POST" })
 /** Notas ainda sem manifestação conclusiva (ciência da operação não conta como conclusiva). */
 export const listarNotasRecebidas = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { cnpj: string; ambiente?: string; pagina?: number }) => ({
-    cnpj: String(input?.cnpj ?? ""),
-    ambiente: ambienteDe(input?.ambiente),
-    pagina: Math.max(0, Math.trunc(Number(input?.pagina ?? 0)) || 0),
-  }))
+  .inputValidator(
+    (input: { cnpj: string; ambiente?: string; pagina?: number; todas?: boolean }) => ({
+      cnpj: String(input?.cnpj ?? ""),
+      ambiente: ambienteDe(input?.ambiente),
+      pagina: Math.max(0, Math.trunc(Number(input?.pagina ?? 0)) || 0),
+      todas: input?.todas === true,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
     const { acbr } = await import("./acbr.server");
@@ -133,12 +139,16 @@ export const listarNotasRecebidas = createServerFn({ method: "POST" })
     const q = new URLSearchParams({
       cpf_cnpj: cnpj,
       ambiente: data.ambiente,
-      conclusiva: "true",
       $top: String(por),
       $skip: String(data.pagina * por),
       $inlinecount: "true",
     });
-    const r = await acbr<any>(data.ambiente, `/distribuicao/nfe/notas-sem-manifestacao?${q}`);
+    if (data.todas) q.set("tipo_documento", "nota");
+    else q.set("conclusiva", "true");
+    const caminho = data.todas
+      ? "/distribuicao/nfe/documentos"
+      : "/distribuicao/nfe/notas-sem-manifestacao";
+    const r = await acbr<any>(data.ambiente, `${caminho}?${q}`);
     const notas = ((r?.data ?? []) as any[]).map((n) => ({
       chave: String(n.chave_acesso ?? ""),
       emitente: String(n.emitente_nome_razao_social ?? ""),
@@ -146,6 +156,7 @@ export const listarNotasRecebidas = createServerFn({ method: "POST" })
       emissao: (n.data_emissao as string | null) ?? null,
       valor: Number(n.valor_nfe ?? 0),
       tipoNfe: n.tipo_nfe as number | null,
+      resumo: typeof n.resumo === "boolean" ? n.resumo : null,
     }));
     return { notas, total: Number(r?.["@count"] ?? notas.length), porPagina: por };
   });
@@ -170,26 +181,48 @@ export const buscarNotasRecebidas = createServerFn({ method: "POST" })
       data.ambiente,
       `/distribuicao/nfe?${new URLSearchParams({ cpf_cnpj: cnpj, ambiente: data.ambiente, $top: "1" })}`,
     );
-    const ultimoNsu = Number(ultimas?.data?.[0]?.ultimo_nsu ?? 0) || 0;
-    let r = await acbr<any>(data.ambiente, "/distribuicao/nfe", {
-      method: "POST",
-      body: {
-        cpf_cnpj: cnpj,
-        ambiente: data.ambiente,
-        tipo_consulta: "dist-nsu",
-        dist_nsu: ultimoNsu,
-        ignorar_tempo_espera: false,
-      },
-    });
-    for (let i = 0; i < 6 && r?.status === "processando" && r?.id; i++) {
-      await new Promise((ok) => setTimeout(ok, 1500));
-      r = await acbr<any>(data.ambiente, `/distribuicao/nfe/${r.id}`);
+    const ultima = ultimas?.data?.[0] as ConsultaDistribuicao | undefined;
+    const pedido = pedidoDistribuicao(cnpj, data.ambiente, ultima);
+    const r = pedido
+      ? await acbr<ConsultaDistribuicao>(data.ambiente, "/distribuicao/nfe", {
+          method: "POST",
+          body: pedido,
+        })
+      : await acbr<ConsultaDistribuicao>(
+          data.ambiente,
+          `/distribuicao/nfe/${encodeURIComponent(ultima?.id ?? "")}`,
+        );
+    return resumoConsulta(r);
+  });
+
+/** Read provider-owned history; this never starts a SEFAZ query or fiscal manifestation. */
+export const historicoConsultasRecebidas = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { cnpj: string; ambiente?: string }) => ({
+    cnpj: String(input?.cnpj ?? ""),
+    ambiente: ambienteDe(input?.ambiente),
+  }))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const { empresas } = await empresasDaPessoa(supabase, userId);
+    const cnpj = exigirCnpjPermitido(
+      data.cnpj,
+      empresas.map((e) => String(e.cnpj)),
+    );
+    const { acbr } = await import("./acbr.server");
+    const r = await acbr<{ data?: ConsultaDistribuicao[] }>(
+      data.ambiente,
+      `/distribuicao/nfe?${new URLSearchParams({ cpf_cnpj: cnpj, ambiente: data.ambiente, $top: "10" })}`,
+    );
+    const consultas = r.data ?? [];
+    const ultima = consultas[0];
+    if (ultima?.status === "processando" && ultima.id) {
+      consultas[0] = await acbr<ConsultaDistribuicao>(
+        data.ambiente,
+        `/distribuicao/nfe/${encodeURIComponent(ultima.id)}`,
+      );
     }
-    return {
-      status: String(r?.status ?? "desconhecido"),
-      mensagem: (r?.motivo_status as string | null) ?? null,
-      novos: Array.isArray(r?.documentos) ? r.documentos.length : null,
-    };
+    return consultas.map(resumoConsulta);
   });
 
 /** Registra a manifestação: ciência, confirmação, desconhecimento ou operação não realizada. */

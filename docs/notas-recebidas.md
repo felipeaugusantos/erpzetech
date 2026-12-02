@@ -28,3 +28,11 @@ Distribuição DF-e do emissor fiscal (ACBr) e registra a manifestação.
   `empresa nfe`; se a API pedir escopo próprio, ajustar em `src/lib/acbr.server.ts`).
 - A Sefaz limita a frequência das consultas: a busca manual respeita o intervalo mínimo
   (`ignorar_tempo_espera` fica sempre `false`, para não bloquear o CNPJ).
+
+## Acompanhamento
+
+- Todas as notas usam `/distribuicao/nfe/documentos` com `tipo_documento=nota`; pendentes usam o endpoint de notas sem manifestação conclusiva. A listagem é paginada.
+- O histórico de dez consultas vem do emissor, por CNPJ autorizado e ambiente. Consultas em processamento são acompanhadas sem iniciar uma nova distribuição; a tela não anuncia conclusão antes do retorno final.
+- A rotina automática é executada pelo emissor mesmo com o ERP fechado, conforme a configuração salva; não há um segundo agendador local. Ativar consulta não ativa ciência nem importa compras, estoque ou contas automaticamente.
+
+Verificação em 02/12/2026: Firmino cadastrada e com certificado válido até 01/12/2027; a leitura de distribuições e documentos retornou 403 (acesso recusado). A configuração `distnfe` retornou 404. Não foi ativada rotina nem enviada distribuição ou manifestação. ZE REGISTRA retornou 404 no cadastro. É necessário liberar o serviço no emissor antes de validar a consulta real.

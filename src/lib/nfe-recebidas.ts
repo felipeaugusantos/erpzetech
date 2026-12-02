@@ -117,3 +117,42 @@ export function atualizacaoDePendente(
     mensagem: typeof retorno?.motivo_status === "string" ? retorno.motivo_status : null,
   };
 }
+
+export type ConsultaDistribuicao = {
+  id?: string;
+  status?: string;
+  created_at?: string;
+  data_hora_resposta?: string | null;
+  motivo_status?: string | null;
+  ultimo_nsu?: number | null;
+  max_nsu?: number | null;
+  documentos?: unknown[];
+};
+
+export function resumoConsulta(r: ConsultaDistribuicao) {
+  return {
+    id: r.id ?? "",
+    status: r.status ?? "desconhecido",
+    mensagem: r.motivo_status ?? null,
+    quando: r.data_hora_resposta ?? r.created_at ?? null,
+    ultimoNsu: r.ultimo_nsu ?? null,
+    maxNsu: r.max_nsu ?? null,
+    novos: Array.isArray(r.documentos) ? r.documentos.length : null,
+  };
+}
+
+/** Reuse unfinished requests instead of starting a second fiscal query. */
+export function pedidoDistribuicao(
+  cnpj: string,
+  ambiente: "producao" | "homologacao",
+  ultima?: ConsultaDistribuicao,
+) {
+  if (ultima?.status === "processando" && ultima.id) return null;
+  return {
+    cpf_cnpj: cnpjParaDistribuicao(cnpj),
+    ambiente,
+    tipo_consulta: "dist-nsu",
+    dist_nsu: Number(ultima?.ultimo_nsu ?? 0) || 0,
+    ignorar_tempo_espera: false,
+  };
+}
