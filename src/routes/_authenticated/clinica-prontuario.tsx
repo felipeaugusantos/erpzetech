@@ -235,7 +235,12 @@ function FichaDoPaciente({ petId }: { petId: string }) {
   const { data: preferencias } = usePreferenciasClinica();
   const oculta = (s: string) => preferencias?.secoes_ocultas.includes(s as never) ?? false;
   const [expandidos, setExpandidos] = useState<Set<string>>(new Set());
-  const [examesAbertos, setExamesAbertos] = useState(false);
+  const [consultaExames, setConsultaExames] = useState<{
+    id: string;
+    dia: string;
+    consultasNoDia: number;
+  } | null>(null);
+  const [todosExames, setTodosExames] = useState(false);
   const [anexandoConsulta, setAnexandoConsulta] = useState<AtendimentoClinico | null>(null);
   const contato = useQuery({
     queryKey: ["clinica-contato-tutor", petId],
@@ -624,12 +629,36 @@ function FichaDoPaciente({ petId }: { petId: string }) {
 
       {!oculta("favoritos") && <ListaFavoritosBulario titulo="Remédios favoritos da clínica" />}
 
-      <Dialog open={examesAbertos} onOpenChange={setExamesAbertos}>
+      <Dialog open={!!consultaExames} onOpenChange={(aberto) => !aberto && setConsultaExames(null)}>
         <DialogContent className="max-h-[90dvh] max-w-4xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Exames de {p.nome}</DialogTitle>
+            <DialogTitle>
+              Exames de {p.nome}
+              {consultaExames && !todosExames
+                ? ` — consulta de ${dateBR(consultaExames.dia)}`
+                : " — todas as datas"}
+            </DialogTitle>
           </DialogHeader>
-          <ExamesProntuario petId={petId} />
+          {consultaExames && (
+            <>
+              {todosExames && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="justify-self-start"
+                  onClick={() => setTodosExames(false)}
+                >
+                  <ArrowLeft className="size-4" /> Voltar à consulta de {dateBR(consultaExames.dia)}
+                </Button>
+              )}
+              <ExamesProntuario
+                petId={petId}
+                {...(!todosExames
+                  ? { consulta: consultaExames, aoVerTodos: () => setTodosExames(true) }
+                  : {})}
+              />
+            </>
+          )}
         </DialogContent>
       </Dialog>
 
@@ -738,7 +767,23 @@ function FichaDoPaciente({ petId }: { petId: string }) {
                 {expandidos.has(a.id) && (
                   <>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" onClick={() => setExamesAbertos(true)}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const dia = a.data_atendimento ?? dataClinica(a.aberto_em);
+                          setTodosExames(false);
+                          setConsultaExames({
+                            id: a.id,
+                            dia,
+                            consultasNoDia: data.atendimentos.filter(
+                              (consulta) =>
+                                (consulta.data_atendimento ?? dataClinica(consulta.aberto_em)) ===
+                                dia,
+                            ).length,
+                          });
+                        }}
+                      >
                         <FlaskConical /> Exames
                       </Button>
                       {a.veterinario.id === meuVeterinario.data && (

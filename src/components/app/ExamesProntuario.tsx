@@ -9,8 +9,17 @@ import { dateBR } from "@/lib/format";
 import { rotulo } from "@/lib/pet";
 import { AnexosClinicos } from "@/components/app/AnexosClinicos";
 import { ExcluirExame } from "@/components/app/ExcluirExame";
+import { examesDaConsulta } from "@/lib/exames-consulta";
 
-export function ExamesProntuario({ petId }: { petId: string }) {
+export function ExamesProntuario({
+  petId,
+  consulta,
+  aoVerTodos,
+}: {
+  petId: string;
+  consulta?: { id: string; dia: string; consultasNoDia: number };
+  aoVerTodos?: () => void;
+}) {
   const lista = useQuery({
     queryKey: ["clinica-exames-pet", petId],
     queryFn: async () => {
@@ -19,7 +28,12 @@ export function ExamesProntuario({ petId }: { petId: string }) {
       return data as unknown as { exames: ResumoExame[] };
     },
   });
-  const exames = [...(lista.data?.exames ?? [])].sort(
+  const todos = lista.data?.exames ?? [];
+  const exames = [
+    ...(consulta
+      ? examesDaConsulta(todos, consulta.id, consulta.dia, consulta.consultasNoDia)
+      : todos),
+  ].sort(
     (a, b) => b.data_coleta.localeCompare(a.data_coleta) || b.aberto_em.localeCompare(a.aberto_em),
   );
 
@@ -27,14 +41,23 @@ export function ExamesProntuario({ petId }: { petId: string }) {
     <section className="min-w-0 border-y border-border py-5" aria-label="Exames do paciente">
       <div className="mb-4 grid min-w-0 gap-3 sm:flex sm:items-center sm:justify-between">
         <h3 className="flex min-w-0 items-center gap-2 font-display text-base font-semibold">
-          <FlaskConical className="size-5 shrink-0 text-primary" /> Exames e laudos do paciente
+          <FlaskConical className="size-5 shrink-0 text-primary" />
+          {consulta
+            ? `Exames da consulta de ${dateBR(consulta.dia)}`
+            : "Exames e laudos do paciente"}
           {lista.data && <Badge variant="secondary">{exames.length}</Badge>}
         </h3>
-        <Button asChild size="sm" variant="outline" className="min-h-11 w-full sm:w-auto">
-          <Link to="/clinica-laudos" search={{ pet: petId }}>
-            <FileText className="size-4" /> Laudos e evolução
-          </Link>
-        </Button>
+        {consulta && aoVerTodos ? (
+          <Button size="sm" variant="outline" onClick={aoVerTodos}>
+            <FlaskConical className="size-4" /> Ver todos os exames
+          </Button>
+        ) : (
+          <Button asChild size="sm" variant="outline" className="min-h-11 w-full sm:w-auto">
+            <Link to="/clinica-laudos" search={{ pet: petId }}>
+              <FileText className="size-4" /> Laudos e evolução
+            </Link>
+          </Button>
+        )}
       </div>
       {lista.isPending ? (
         <div className="h-24 animate-pulse bg-muted" aria-label="Carregando exames" />
@@ -48,7 +71,11 @@ export function ExamesProntuario({ petId }: { petId: string }) {
           </Button>
         </div>
       ) : !exames.length ? (
-        <p className="text-sm text-muted-foreground">Nenhum exame registrado para este paciente.</p>
+        <p className="text-sm text-muted-foreground">
+          {consulta
+            ? "Nenhum exame vinculado a esta consulta."
+            : "Nenhum exame registrado para este paciente."}
+        </p>
       ) : (
         <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2">
           {exames.map((exame) => (

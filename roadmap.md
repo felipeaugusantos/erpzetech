@@ -468,3 +468,8 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 ## Telefone do tutor
 - [x] Mostrar o telefone salvo no resumo do tutor ao editar o pet e na carteirinha digital/impressa, preservando endereço, dados clínicos e permissões existentes.
 - [x] Telas conferidas com sessão real, sem alterar cadastros; 19 testes de vacinação/tutor passaram. Publicação não solicitada.
+
+## Exames por consulta
+- [x] Botão Exames abre a consulta selecionada usando o vínculo explícito ou a data da coleta quando existe uma única consulta naquele dia; opção de ver todos e voltar, sem alterar exames salvos.
+- [x] Testes de datas, vínculos e avisos passaram; prontuário abriu autenticado como administrador, sem pacientes clínicos disponíveis. Telas gerais Exames/Laudos continuam mostrando o histórico completo por escolha explícita; nenhum exame salvo alterado.
+- [ ] Conferir abertura por consulta com paciente real: sessão disponível é administrativa, sem vínculo veterinário ou prontuários acessíveis.

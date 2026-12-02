@@ -8,6 +8,15 @@ const exame = {
   aberto_em: "2026-11-16T22:25:53Z",
   situacao: "aberto",
 };
+it("separa os exames do dia 18 dos do dia 30 sem alterar a lista completa", () => {
+  const exames = [
+    { ...exame, data_coleta: "2026-11-18" },
+    { ...exame, data_coleta: "2026-11-30" },
+  ];
+  assert.deepEqual(examesDaConsulta(exames, "consulta-18", "2026-11-18", 1), [exames[0]]);
+  assert.deepEqual(examesDaConsulta(exames, "consulta-30", "2026-11-30", 1), [exames[1]]);
+  assert.equal(exames.length, 2);
+});
 it("inclui laudo antigo de Bianca na única consulta de 12/11, preservando inclusão em 16/11", () => {
   assert.deepEqual(examesDaConsulta([exame], "consulta", "2026-11-12", 1), [exame]);
 });
