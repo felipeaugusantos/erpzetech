@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { limparDocumento } from "./cnpj-alfa";
 import { criarLimitador } from "./monitoramento";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 // A consulta é pública (usada antes do login) e cada chamada gasta a cota das bases externas: limite por IP.
 const podeConsultarCnpj = criarLimitador(15, 60_000);
@@ -41,6 +42,7 @@ function formatarCnae(codigo: unknown): string {
  * razão social, nome fantasia, CNAE principal, secundários e endereço.
  */
 export const consultarCnpj = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data: { cnpj: string }) => {
     const cnpj = limparDocumento(data?.cnpj ?? "");
     if (!/^[0-9A-Z]{12}\d{2}$/.test(cnpj)) throw new Error("Informe um CNPJ com 14 caracteres.");

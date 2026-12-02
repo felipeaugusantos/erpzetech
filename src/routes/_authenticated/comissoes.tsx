@@ -121,7 +121,7 @@ function Comissoes() {
       if (c.situacao === "cancelada") continue;
       vendas += Number(c.valor_venda);
       if (c.situacao === "paga") pago += Number(c.valor);
-      else aPagar += Number(c.valor);
+      else if (c.situacao !== "a_aprovar") aPagar += Number(c.valor);
     }
     return { aPagar, pago, vendas };
   }, [comissoes]);
@@ -144,7 +144,7 @@ function Comissoes() {
       atual.vendas += Number(c.valor_venda);
       atual.pedidos += 1;
       if (c.situacao === "paga") atual.pago += Number(c.valor);
-      else atual.aPagar += Number(c.valor);
+      else if (c.situacao !== "a_aprovar") atual.aPagar += Number(c.valor);
       mapa.set(c.vendedor_id, atual);
     }
     return [...mapa.entries()].sort((a, b) => b[1].vendas - a[1].vendas);

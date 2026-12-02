@@ -110,7 +110,13 @@ export const conectarLojaShopee = createServerFn({ method: "POST" })
     const { getRequest } = await import("@tanstack/react-start/server");
     const { credenciaisShopee, linkAutorizacao } = await import("./shopee-api.server");
     const { criarEstado } = await import("./shopee-api");
-    const origem = new URL(getRequest().url).origin;
+    const pedida = new URL(getRequest().url).origin;
+    const permitidas = [
+      "https://erpzetech.lovable.app",
+      "https://id-preview--7261ba96-702d-4ece-8839-2f7bf3972a3a.lovable.app",
+      ...(process.env["SHOPEE_APP_URL"] ? [process.env["SHOPEE_APP_URL"].replace(/\/+$/, "")] : []),
+    ];
+    const origem = permitidas.includes(pedida) ? pedida : permitidas[0];
     const estado = await criarEstado(credenciaisShopee().chave, empresa.id, context.userId);
     return { url: await linkAutorizacao(`${origem}/api/public/shopee/retorno?estado=${encodeURIComponent(estado)}`) };
   });

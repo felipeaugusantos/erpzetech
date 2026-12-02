@@ -1,6 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/lib/auth-sem-contador";
+import { criarLimitador } from "@/lib/monitoramento";
 import { gtinValido, interpretarCosmos, type ProdutoGtin } from "@/lib/gtin";
+
+// cada consulta gasta a cota do Cosmos: limite por usuário
+const podeConsultarGtin = criarLimitador(30, 60_000);
 
 export type ResultadoGtin =
   | { status: "ok"; produto: ProdutoGtin }
@@ -13,8 +17,9 @@ export type ResultadoGtin =
 export const consultarGtin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { gtin: string }) => ({ gtin: String(d?.gtin ?? "").trim() }))
-  .handler(async ({ data }): Promise<ResultadoGtin> => {
+  .handler(async ({ data, context }): Promise<ResultadoGtin> => {
     if (!gtinValido(data.gtin)) return { status: "invalido" };
+    if (!podeConsultarGtin(String(context.userId))) return { status: "limite" };
     const token = process.env["COSMOS_TOKEN"];
     if (!token) return { status: "sem_token" };
     try {

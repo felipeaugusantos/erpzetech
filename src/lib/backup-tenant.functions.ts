@@ -175,7 +175,7 @@ export const urlBackupGuardadoFn = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const link = await supabaseAdmin.storage
       .from(BUCKET_BACKUPS)
-      .createSignedUrl(String(exec["caminho"]), 300, {
+      .createSignedUrl(String(exec["caminho"]), 60, {
         download: `backup-${exec["dia"]}.ndjson.gz`,
       });
     if (link.error || !link.data?.signedUrl) throw new Error("Não foi possível gerar o link.");

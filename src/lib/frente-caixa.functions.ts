@@ -40,6 +40,7 @@ export const autorizarGestor = createServerFn({ method: "POST" })
     const ehGestor = (papeis ?? []).some((p) => p.role === "gestor" || p.role === "administrador");
     if (
       !perfilGestor?.tenant_id ||
+      perfilGestor.ativo === false ||
       !perfilOperador ||
       perfilGestor.tenant_id !== perfilOperador.tenant_id ||
       !ehGestor

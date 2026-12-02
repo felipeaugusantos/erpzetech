@@ -1058,6 +1058,13 @@
       "when": 1796219843562,
       "tag": "0150_clinica_adendo_revisoes",
       "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1796254036097,
+      "tag": "0151_seguranca_lote_dezembro",
+      "breakpoints": true
     }
   ]
 }
