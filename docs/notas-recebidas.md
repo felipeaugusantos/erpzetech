@@ -24,8 +24,8 @@ Distribuição DF-e do emissor fiscal (ACBr) e registra a manifestação.
 
 - CNPJ de 14 caracteres na empresa (CPF não recebe NF-e por este serviço).
 - Certificado digital A1 da empresa cadastrado no emissor fiscal (o sistema guarda só os dados dele).
-- A conta ACBr precisa ter o serviço de Distribuição NF-e liberado (a chave usa o escopo
-  `empresa nfe`; se a API pedir escopo próprio, ajustar em `src/lib/acbr.server.ts`).
+- A conta ACBr precisa ter o serviço de Distribuição NF-e liberado; a autenticação solicita
+  `empresa nfe distribuicao-nfe` em `src/lib/acbr.server.ts`.
 - A Sefaz limita a frequência das consultas: a busca manual respeita o intervalo mínimo
   (`ignorar_tempo_espera` fica sempre `false`, para não bloquear o CNPJ).
 
@@ -37,4 +37,4 @@ Distribuição DF-e do emissor fiscal (ACBr) e registra a manifestação.
 
 Verificação em 02/12/2026: Firmino cadastrada e com certificado válido até 01/12/2027. Após a escolha explícita da Firmino Brindes (CNPJ 13322613000197), a configuração foi criada pelo `PUT /empresas/{cnpj}/distnfe` (200) e relida pelo GET (200): distribuição automática ligada, intervalo de 24 horas, ambiente de produção e ciência automática desligada. O 404 anterior indicava configuração ainda não criada, não falha de cadastro.
 
-A leitura de distribuições e documentos continua retornando 403 (`InsufficientPermissions`). A rotina está configurada no emissor, mas a execução e a leitura das notas ainda dependem da liberação desse acesso. Nenhuma distribuição manual, ciência ou manifestação foi enviada, nem compras ou estoque alterados. ZE REGISTRA retornou 404 no cadastro e não foi alterada.
+O 403 (`InsufficientPermissions`) foi diagnosticado como ausência do escopo `distribuicao-nfe` no token, não falta de liberação da conta. Após adicionar esse escopo, as leituras reais de distribuições e documentos da Firmino responderam 200, ambas com listas vazias. A execução automática e a chegada de documentos ainda não foram observadas. Nenhuma distribuição manual, ciência ou manifestação foi enviada, nem compras ou estoque alterados. ZE REGISTRA retornou 404 no cadastro e não foi alterada.

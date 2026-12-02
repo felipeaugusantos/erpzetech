@@ -33,7 +33,7 @@ export async function acbrToken(): Promise<string> {
     grant_type: "client_credentials",
     client_id: clientId,
     client_secret: clientSecret,
-    scope: "empresa nfe",
+    scope: "empresa nfe distribuicao-nfe",
   });
 
   const resposta = await fetch(AUTH_URL, {
