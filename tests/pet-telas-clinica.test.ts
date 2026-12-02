@@ -9,6 +9,7 @@ import { ITENS_PET_DA_CLINICA, itemPetVisivel } from "../src/lib/ramo-clinica.ts
 const TELAS: [string, string][] = [
   ["/pet-agenda", "pet-agenda"],
   ["/pets", "pets"],
+  ["/pet-racas", "pet-racas"],
   ["/pet-os", "pet-os"],
   ["/pet-servicos", "pet-servicos"],
   ["/pet-profissionais", "pet-profissionais"],
@@ -44,6 +45,7 @@ test("a lista da clínica traz o que ela depende para operar: veterinário (CRMV
     "/pet-servicos",
     "/pet-agenda",
     "/pets",
+    "/pet-racas",
     "/pet-contatos",
     "/pet-campos",
   ])

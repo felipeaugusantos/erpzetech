@@ -450,6 +450,10 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 - [x] 22 testes passaram, lint e build OK; duas compras temporárias receberam 1,25 KG em depósitos distintos e o saldo foi relido na tela. Saldos estornados e produto desativado; histórico imutável de teste preservado e identificado. Acesso da fábrica e formulário no celular conferidos.
 - [ ] Definir o depósito da cozinha: empresa atual não tem depósito salvo; aguarda resposta do usuário. A fábrica também não tem fichas/ordens, por isso o painel foi conferido vazio, sem fabricar dados de produção.
 
+## Cadastro de raças — clínica e pet shop
+- [x] Cadastro de raças compartilhado pela clínica e pet shop, com espécie e ativação; raças anteriores dos pets aproveitadas sem alterar animais ou preços. Seletores em Pets, cadastro rápido clínico e preços permitem cadastrar e selecionar sem fechar o formulário; modo sem conexão preservado.
+- [x] Salvamento e releitura de raça temporária confirmados com sessão real, sem salvar o pet nem perder seu rascunho; desativação conferida e raça de teste removida. 48 testes passaram; computador/celular sem erros nem rolagem lateral; publicação não solicitada.
+
 ## Consulta de NF-e contra o CNPJ
 - [x] Consulta existente ampliada: todas as notas ou pendentes, histórico por CNPJ e ambiente, acompanhamento de processamento sem iniciar outra consulta nem anunciar conclusão antecipada; rotina automática reutiliza o emissor.
 - [x] 17 testes passaram; tela autenticada e recusa de configuração conferidas. Nenhuma distribuição paga, ciência ou manifestação enviada.

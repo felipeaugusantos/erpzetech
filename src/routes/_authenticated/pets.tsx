@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { DadosCadastroTutor } from "@/components/app/DadosCadastroTutor";
 import { ClienteCombobox } from "@/components/app/ClienteCombobox";
+import { RacaCombobox } from "@/components/app/RacaCombobox";
 import {
   dadosTutorParaSalvar,
   dadosTutorVazios,
@@ -707,7 +708,7 @@ function Pets() {
               <Label htmlFor="pet-especie">Espécie</Label>
               {sel(
                 form.especie,
-                (v) => setForm({ ...form, especie: v || "cao" }),
+                (v) => setForm({ ...form, especie: v || "cao", raca: "" }),
                 ESPECIES,
                 false,
                 "pet-especie",
@@ -715,12 +716,11 @@ function Pets() {
             </div>
             <div>
               <Label htmlFor="pet-raca">Raça</Label>
-              <Input
+              <RacaCombobox
                 id="pet-raca"
                 value={form.raca}
-                placeholder="Ex.: Poodle, SRD"
-                className={!form.raca ? "border-warning bg-warning/10" : ""}
-                onChange={(e) => setForm({ ...form, raca: e.target.value })}
+                especie={form.especie}
+                onChange={(raca) => setForm((f) => ({ ...f, raca }))}
               />
             </div>
             <div>

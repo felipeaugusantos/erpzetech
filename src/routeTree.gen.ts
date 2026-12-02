@@ -167,6 +167,7 @@ import { Route as AuthenticatedPetOsRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedPetOsDocumentoRouteImport } from './routes/_authenticated/pet-os-documento'
 import { Route as AuthenticatedPetPacotesRouteImport } from './routes/_authenticated/pet-pacotes'
 import { Route as AuthenticatedPetProfissionaisRouteImport } from './routes/_authenticated/pet-profissionais'
+import { Route as AuthenticatedPetRacasRouteImport } from './routes/_authenticated/pet-racas'
 import { Route as AuthenticatedPetServicosRouteImport } from './routes/_authenticated/pet-servicos'
 import { Route as AuthenticatedPetsRouteImport } from './routes/_authenticated/pets'
 import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated/planos'
@@ -1137,6 +1138,11 @@ const AuthenticatedPetProfissionaisRoute =
     path: '/pet-profissionais',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPetRacasRoute = AuthenticatedPetRacasRouteImport.update({
+  id: '/pet-racas',
+  path: '/pet-racas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPetServicosRoute =
   AuthenticatedPetServicosRouteImport.update({
     id: '/pet-servicos',
@@ -1734,6 +1740,7 @@ export interface FileRoutesByFullPath {
   '/pet-os-documento': typeof AuthenticatedPetOsDocumentoRoute
   '/pet-pacotes': typeof AuthenticatedPetPacotesRoute
   '/pet-profissionais': typeof AuthenticatedPetProfissionaisRoute
+  '/pet-racas': typeof AuthenticatedPetRacasRoute
   '/pet-servicos': typeof AuthenticatedPetServicosRoute
   '/pets': typeof AuthenticatedPetsRoute
   '/planos': typeof AuthenticatedPlanosRoute
@@ -1971,6 +1978,7 @@ export interface FileRoutesByTo {
   '/pet-os-documento': typeof AuthenticatedPetOsDocumentoRoute
   '/pet-pacotes': typeof AuthenticatedPetPacotesRoute
   '/pet-profissionais': typeof AuthenticatedPetProfissionaisRoute
+  '/pet-racas': typeof AuthenticatedPetRacasRoute
   '/pet-servicos': typeof AuthenticatedPetServicosRoute
   '/pets': typeof AuthenticatedPetsRoute
   '/planos': typeof AuthenticatedPlanosRoute
@@ -2210,6 +2218,7 @@ export interface FileRoutesById {
   '/_authenticated/pet-os-documento': typeof AuthenticatedPetOsDocumentoRoute
   '/_authenticated/pet-pacotes': typeof AuthenticatedPetPacotesRoute
   '/_authenticated/pet-profissionais': typeof AuthenticatedPetProfissionaisRoute
+  '/_authenticated/pet-racas': typeof AuthenticatedPetRacasRoute
   '/_authenticated/pet-servicos': typeof AuthenticatedPetServicosRoute
   '/_authenticated/pets': typeof AuthenticatedPetsRoute
   '/_authenticated/planos': typeof AuthenticatedPlanosRoute
@@ -2449,6 +2458,7 @@ export interface FileRouteTypes {
     | '/pet-os-documento'
     | '/pet-pacotes'
     | '/pet-profissionais'
+    | '/pet-racas'
     | '/pet-servicos'
     | '/pets'
     | '/planos'
@@ -2686,6 +2696,7 @@ export interface FileRouteTypes {
     | '/pet-os-documento'
     | '/pet-pacotes'
     | '/pet-profissionais'
+    | '/pet-racas'
     | '/pet-servicos'
     | '/pets'
     | '/planos'
@@ -2924,6 +2935,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pet-os-documento'
     | '/_authenticated/pet-pacotes'
     | '/_authenticated/pet-profissionais'
+    | '/_authenticated/pet-racas'
     | '/_authenticated/pet-servicos'
     | '/_authenticated/pets'
     | '/_authenticated/planos'
@@ -4142,6 +4154,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPetProfissionaisRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/pet-racas': {
+      id: '/_authenticated/pet-racas'
+      path: '/pet-racas'
+      fullPath: '/pet-racas'
+      preLoaderRoute: typeof AuthenticatedPetRacasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/pet-servicos': {
       id: '/_authenticated/pet-servicos'
       path: '/pet-servicos'
@@ -4840,6 +4859,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPetOsDocumentoRoute: typeof AuthenticatedPetOsDocumentoRoute
   AuthenticatedPetPacotesRoute: typeof AuthenticatedPetPacotesRoute
   AuthenticatedPetProfissionaisRoute: typeof AuthenticatedPetProfissionaisRoute
+  AuthenticatedPetRacasRoute: typeof AuthenticatedPetRacasRoute
   AuthenticatedPetServicosRoute: typeof AuthenticatedPetServicosRoute
   AuthenticatedPetsRoute: typeof AuthenticatedPetsRoute
   AuthenticatedPlanosRoute: typeof AuthenticatedPlanosRoute
@@ -5057,6 +5077,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPetOsDocumentoRoute: AuthenticatedPetOsDocumentoRoute,
   AuthenticatedPetPacotesRoute: AuthenticatedPetPacotesRoute,
   AuthenticatedPetProfissionaisRoute: AuthenticatedPetProfissionaisRoute,
+  AuthenticatedPetRacasRoute: AuthenticatedPetRacasRoute,
   AuthenticatedPetServicosRoute: AuthenticatedPetServicosRoute,
   AuthenticatedPetsRoute: AuthenticatedPetsRoute,
   AuthenticatedPlanosRoute: AuthenticatedPlanosRoute,

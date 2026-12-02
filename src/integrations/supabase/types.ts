@@ -13889,6 +13889,42 @@ export type Database = {
           },
         ]
       }
+      pet_racas: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          especie: string
+          id: string
+          nome: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          especie: string
+          id?: string
+          nome: string
+          tenant_id: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          especie?: string
+          id?: string
+          nome?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_racas_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pet_receita_modelos: {
         Row: {
           created_at: string
@@ -18091,6 +18127,10 @@ export type Database = {
       _pet_pacote_restam: { Args: { p_pacote_id: string }; Returns: number }
       _pet_peso_atual: { Args: { p_pet_id: string }; Returns: undefined }
       _pet_produto_avulso: { Args: Record<PropertyKey, never>; Returns: string }
+      _pet_racas_exige_acesso: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       _pet_venda_confere: {
         Args: { p_exigidos: Json; p_pedido_id: string }
         Returns: undefined
@@ -20304,6 +20344,44 @@ export type Database = {
       pet_profissional_vincular: {
         Args: { p_profile_id: string; p_profissional_id: string }
         Returns: undefined
+      }
+      pet_raca_cadastrar: {
+        Args: { p_especie: string; p_nome: string }
+        Returns: {
+          ativo: boolean
+          created_at: string
+          especie: string
+          id: string
+          nome: string
+          tenant_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "pet_racas"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      pet_raca_situacao: {
+        Args: { p_ativo: boolean; p_id: string }
+        Returns: undefined
+      }
+      pet_racas_listar: {
+        Args: { p_inicio?: number }
+        Returns: {
+          ativo: boolean
+          created_at: string
+          especie: string
+          id: string
+          nome: string
+          tenant_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "pet_racas"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       pet_reagendar: {
         Args: { p_id: string; p_inicio: string; p_profissional_id?: string }

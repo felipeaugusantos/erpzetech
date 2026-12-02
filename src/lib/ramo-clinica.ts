@@ -18,6 +18,7 @@ const ehOutroModulo = (m: string) =>
  */
 export const ITENS_PET_DA_CLINICA = [
   "/pets",
+  "/pet-racas",
   "/pet-contatos",
   "/pet-servicos",
   "/pet-profissionais",

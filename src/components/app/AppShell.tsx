@@ -237,6 +237,7 @@ const groups: Group[] = [
     items: [
       { label: "Agenda", to: "/pet-agenda", icon: CalendarClock },
       { label: "Pets e tutores", to: "/pets", icon: PawPrint },
+      { label: "Raças", to: "/pet-racas", icon: PawPrint },
       { label: "Ordens de serviço", to: "/pet-os", icon: ClipboardList },
       { label: "Serviços e preços", to: "/pet-servicos", icon: Tag },
       { label: "Profissionais", to: "/pet-profissionais", icon: Scissors },
@@ -709,7 +710,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               // o menu da empresa é organizado pela administração
               if (i.to === "/menu-personalizado") return souGestao;
               if (i.to === "/assistente-whatsapp") return souGestao;
-              if (i.to === "/shopee" || i.to === "/shopee-vendas" || i.to === "/shopee-produtos") return souGestao;
+              if (i.to === "/shopee" || i.to === "/shopee-vendas" || i.to === "/shopee-produtos")
+                return souGestao;
               // as regras fiscais da empresa são da administração
               if (i.to === "/fiscal-regras") return souGestao;
               // ajustar os tributos aproximados: administração e financeiro (o banco confere de novo)
@@ -844,6 +846,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ...(souVeterinario && modulos.clinica
               ? [
                   { label: "Prontuário", to: "/clinica-prontuario", icon: Stethoscope },
+                  { label: "Raças", to: "/pet-racas", icon: PawPrint },
                   { label: "Visão por veterinário", to: "/clinica-veterinarios", icon: Users },
                   { label: "Agenda de exames", to: "/clinica-agenda-exames", icon: CalendarClock },
                   { label: "Receitas", to: "/clinica-receitas", icon: ClipboardList },
@@ -886,6 +889,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const permitidas = [
       "/pet-minha-agenda",
+      ...(souVeterinario ? ["/pet-racas"] : []),
       "/clinica-prontuario",
       "/clinica-atendimento",
       "/clinica-catalogo",
@@ -915,7 +919,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ) {
       navigate({ to: "/pet-minha-agenda", replace: true });
     }
-  }, [somenteProfissional, pathname, navigate]);
+  }, [somenteProfissional, souVeterinario, pathname, navigate]);
 
   useEffect(() => {
     if (!somenteSalao || itensSalao.length === 0) return;

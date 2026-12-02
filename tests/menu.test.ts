@@ -159,6 +159,7 @@ test("o grupo Pet shop só aparece com o pet shop ou a clínica liberados (sem p
     [
       "/pet-agenda",
       "/pets",
+      "/pet-racas",
       "/pet-os",
       "/pet-servicos",
       "/pet-profissionais",

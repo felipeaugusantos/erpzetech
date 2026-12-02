@@ -5,6 +5,7 @@ import { Pencil, Plus, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { ModuloBloqueado } from "@/components/app/ModuloCnae";
+import { RacaCombobox } from "@/components/app/RacaCombobox";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -50,11 +51,18 @@ import {
 export const Route = createFileRoute("/_authenticated/pet-servicos")({
   head: () => ({
     meta: [
-      { title: "Serviços e preços do pet shop — EZRA ERP" },
+      { title: "Serviços e preços do pet shop — ERP Ze Tech" },
       {
         name: "description",
         content: "Serviços de banho, tosa e estética, com preço por porte, raça e pelagem.",
       },
+      { property: "og:title", content: "Serviços e preços do pet shop — ERP Ze Tech" },
+      {
+        property: "og:description",
+        content: "Serviços e preços por porte, raça e pelagem dos animais.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ServicosModulo,
@@ -385,8 +393,9 @@ function PrecosDialog({
       const preco = Number(valor.replace(",", "."));
       if (!Number.isFinite(preco) || preco < 0 || valor.trim() === "")
         throw new Error("Informe o preço.");
+      if (!servico) throw new Error("Serviço não encontrado.");
       const { error } = await supabase.rpc("pet_preco_salvar", {
-        p_servico_id: servico!.id,
+        p_servico_id: servico.id,
         p_porte: porte,
         p_raca: raca,
         p_pelagem: pelagem,
@@ -493,12 +502,7 @@ function PrecosDialog({
             </div>
             <div>
               <Label htmlFor="pr-raca">Raça</Label>
-              <Input
-                id="pr-raca"
-                value={raca}
-                placeholder="Qualquer raça"
-                onChange={(e) => setRaca(e.target.value)}
-              />
+              <RacaCombobox id="pr-raca" value={raca} vazio="Qualquer raça" onChange={setRaca} />
             </div>
             <div>
               <Label htmlFor="pr-pelagem">Pelagem</Label>

@@ -544,6 +544,8 @@ DECLARE
     'eh_profissional_restrito', 'pet_minha_agenda', 'pet_minha_situacao',
     -- só responde se a empresa tem a clínica liberada
     'clinica_liberada',
+    -- catálogo de raças: permite veterinário, sem acesso direto e com papel/empresa conferidos no helper
+    'pet_racas_listar', 'pet_raca_cadastrar',
     -- bulário veterinário: exigem administrador, gestor ou veterinário (nunca o perfil restrito do salão) e clínica liberada; bulario_total é só da equipe EZRA
     'bulario_buscar', 'bulario_resumo', 'bulario_ficha', 'bulario_nota_salvar', 'bulario_total',
     -- menu personalizado: devolve só a disposição do menu da própria empresa (sem dado sensível), para qualquer pessoa dela; gravar e restaurar exigem administrador ou gestor

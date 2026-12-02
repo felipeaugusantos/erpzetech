@@ -1,5 +1,6 @@
 import { Input } from "@/components/ui/input";
 import { ClienteCombobox } from "@/components/app/ClienteCombobox";
+import { RacaCombobox } from "@/components/app/RacaCombobox";
 import { DadosCadastroTutor } from "@/components/app/DadosCadastroTutor";
 import { dadosTutorVazios } from "@/lib/tutor-novo";
 import { Switch } from "@/components/ui/switch";
@@ -113,7 +114,7 @@ export function CamposCadastroRapido({
         <Label htmlFor="cr-esp">Espécie</Label>
         <Select
           value={form.especie}
-          onValueChange={(v) => mexe({ especie: v as FormCadastroRapido["especie"] })}
+          onValueChange={(v) => mexe({ especie: v as FormCadastroRapido["especie"], raca: "" })}
         >
           <SelectTrigger id="cr-esp">
             <SelectValue />
@@ -129,7 +130,12 @@ export function CamposCadastroRapido({
       </div>
       <div>
         <Label htmlFor="cr-raca">Raça</Label>
-        <Input id="cr-raca" value={form.raca} onChange={(e) => mexe({ raca: e.target.value })} />
+        <RacaCombobox
+          id="cr-raca"
+          value={form.raca}
+          especie={form.especie}
+          onChange={(raca) => mexe({ raca })}
+        />
       </div>
       <div>
         <Label htmlFor="cr-sexo">Sexo</Label>
