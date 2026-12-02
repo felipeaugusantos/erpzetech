@@ -188,10 +188,15 @@ export function ImportarLaudoPdf({
                   incompatíveis ou ambíguos não serão preenchidos.
                 </p>
               )}
-              <p className="text-sm text-muted-foreground">
-                As referências absolutas valem apenas para este exame. As relativas e as do modelo
-                não serão alteradas.
-              </p>
+              <details className="border-t border-border pt-3">
+                <summary className="cursor-pointer text-sm text-muted-foreground">
+                  Referências deste exame
+                </summary>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  As referências absolutas valem apenas para este exame. As relativas e as do modelo
+                  não serão alteradas.
+                </p>
+              </details>
               <label className="flex items-start gap-2 text-sm">
                 <Checkbox checked={confirmado} onCheckedChange={(v) => setConfirmado(v === true)} />
                 Conferi o paciente, a espécie, a data, os valores e as unidades; autorizo substituir

@@ -408,7 +408,7 @@ function ExamesDoPaciente({
       </div>
 
       <Dialog open={novoAberto} onOpenChange={(o) => !o && setNovoAberto(false)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {importando ? `Importar exame — ${data.pet.nome}` : "Novo exame"}
@@ -469,7 +469,7 @@ function ExamesDoPaciente({
             <>
               <div className="grid gap-3">
                 <div>
-                  <Label htmlFor="nx-modelo">Modelo</Label>
+                  <Label htmlFor="nx-modelo">Tipo de exame</Label>
                   <Select
                     value={modeloId || "__nenhum"}
                     onValueChange={(v) => setModeloId(v === "__nenhum" ? "" : v)}
@@ -512,7 +512,7 @@ function ExamesDoPaciente({
                     onChange={(e) => setLaboratorio(e.target.value)}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-3">
                   <div>
                     <Label htmlFor="nx-coleta">Data da coleta</Label>
                     <Input
@@ -522,15 +522,20 @@ function ExamesDoPaciente({
                       onChange={(e) => setColeta(e.target.value)}
                     />
                   </div>
-                  <div>
-                    <Label htmlFor="nx-mat">Material</Label>
-                    <Input
-                      id="nx-mat"
-                      placeholder="Do modelo"
-                      value={material}
-                      onChange={(e) => setMaterial(e.target.value)}
-                    />
-                  </div>
+                  <details className="border-t border-border pt-3">
+                    <summary className="cursor-pointer text-sm font-medium">
+                      Material da coleta (opcional)
+                    </summary>
+                    <div className="mt-3">
+                      <Label htmlFor="nx-mat">Material</Label>
+                      <Input
+                        id="nx-mat"
+                        placeholder="Do modelo"
+                        value={material}
+                        onChange={(e) => setMaterial(e.target.value)}
+                      />
+                    </div>
+                  </details>
                 </div>
               </div>
             </>
@@ -646,6 +651,7 @@ function Formulario({
   const [laudo, setLaudo] = useState(false);
   const [laudoPronto, setLaudoPronto] = useState(false);
   const [evolucaoDe, setEvolucaoDe] = useState<ResultadoExame | null>(null);
+  const [editarReferencias, setEditarReferencias] = useState(false);
 
   const valores = valoresNumericos(
     exame.resultados,
@@ -754,7 +760,7 @@ function Formulario({
 
   return (
     <div className="grid gap-4">
-      <div className="panel p-4">
+      <div className="border-b border-border pb-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-display text-lg font-semibold">{exame.nome}</h3>
           <Badge variant={exame.situacao === "fechado" ? "default" : "outline"}>
@@ -767,7 +773,7 @@ function Formulario({
           {exame.atendimento_id ? " · ligado a um atendimento" : " · exame avulso"}
         </p>
         {aberto ? (
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <div>
               <Label htmlFor="ex-coleta">Data da coleta</Label>
               <Input
@@ -777,10 +783,15 @@ function Formulario({
                 onChange={(e) => setColeta(e.target.value)}
               />
             </div>
-            <div>
-              <Label htmlFor="ex-mat">Material</Label>
-              <Input id="ex-mat" value={material} onChange={(e) => setMaterial(e.target.value)} />
-            </div>
+            <details className="sm:col-span-2 sm:row-start-2">
+              <summary className="cursor-pointer text-sm text-muted-foreground">
+                Material da coleta{material ? ` · ${material}` : " (opcional)"}
+              </summary>
+              <div className="mt-2">
+                <Label htmlFor="ex-mat">Material</Label>
+                <Input id="ex-mat" value={material} onChange={(e) => setMaterial(e.target.value)} />
+              </div>
+            </details>
             <div>
               <Label htmlFor="ex-lab">Laboratório{exame.atendimento_id ? " (opcional)" : ""}</Label>
               <Input id="ex-lab" value={lab} onChange={(e) => setLab(e.target.value)} />
@@ -812,17 +823,26 @@ function Formulario({
         </div>
       )}
 
+      {aberto && (
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={editarReferencias}
+            onChange={(e) => setEditarReferencias(e.target.checked)}
+          />
+          Editar referências deste exame
+        </label>
+      )}
       {grupos.map((g) => (
-        <div key={g.grupo || "__geral"} className="panel overflow-x-auto">
+        <div key={g.grupo || "__geral"} className="overflow-x-auto border-b border-border">
           <div className="border-b px-4 py-2 text-sm font-medium">{g.grupo || "Geral"}</div>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Campo</TableHead>
                 <TableHead className="w-44">Resultado</TableHead>
-                <TableHead>Unidade</TableHead>
                 <TableHead>Referência</TableHead>
-                <TableHead className="text-right">Evolução</TableHead>
+                {!aberto && <TableHead className="text-right">Evolução</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -837,15 +857,25 @@ function Formulario({
                   <TableRow key={r.id}>
                     <TableCell className="font-medium">
                       {r.nome}
+                      {numerico && r.unidade && (
+                        <span className="block text-xs font-normal text-muted-foreground">
+                          {r.unidade}
+                        </span>
+                      )}
                       {aberto && (
-                        <Input
-                          aria-label={`Nota — ${r.nome}`}
-                          placeholder="Nota (opcional)"
-                          maxLength={1000}
-                          className="mt-1 h-8 text-xs font-normal"
-                          value={d?.nota ?? ""}
-                          onChange={(e) => mexe(r.id, { nota: e.target.value })}
-                        />
+                        <details open={d?.nota ? true : undefined} className="mt-1 font-normal">
+                          <summary className="cursor-pointer text-xs text-muted-foreground">
+                            Nota{d?.nota ? " registrada" : " (opcional)"}
+                          </summary>
+                          <Input
+                            aria-label={`Nota — ${r.nome}`}
+                            placeholder="Nota (opcional)"
+                            maxLength={1000}
+                            className="mt-1 h-8 text-xs font-normal"
+                            value={d?.nota ?? ""}
+                            onChange={(e) => mexe(r.id, { nota: e.target.value })}
+                          />
+                        </details>
                       )}
                       {r.nota && !aberto && (
                         <span className="block text-xs font-normal text-muted-foreground">
@@ -907,10 +937,9 @@ function Formulario({
                         </span>
                       )}
                     </TableCell>
-                    <TableCell>{numerico ? r.unidade || "—" : ""}</TableCell>
                     <TableCell className="whitespace-nowrap">
                       {numerico &&
-                        (aberto ? (
+                        (aberto && editarReferencias ? (
                           <span className="flex items-center gap-1">
                             <Input
                               aria-label={`Mínimo — ${r.nome}`}
@@ -934,18 +963,20 @@ function Formulario({
                           rotuloFaixa({ minimo: faixaMin, maximo: faixaMax })
                         ))}
                     </TableCell>
-                    <TableCell className="text-right">
-                      {numerico && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Evolução de ${r.nome}`}
-                          onClick={() => setEvolucaoDe(r)}
-                        >
-                          <TrendingUp className="size-4" />
-                        </Button>
-                      )}
-                    </TableCell>
+                    {!aberto && (
+                      <TableCell className="text-right">
+                        {numerico && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Evolução de ${r.nome}`}
+                            onClick={() => setEvolucaoDe(r)}
+                          >
+                            <TrendingUp className="size-4" />
+                          </Button>
+                        )}
+                      </TableCell>
+                    )}
                   </TableRow>
                 );
               })}
@@ -954,22 +985,27 @@ function Formulario({
         </div>
       ))}
 
-      <div className="panel grid gap-3 p-4">
-        <div>
-          <Label htmlFor="ex-obs">Observações do exame</Label>
-          {aberto ? (
-            <Textarea id="ex-obs" rows={3} value={obs} onChange={(e) => setObs(e.target.value)} />
-          ) : (
-            <p className="text-sm whitespace-pre-wrap">{exame.observacoes || "—"}</p>
+      <details open={!aberto || obs ? true : undefined} className="border-b border-border pb-4">
+        <summary className="cursor-pointer text-sm font-medium">
+          Observações do exame{aberto && !obs ? " (opcional)" : ""}
+        </summary>
+        <div className="mt-3">
+          <div>
+            <Label htmlFor="ex-obs">Observações do exame</Label>
+            {aberto ? (
+              <Textarea id="ex-obs" rows={3} value={obs} onChange={(e) => setObs(e.target.value)} />
+            ) : (
+              <p className="text-sm whitespace-pre-wrap">{exame.observacoes || "—"}</p>
+            )}
+          </div>
+          {aberto && (
+            <p className="text-xs text-muted-foreground">
+              A referência de cada campo é a do modelo na hora em que o exame foi aberto; ajuste
+              aqui se o laudo trouxer outra. Mudar o modelo depois não altera este exame.
+            </p>
           )}
         </div>
-        {aberto && (
-          <p className="text-xs text-muted-foreground">
-            A referência de cada campo é a do modelo na hora em que o exame foi aberto; ajuste aqui
-            se o laudo trouxer outra. Mudar o modelo depois não altera este exame.
-          </p>
-        )}
-      </div>
+      </details>
 
       <AnexosClinicos exameId={exame.id} podeEnviar={exame.situacao !== "cancelado"} />
 

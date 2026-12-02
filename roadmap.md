@@ -478,3 +478,8 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 - [x] Comparação lado a lado por coleta, com resultados exatos, referências próprias, laudos e acesso aos anexos, sem alterar registros; acesso pela lista de exames do prontuário e aba Comparar datas em Laudos.
 - [x] 32 testes de lógica/precisão e regressão do prontuário passaram; computador, celular sem transbordamento e troca de datas conferidos com respostas controladas 18/11 e 30/11, 26,9 e 30,5 preservados. Nenhum registro clínico alterado.
 - [ ] Conferir comparação com exames reais: sessão disponível é administrativa sem vínculo veterinário; publicação não solicitada.
+
+## Inclusão de exames simplificada
+- [x] Destacar tipo, coleta, laboratório e resultados; notas, material, observações e ajustes de referência recolhidos. Conferência de PDF organizada por exame, preservando avisos e confirmação.
+- [x] 45 testes de resultados/importação passaram; formulário manual e rascunho de referências conferidos com respostas controladas, computador/celular sem transbordamento. PDF real de Léo abriu prévia com Hemograma e Bioquímica recolhidos, 27 resultados e aviso de plaquetas preservados; nenhuma importação ou exame salvo.
+- [ ] Conferir salvamento com conta veterinária: sessão disponível é administrativa, sem vínculo veterinário; publicação não solicitada.

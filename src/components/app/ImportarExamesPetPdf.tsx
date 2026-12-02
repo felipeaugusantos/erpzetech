@@ -278,19 +278,27 @@ export function ImportarExamesPetPdf({
                   />
                 </div>
               </div>
-              <div>
-                <Label htmlFor="pdf-emissao">Data de emissão do laudo (se informada no PDF)</Label>
-                <Input
-                  id="pdf-emissao"
-                  type="date"
-                  value={emissao}
-                  disabled={ocupado}
-                  onChange={(e) => {
-                    setEmissao(e.target.value);
-                    setConfirmado(false);
-                  }}
-                />
-              </div>
+              <details className="border-t border-border pt-3">
+                <summary className="cursor-pointer text-sm text-muted-foreground">
+                  Emissão do laudo
+                  {emissao ? ` · ${emissao.split("-").reverse().join("/")}` : " (opcional)"}
+                </summary>
+                <div className="mt-3">
+                  <Label htmlFor="pdf-emissao">
+                    Data de emissão do laudo (se informada no PDF)
+                  </Label>
+                  <Input
+                    id="pdf-emissao"
+                    type="date"
+                    value={emissao}
+                    disabled={ocupado}
+                    onChange={(e) => {
+                      setEmissao(e.target.value);
+                      setConfirmado(false);
+                    }}
+                  />
+                </div>
+              </details>
               {soArquivo && (
                 <p className="rounded-md border bg-secondary/40 p-3 text-sm">
                   {previa.semTabela
@@ -300,9 +308,16 @@ export function ImportarExamesPetPdf({
               )}
               {!soArquivo &&
                 previa.grupos.map((g, gi) => (
-                  <section key={gi} className="border-t pt-3">
-                    <h3 className="font-semibold">
+                  <details
+                    key={gi}
+                    open={!!g.candidatos || previa.grupos.length === 1}
+                    className="border-t pt-3"
+                  >
+                    <summary className="cursor-pointer font-semibold">
                       {g.nome}{" "}
+                      <span className="text-sm font-normal text-muted-foreground">
+                        · {g.itens.length} resultados
+                      </span>
                       <span className="text-sm font-normal text-muted-foreground">
                         ·{" "}
                         {g.modelo_id
@@ -311,7 +326,7 @@ export function ImportarExamesPetPdf({
                             ? "Escolha o modelo"
                             : "Novo modelo"}
                       </span>
-                    </h3>
+                    </summary>
                     {g.candidatos && (
                       <div className="mt-2 grid gap-1">
                         <Label htmlFor={`pdf-modelo-${gi}`}>Modelo para {g.itens[0]?.nome}</Label>
@@ -391,7 +406,7 @@ export function ImportarExamesPetPdf({
                         </div>
                       ))}
                     </div>
-                  </section>
+                  </details>
                 ))}
               {!soArquivo && (
                 <>
@@ -400,10 +415,6 @@ export function ImportarExamesPetPdf({
                       {a}
                     </p>
                   ))}
-                  <p className="text-sm text-muted-foreground">
-                    Referências do PDF apenas nos exames importados; faixas dos modelos e laudos
-                    anteriores permanecem iguais.
-                  </p>
                   {unidadesDivergentes(previa.grupos, previa.modelos).length > 0 && (
                     <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
                       <p className="font-medium text-destructive">
@@ -420,38 +431,44 @@ export function ImportarExamesPetPdf({
                       </ul>
                     </div>
                   )}
-                  <fieldset className="space-y-2 rounded-md border p-3">
-                    <legend className="px-1 text-sm font-medium">
-                      Qual referência usar nestes exames?
-                    </legend>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={ocupado}
-                        variant={referencia === "pdf" ? "default" : "outline"}
-                        aria-pressed={referencia === "pdf"}
-                        onClick={() => setReferencia("pdf")}
-                      >
-                        Do PDF do laboratório
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={ocupado}
-                        variant={referencia === "modelo" ? "default" : "outline"}
-                        aria-pressed={referencia === "modelo"}
-                        onClick={() => setReferencia("modelo")}
-                      >
-                        Do modelo cadastrado
-                      </Button>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {referencia === "pdf"
-                        ? "Usa as faixas impressas no laudo; onde o PDF não traz faixa, vale a do modelo."
-                        : "Ignora as faixas do PDF e usa as do modelo cadastrado na clínica."}
-                    </p>
-                  </fieldset>
+                  <details className="border-t border-border pt-3">
+                    <summary className="cursor-pointer text-sm font-medium">
+                      Referências ·{" "}
+                      {referencia === "pdf" ? "PDF do laboratório" : "Modelo cadastrado"}
+                    </summary>
+                    <fieldset className="mt-3 space-y-2">
+                      <legend className="px-1 text-sm font-medium">
+                        Qual referência usar nestes exames?
+                      </legend>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={ocupado}
+                          variant={referencia === "pdf" ? "default" : "outline"}
+                          aria-pressed={referencia === "pdf"}
+                          onClick={() => setReferencia("pdf")}
+                        >
+                          Do PDF do laboratório
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={ocupado}
+                          variant={referencia === "modelo" ? "default" : "outline"}
+                          aria-pressed={referencia === "modelo"}
+                          onClick={() => setReferencia("modelo")}
+                        >
+                          Do modelo cadastrado
+                        </Button>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {referencia === "pdf"
+                          ? "Usa as faixas impressas no laudo; onde o PDF não traz faixa, vale a do modelo."
+                          : "Ignora as faixas do PDF e usa as do modelo cadastrado na clínica."}
+                      </p>
+                    </fieldset>
+                  </details>
                 </>
               )}
               <label className="flex items-start gap-2 text-sm">
