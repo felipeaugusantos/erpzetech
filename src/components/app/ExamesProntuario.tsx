@@ -84,78 +84,72 @@ export function ExamesProntuario({
             : "Nenhum exame registrado para este paciente."}
         </p>
       ) : (
-        <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2">
-          {exames.map((exame) => (
-            <li
-              key={exame.id}
-              className="grid min-w-0 gap-3 rounded-md border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_auto]"
-            >
-              <div className="flex min-w-0 items-center gap-2 border-b border-border pb-3 text-primary sm:col-span-2">
-                <CalendarDays className="size-5" />
-                <div>
-                  <p className="text-xs font-medium">Data da coleta</p>
-                  <time
-                    dateTime={exame.data_coleta}
-                    className="block text-lg font-semibold tabular-nums"
-                  >
-                    {dateBR(exame.data_coleta)}
-                  </time>
+        <ul
+          className={`grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-3 ${exames.length > 1 ? "xl:grid-cols-2" : ""}`}
+        >
+          {exames.map((exame) => {
+            const consultaTexto = exame.data_consulta
+              ? dateBR(exame.data_consulta)
+              : consulta
+                ? "Mesmo dia da coleta"
+                : "Sem consulta vinculada";
+            return (
+              <li
+                key={exame.id}
+                className="grid min-w-0 gap-4 rounded-md border border-border bg-card p-4"
+              >
+                <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h4 className="break-words text-base font-semibold">{exame.nome}</h4>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      <Badge
+                        className="whitespace-nowrap"
+                        variant={exame.situacao === "fechado" ? "default" : "outline"}
+                      >
+                        {rotulo(SITUACOES_EXAME, exame.situacao)}
+                      </Badge>
+                      {exame.pdf_importado && (
+                        <Badge variant="secondary" className="whitespace-nowrap">
+                          PDF importado
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button asChild size="sm" variant="outline" className="min-h-10">
+                      <Link
+                        to="/clinica-exames"
+                        search={{ pet: petId, exame: exame.id, atendimento: undefined }}
+                      >
+                        <FileText className="size-4" />
+                        {exame.situacao === "fechado" ? "Ver laudo" : "Ver exame"}
+                      </Link>
+                    </Button>
+                    <ExcluirExame exame={exame} />
+                  </div>
                 </div>
-              </div>
-              <div className="min-w-0">
-                <h4 className="break-words text-base font-semibold">{exame.nome}</h4>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-md bg-muted/50 p-3 text-sm sm:grid-cols-4">
+                  {[
+                    ["Coleta", dateBR(exame.data_coleta)],
+                    ["Emissão do laudo", exame.data_emissao ? dateBR(exame.data_emissao) : "Não informada"],
+                    ["Consulta", consultaTexto],
+                    ["Profissional", exame.veterinario || "—"],
+                    ...(exame.laboratorio ? [["Laboratório", exame.laboratorio]] : []),
+                  ].map(([rot, val]) => (
+                    <div key={rot} className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">{rot}</dt>
+                      <dd className="break-words font-medium tabular-nums">{val}</dd>
+                    </div>
+                  ))}
+                </dl>
                 {exame.pdf_importado && (
-                  <Badge variant="secondary" className="mt-1">
-                    PDF importado
-                  </Badge>
+                  <div className="min-w-0">
+                    <AnexosClinicos exameId={exame.id} podeEnviar={false} semMoldura />
+                  </div>
                 )}
-                <p className="mt-2 text-sm">
-                  Emissão do laudo:{" "}
-                  {exame.data_emissao ? dateBR(exame.data_emissao) : "Não informada"}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Consulta:{" "}
-                  {exame.data_consulta ? dateBR(exame.data_consulta) : "Sem consulta vinculada"}
-                </p>
-                <Badge
-                  className="mt-1"
-                  variant={exame.situacao === "fechado" ? "default" : "outline"}
-                >
-                  {rotulo(SITUACOES_EXAME, exame.situacao)}
-                </Badge>
-                {exame.laboratorio && (
-                  <p className="mt-1 break-words text-sm text-muted-foreground">
-                    {exame.laboratorio}
-                  </p>
-                )}
-                <p className="mt-2 break-words text-sm text-muted-foreground">
-                  {exame.veterinario}
-                </p>
-              </div>
-              <div className="flex w-full flex-wrap items-end gap-2 self-end sm:w-auto">
-                <Button
-                  asChild
-                  size="sm"
-                  variant="outline"
-                  className="min-h-11 w-full self-end sm:w-auto"
-                >
-                  <Link
-                    to="/clinica-exames"
-                    search={{ pet: petId, exame: exame.id, atendimento: undefined }}
-                  >
-                    <FileText className="size-4" />
-                    {exame.situacao === "fechado" ? "Ver laudo" : "Ver exame"}
-                  </Link>
-                </Button>
-                <ExcluirExame exame={exame} />
-              </div>
-              {exame.pdf_importado && (
-                <div className="min-w-0 sm:col-span-2">
-                  <AnexosClinicos exameId={exame.id} podeEnviar={false} semMoldura />
-                </div>
-              )}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
