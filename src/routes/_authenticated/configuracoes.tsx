@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/select";
 import { ramosModulo, ramosOutros } from "@/lib/ramo";
 import { contaParaExibir } from "@/lib/usuario-login";
+import { posicaoMenuEmpresa, type PosicaoMenu } from "@/lib/menu-posicao";
 
 export const Route = createFileRoute("/_authenticated/configuracoes")({
   head: () => ({
@@ -51,6 +52,8 @@ export const Route = createFileRoute("/_authenticated/configuracoes")({
       { name: "description", content: "Dados da empresa, filiais e preferências do usuário." },
       { property: "og:title", content: "Configurações — EZRA ERP" },
       { property: "og:description", content: "Configure empresa e filiais do sistema." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Configuracoes,
@@ -74,6 +77,7 @@ function Configuracoes() {
     cidade: "",
     estado: "",
     ramo_atividade: "construcao",
+    posicao_menu: "lateral" as PosicaoMenu,
   });
   const [perfil, setPerfil] = useState({ nome: "", telefone: "" });
   const [openFilial, setOpenFilial] = useState(false);
@@ -117,6 +121,7 @@ function Configuracoes() {
         cidade: data.empresa.cidade ?? "",
         estado: data.empresa.estado ?? "",
         ramo_atividade: data.empresa.ramo_atividade ?? "construcao",
+        posicao_menu: posicaoMenuEmpresa(data.empresa),
       });
     }
     if (data?.perfil) {
@@ -126,8 +131,16 @@ function Configuracoes() {
 
   const salvarEmpresa = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("empresas").update(empresa).eq("id", data!.empresa!.id);
+      const empresaId = data?.empresa?.id;
+      if (!empresaId) throw new Error("Empresa não encontrada.");
+      const { data: salva, error } = await supabase
+        .from("empresas")
+        .update(empresa)
+        .eq("id", empresaId)
+        .select("id")
+        .single();
       if (error) throw error;
+      if (!salva) throw new Error("Não foi possível salvar a empresa.");
     },
     onSuccess: () => {
       toast.success("Dados da empresa salvos");
@@ -208,6 +221,26 @@ function Configuracoes() {
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <Label htmlFor="e-menu">Posição do menu</Label>
+                <Select
+                  value={empresa.posicao_menu}
+                  onValueChange={(v) =>
+                    setEmpresa({
+                      ...empresa,
+                      posicao_menu: posicaoMenuEmpresa({ posicao_menu: v }),
+                    })
+                  }
+                >
+                  <SelectTrigger id="e-menu" className="sm:max-w-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="lateral">Áreas na lateral esquerda</SelectItem>
+                    <SelectItem value="superior">Áreas no topo + submenus à esquerda</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <div>
                 <Label htmlFor="e-rs">Razão social</Label>
                 <Input

@@ -487,3 +487,7 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 ## Protótipo de navegação superior e lateral
 - [x] Áreas na barra superior com Mais para excedentes e submenus em coluna única de 224 px, recolhível; no celular a lateral abre sobre a tela e fecha ao navegar.
 - [x] Preservar filtros de acesso, menus restritos, configuração da empresa e busca; 45 testes de menu/personalização passaram, navegação autenticada e editor conferidos em computador e celular sem transbordamento nem erros de tela. Publicação não solicitada.
+
+## Posição do menu por empresa
+- [x] Salvar escolha lateral/superior nas configurações da empresa, mantendo lateral como padrão.
+- [x] Aplicar escolha compartilhada sem mudar personalização ou acessos; 47 testes passaram, gravação/releitura e restauração da escolha original conferidas com sessão autorizada, computador/celular sem transbordamento. Publicação não solicitada.

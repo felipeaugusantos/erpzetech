@@ -119,6 +119,7 @@ import { MenuBaseContext } from "@/components/app/menu-base-context";
 import { aplicarMenuPersonalizado, essenciaisDoMenu } from "@/lib/menu-personalizado";
 import { useMenuPersonalizado } from "@/lib/menu-personalizado-dados";
 import { AreasSuperiores } from "@/components/app/AreasSuperiores";
+import { posicaoMenuEmpresa } from "@/lib/menu-posicao";
 import { NotificationsMenu } from "@/components/app/NotificationsMenu";
 
 type Item = { label: string; to?: string; icon: typeof Gauge; soon?: boolean; secao?: string };
@@ -522,6 +523,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [painelAberto, setPainelAberto] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
   const { data } = useSessionData();
+  const menuSuperior = posicaoMenuEmpresa(data?.empresa) === "superior";
   // Aplica a cor da marca da loja assim que o sistema abre.
   useTemaEmpresa();
   useSincronizacaoOffline();
@@ -1075,34 +1077,72 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </DropdownMenu>
           </div>
         </header>
-        <div className="bg-rail px-2 sm:px-4">
-          <AreasSuperiores
-            areas={areas}
-            atual={areaAtual}
-            aberta={mostrarPainel || mobileOpen ? areaAberta?.label : undefined}
-            aoSelecionar={(label) => {
-              const area = areas.find((item) => item.label === label);
-              if (area) clicarArea(area);
-            }}
-          />
-        </div>
+        {menuSuperior && (
+          <div className="bg-rail px-2 sm:px-4">
+            <AreasSuperiores
+              areas={areas}
+              atual={areaAtual}
+              aberta={mostrarPainel || mobileOpen ? areaAberta?.label : undefined}
+              aoSelecionar={(label) => {
+                const area = areas.find((item) => item.label === label);
+                if (area) clicarArea(area);
+              }}
+            />
+          </div>
+        )}
       </div>
-      <div className="flex min-h-[calc(100dvh-7rem)] min-w-0">
+      <div
+        className={cn(
+          "flex min-w-0",
+          menuSuperior ? "min-h-[calc(100dvh-7rem)]" : "min-h-[calc(100dvh-4rem)]",
+        )}
+      >
         {mobileOpen && (
           <Button
             variant="ghost"
             aria-label="Fechar menu"
-            className="fixed inset-x-0 bottom-0 top-28 z-40 h-auto w-full rounded-none bg-foreground/40 hover:bg-foreground/40 lg:hidden"
+            className={cn(
+              "fixed inset-x-0 bottom-0 z-40 h-auto w-full rounded-none bg-foreground/40 hover:bg-foreground/40 lg:hidden",
+              menuSuperior ? "top-28" : "top-16",
+            )}
             onClick={() => setMobileOpen(false)}
           />
         )}
         <aside
           aria-label="Submenus da área"
           className={cn(
-            "fixed bottom-0 left-0 top-28 z-40 flex min-h-0 shrink-0 transition-transform motion-reduce:transition-none lg:sticky lg:top-28 lg:h-[calc(100dvh-7rem)] lg:self-start lg:translate-x-0",
+            "fixed bottom-0 left-0 z-40 flex min-h-0 shrink-0 transition-transform motion-reduce:transition-none lg:sticky lg:self-start lg:translate-x-0",
+            menuSuperior
+              ? "top-28 lg:top-28 lg:h-[calc(100dvh-7rem)]"
+              : "top-16 lg:top-16 lg:h-[calc(100dvh-4rem)]",
             mobileOpen ? "translate-x-0" : "-translate-x-full",
           )}
         >
+          {!menuSuperior && (
+            <nav
+              aria-label="Áreas do sistema"
+              className="menu-scroll flex min-h-0 w-[5.25rem] shrink-0 flex-col items-center gap-1 bg-rail px-1.5 py-3 text-rail-foreground"
+            >
+              {areas.map((area) => (
+                <Button
+                  key={area.label}
+                  variant="ghost"
+                  onClick={() => clicarArea(area)}
+                  aria-current={area.label === areaAtual ? "page" : undefined}
+                  aria-expanded={area.label === areaAberta?.label && mostrarPainel}
+                  title={area.label}
+                  className={cn(
+                    "h-auto min-h-14 w-full shrink-0 flex-col gap-1 whitespace-normal px-1 py-2 text-[10.5px] text-rail-foreground hover:bg-rail-foreground/10 hover:text-rail-foreground",
+                    area.label === areaAtual &&
+                      "bg-rail-active text-rail-active-foreground hover:bg-rail-active hover:text-rail-active-foreground",
+                  )}
+                >
+                  <area.icon className="size-5" />
+                  <span className="w-full break-words text-center">{area.label}</span>
+                </Button>
+              ))}
+            </nav>
+          )}
           {areaAberta && (mostrarPainel || mobileOpen) && (
             <div className="flex h-full min-h-0 w-56 min-w-0 flex-col overflow-hidden border-r border-border bg-card text-card-foreground">
               <div className="flex h-16 shrink-0 items-center gap-2 border-b border-border px-4">

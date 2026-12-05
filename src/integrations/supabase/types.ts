@@ -3932,6 +3932,7 @@ export type Database = {
           nome_fantasia: string | null
           numero: string | null
           pdv_desconto_limite: number
+          posicao_menu: string
           ramo_atividade: string
           razao_social: string
           regime_tributario: string
@@ -3966,6 +3967,7 @@ export type Database = {
           nome_fantasia?: string | null
           numero?: string | null
           pdv_desconto_limite?: number
+          posicao_menu?: string
           ramo_atividade?: string
           razao_social: string
           regime_tributario?: string
@@ -3999,6 +4001,7 @@ export type Database = {
           nome_fantasia?: string | null
           numero?: string | null
           pdv_desconto_limite?: number
+          posicao_menu?: string
           ramo_atividade?: string
           razao_social?: string
           regime_tributario?: string

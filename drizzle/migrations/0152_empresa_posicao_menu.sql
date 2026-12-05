@@ -1,0 +1,2 @@
+ALTER TABLE public.empresas ADD COLUMN IF NOT EXISTS posicao_menu text NOT NULL DEFAULT 'lateral' CHECK (posicao_menu IN ('lateral', 'superior'));
+COMMENT ON COLUMN public.empresas.posicao_menu IS 'Posição das áreas do menu definida pela empresa; mantém personalização e permissões existentes.';
