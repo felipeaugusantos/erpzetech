@@ -55,7 +55,8 @@ export function AvisoExamesConsulta({
   return (
     <p className="flex flex-wrap items-center gap-2 text-sm text-primary">
       <Paperclip className="size-4 shrink-0" />
-      <span>Observação: Tem Exames</span>
+      {relacionados.length > 0 && <span>Exames cadastrados: {relacionados.length}</span>}
+      {ativos.length > 0 && <span>Arquivos anexados: {ativos.length}</span>}
       {ultima && <span className="text-muted-foreground">Inclusão: {dateTimeBR(ultima)}</span>}
     </p>
   );

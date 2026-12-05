@@ -131,7 +131,10 @@ export function ExamesProntuario({
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-md bg-muted/50 p-3 text-sm sm:grid-cols-4">
                   {[
                     ["Coleta", dateBR(exame.data_coleta)],
-                    ["Emissão do laudo", exame.data_emissao ? dateBR(exame.data_emissao) : "Não informada"],
+                    [
+                      "Emissão do laudo",
+                      exame.data_emissao ? dateBR(exame.data_emissao) : "Não informada",
+                    ],
                     ["Consulta", consultaTexto],
                     ["Profissional", exame.veterinario || "—"],
                     ...(exame.laboratorio ? [["Laboratório", exame.laboratorio]] : []),
@@ -151,6 +154,14 @@ export function ExamesProntuario({
             );
           })}
         </ul>
+      )}
+      {consulta && (
+        <AnexosClinicos
+          key={consulta.id}
+          atendimentoId={consulta.id}
+          podeEnviar={false}
+          semMoldura
+        />
       )}
     </section>
   );
