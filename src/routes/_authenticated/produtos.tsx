@@ -67,15 +67,23 @@ export const Route = createFileRoute("/_authenticated/produtos")({
       },
       { property: "og:title", content: "Produtos — EZRA ERP" },
       { property: "og:description", content: "Catálogo de materiais de construção da loja." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   // vindo do bulário veterinário: abre o cadastro com nome e fabricante preenchidos (a pessoa revisa e salva)
-  validateSearch: (s: Record<string, unknown>): { novo?: string; fab?: string } => {
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { novo?: string; fab?: string; criar?: boolean } => {
     const texto = (v: unknown) =>
       typeof v === "string" && v.trim() ? v.trim().slice(0, 200) : null;
     const novo = texto(s["novo"]);
     const fab = texto(s["fab"]);
-    return { ...(novo ? { novo } : {}), ...(fab ? { fab } : {}) };
+    return {
+      ...(novo ? { novo } : {}),
+      ...(fab ? { fab } : {}),
+      ...(s["criar"] === true || s["criar"] === "true" ? { criar: true } : {}),
+    };
   },
   component: Produtos,
 });
@@ -170,20 +178,20 @@ function Produtos() {
   // o módulo da empresa define os campos próprios do cadastro (sem ramo definido vale construção, como no resto do sistema)
   const ramo = session?.empresa?.ramo_atividade ?? "construcao";
   const novoForm = (): Form => ({ ...vazio, dados_modulo: dadosVazios(ramo) });
-  const { novo: novoDoBulario, fab: fabDoBulario } = Route.useSearch();
+  const { novo: novoDoBulario, fab: fabDoBulario, criar } = Route.useSearch();
   const navigate = useNavigate({ from: "/produtos" });
   useEffect(() => {
-    if (!novoDoBulario || !session) return;
+    if ((!novoDoBulario && !criar) || !session) return;
     setForm({
       ...vazio,
       dados_modulo: dadosVazios(ramo),
-      descricao: novoDoBulario,
+      descricao: novoDoBulario ?? "",
       fabricante: fabDoBulario ?? "",
     });
     setOpen(true);
     void navigate({ search: {}, replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [novoDoBulario, fabDoBulario, session]);
+  }, [novoDoBulario, fabDoBulario, criar, session]);
   // Texto da margem enquanto o usuário digita; null = mostrar a margem calculada.
   const [margemTxt, setMargemTxt] = useState<string | null>(null);
 

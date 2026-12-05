@@ -68,6 +68,8 @@ import { reduzirFoto } from "@/lib/pet-foto";
 import { camposAtivos, erroDosCampos, valoresParaEnvio } from "@/lib/pet-campos";
 
 export const Route = createFileRoute("/_authenticated/pets")({
+  validateSearch: (search: Record<string, unknown>): { criar?: boolean } =>
+    search["criar"] === true || search["criar"] === "true" ? { criar: true } : {},
   head: () => ({
     meta: [
       { title: "Pets e tutores — ERP Ze Tech" },
@@ -159,6 +161,17 @@ function Pets() {
   const [form, setForm] = useState<Form>(vazio);
   // identificador do tutor novo, gerado aqui: repetir o salvamento (resposta perdida) reaproveita o mesmo e não cria outro tutor
   const tutorNovoId = useRef<string | null>(null);
+  const { criar } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  useEffect(() => {
+    if (!criar || !session) return;
+    if (podeEditar) {
+      setForm(vazio);
+      tutorNovoId.current = null;
+      setAberto(true);
+    }
+    void navigate({ search: {}, replace: true });
+  }, [criar, session, podeEditar, navigate]);
 
   const { data, isLoading } = useQuery({
     queryKey: ["pets"],

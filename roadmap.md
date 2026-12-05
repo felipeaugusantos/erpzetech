@@ -491,3 +491,7 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 ## Posição do menu por empresa
 - [x] Salvar escolha lateral/superior nas configurações da empresa, mantendo lateral como padrão.
 - [x] Aplicar escolha compartilhada sem mudar personalização ou acessos; 47 testes passaram, gravação/releitura e restauração da escolha original conferidas com sessão autorizada, computador/celular sem transbordamento. Publicação não solicitada.
+
+## Ações rápidas e favoritos
+- [x] Ações rápidas no topo para nova venda, produto, cliente e pet/tutor, filtradas pelos acessos existentes.
+- [x] Favoritos pessoais por usuário/empresa neste navegador, sem dados de registros e sem liberar telas ocultas; persistência após recarregar, navegação e abertura dos três cadastros conferidas com sessão autorizada em computador/celular, sem salvar registros e sem erros de tela. Publicação não solicitada.

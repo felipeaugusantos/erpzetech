@@ -44,10 +44,12 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/clientes")({
-  validateSearch: (search: Record<string, unknown>): { editar?: string } =>
-    typeof search["editar"] === "string" && search["editar"].trim()
+  validateSearch: (search: Record<string, unknown>): { editar?: string; criar?: boolean } => ({
+    ...(typeof search["editar"] === "string" && search["editar"].trim()
       ? { editar: search["editar"].trim() }
-      : {},
+      : {}),
+    ...(search["criar"] === true || search["criar"] === "true" ? { criar: true } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Clientes — ERP Ze Tech" },
@@ -116,7 +118,7 @@ const vazio: FormState = {
 };
 
 function Clientes() {
-  const { editar: clienteParaEditar } = Route.useSearch();
+  const { editar: clienteParaEditar, criar } = Route.useSearch();
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const { data: session } = useSessionData();
@@ -124,6 +126,12 @@ function Clientes() {
   const [filtro, setFiltro] = useState("todos");
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<FormState>(vazio);
+  useEffect(() => {
+    if (!criar || !session) return;
+    setForm(vazio);
+    setOpen(true);
+    void navigate({ search: {}, replace: true });
+  }, [criar, session, navigate]);
   const situacaoCep = useConsultaCep(form, setForm, open, form.id);
 
   /** Preenche o cadastro do cliente pelo CNPJ, direto da base pública da Receita. */

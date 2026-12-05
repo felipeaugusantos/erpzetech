@@ -119,6 +119,7 @@ import { MenuBaseContext } from "@/components/app/menu-base-context";
 import { aplicarMenuPersonalizado, essenciaisDoMenu } from "@/lib/menu-personalizado";
 import { useMenuPersonalizado } from "@/lib/menu-personalizado-dados";
 import { AreasSuperiores } from "@/components/app/AreasSuperiores";
+import { AtalhosMenu } from "@/components/app/AtalhosMenu";
 import { posicaoMenuEmpresa } from "@/lib/menu-posicao";
 import { NotificationsMenu } from "@/components/app/NotificationsMenu";
 
@@ -1023,6 +1024,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Button>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            {data?.user.id && data?.empresa?.id && (
+              <AtalhosMenu
+                key={`${data.user.id}:${data.empresa.id}`}
+                usuario={data.user.id}
+                empresa={data.empresa.id}
+                roles={data.roles}
+                telas={areas.flatMap((area) =>
+                  area.items.flatMap((item) =>
+                    item.to && !item.soon ? [{ to: item.to, label: item.label }] : [],
+                  ),
+                )}
+              />
+            )}
             <div className="hidden items-center gap-2 rounded-md border border-border bg-secondary px-2.5 py-1.5 md:flex">
               <Building2 className="size-3.5 text-muted-foreground" />
               <div className="leading-tight">
