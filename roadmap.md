@@ -483,3 +483,7 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 - [x] Destacar tipo, coleta, laboratório e resultados; notas, material, observações e ajustes de referência recolhidos. Conferência de PDF organizada por exame, preservando avisos e confirmação.
 - [x] 45 testes de resultados/importação passaram; formulário manual e rascunho de referências conferidos com respostas controladas, computador/celular sem transbordamento. PDF real de Léo abriu prévia com Hemograma e Bioquímica recolhidos, 27 resultados e aviso de plaquetas preservados; nenhuma importação ou exame salvo.
 - [ ] Conferir salvamento com conta veterinária: sessão disponível é administrativa, sem vínculo veterinário; publicação não solicitada.
+
+## Protótipo de navegação superior e lateral
+- [x] Áreas na barra superior com Mais para excedentes e submenus em coluna única de 224 px, recolhível; no celular a lateral abre sobre a tela e fecha ao navegar.
+- [x] Preservar filtros de acesso, menus restritos, configuração da empresa e busca; 45 testes de menu/personalização passaram, navegação autenticada e editor conferidos em computador e celular sem transbordamento nem erros de tela. Publicação não solicitada.

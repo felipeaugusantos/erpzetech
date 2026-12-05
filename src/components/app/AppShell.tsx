@@ -118,6 +118,7 @@ import { GlobalSearch } from "@/components/app/GlobalSearch";
 import { MenuBaseContext } from "@/components/app/menu-base-context";
 import { aplicarMenuPersonalizado, essenciaisDoMenu } from "@/lib/menu-personalizado";
 import { useMenuPersonalizado } from "@/lib/menu-personalizado-dados";
+import { AreasSuperiores } from "@/components/app/AreasSuperiores";
 import { NotificationsMenu } from "@/components/app/NotificationsMenu";
 
 type Item = { label: string; to?: string; icon: typeof Gauge; soon?: boolean; secao?: string };
@@ -516,7 +517,7 @@ function montarAreas(grupos: Group[]): Area[] {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  /** Área escolhida no trilho (null = a da tela atual) e painel de submenus visível. */
+  /** Área escolhida no topo (null = a da tela atual) e painel lateral visível. */
   const [areaEscolhida, setAreaEscolhida] = useState<string | null>(null);
   const [painelAberto, setPainelAberto] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -963,12 +964,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       navigate({ to: unica as "/dashboard" });
       return;
     }
-    if (area.label === areaAberta?.label && painelAberto) {
-      alternarPainel(false);
-      return;
-    }
     setAreaEscolhida(area.label);
     alternarPainel(true);
+    if (window.matchMedia("(max-width: 1023px)").matches) setMobileOpen(true);
   }
 
   async function signOut() {
@@ -981,138 +979,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (pathname === "/frente-caixa") return <>{children}</>;
 
   return (
-    <div className="min-h-screen bg-background lg:flex">
-      {mobileOpen && (
-        <button
-          aria-label="Fechar menu"
-          className="fixed inset-0 z-40 bg-foreground/40 lg:hidden"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
-
-      <aside
-        className={cn(
-          "fixed inset-y-0 left-0 z-50 flex h-dvh min-h-0 shrink-0 overflow-hidden transition-transform lg:sticky lg:top-0 lg:translate-x-0 lg:self-start",
-          mobileOpen ? "translate-x-0" : "-translate-x-full",
-        )}
-      >
-        {/* trilho com as áreas */}
-        <nav
-          aria-label="Áreas do sistema"
-          className="menu-scroll flex min-h-0 w-[5.25rem] shrink-0 flex-col items-center gap-1 bg-rail px-1.5 py-3 text-rail-foreground"
-        >
-          <div className="mb-2 grid size-11 shrink-0 place-items-center">
-            <LogoEmpresa />
-          </div>
-          {areas.map((area) => {
-            const ativa = area.label === areaAtual;
-            const aberta = area.label === areaAberta?.label && mostrarPainel;
-            return (
-              <button
-                key={area.label}
-                onClick={() => clicarArea(area)}
-                aria-current={ativa ? "page" : undefined}
-                aria-expanded={area.items.length > 1 ? aberta : undefined}
-                title={area.label}
-                className={cn(
-                  "flex w-full min-w-0 shrink-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10.5px] font-medium leading-tight transition-colors",
-                  ativa
-                    ? "bg-rail-active text-rail-active-foreground font-semibold"
-                    : aberta
-                      ? "bg-rail-foreground/10 text-rail-foreground"
-                      : "text-rail-foreground/75 hover:bg-rail-foreground/10 hover:text-rail-foreground",
-                )}
-              >
-                <area.icon className="size-5 shrink-0" />
-                <span className="w-full break-words text-center">{area.label}</span>
-              </button>
-            );
-          })}
-          <button
-            onClick={() => alternarPainel(!painelAberto)}
-            className="mt-auto hidden shrink-0 rounded-lg p-2 text-rail-foreground/60 hover:bg-rail-foreground/10 hover:text-rail-foreground lg:block"
-            aria-label={painelAberto ? "Recolher submenus" : "Mostrar submenus"}
-            title={painelAberto ? "Recolher submenus" : "Mostrar submenus"}
+    <div className="min-h-screen bg-background">
+      <div className="sticky top-0 z-50">
+        <header className="flex h-16 items-center gap-2 border-b border-border bg-card/90 px-4 backdrop-blur">
+          <Link
+            to="/dashboard"
+            aria-label="Início"
+            className="grid size-10 shrink-0 place-items-center"
           >
-            {painelAberto ? (
-              <PanelLeftClose className="size-4" />
-            ) : (
-              <PanelLeftOpen className="size-4" />
-            )}
-          </button>
-        </nav>
-
-        {/* painel de submenus da área */}
-        {areaAberta && (mostrarPainel || mobileOpen) && (
-          <div className="flex h-full min-h-0 w-60 min-w-0 flex-col overflow-hidden border-r border-border bg-card text-card-foreground">
-            <div className="flex h-16 shrink-0 items-center gap-2 border-b border-border px-4">
-              <div className="min-w-0">
-                <p className="truncate font-display text-base font-bold">{areaAberta.label}</p>
-                <p className="truncate text-[11px] text-muted-foreground">
-                  {(
-                    data?.empresa?.nome_fantasia ||
-                    data?.empresa?.razao_social ||
-                    "EZRA ERP"
-                  ).slice(0, 28)}
-                </p>
-              </div>
-              <button
-                className="ml-auto lg:hidden"
-                onClick={() => setMobileOpen(false)}
-                aria-label="Fechar"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            <ul
-              aria-label={`Opções de ${areaAberta.label}`}
-              tabIndex={0}
-              className="menu-scroll min-h-0 flex-1 space-y-0.5 px-2 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-            >
-              {areaAberta.items.map((item, i) => (
-                <li key={`${item.secao ?? ""}-${item.to ?? item.label}`}>
-                  {item.secao && item.secao !== areaAberta.items[i - 1]?.secao ? (
-                    <p className="px-2 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                      {item.secao}
-                    </p>
-                  ) : null}
-                  {item.to && !item.soon ? (
-                    <Link
-                      to={item.to}
-                      className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground/80 transition-colors hover:bg-menta hover:text-foreground"
-                      activeProps={{
-                        className: "bg-jade text-jade-foreground font-semibold hover:bg-jade",
-                      }}
-                    >
-                      <item.icon className="size-4 shrink-0" />
-                      {item.label}
-                    </Link>
-                  ) : (
-                    <span className="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-muted-foreground">
-                      <item.icon className="size-4 shrink-0" />
-                      {item.label}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-            <p className="shrink-0 border-t border-border px-4 py-2 text-[10px] text-muted-foreground">
-              Desenvolvido por EZRA
-            </p>
-          </div>
-        )}
-      </aside>
-
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-border bg-card/90 px-4 backdrop-blur">
+            <LogoEmpresa />
+          </Link>
           <Button
             variant="ghost"
             size="icon"
-            className="shrink-0 lg:hidden"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Abrir menu"
+            className="shrink-0"
+            onClick={() => {
+              if (window.matchMedia("(max-width: 1023px)").matches) setMobileOpen(!mobileOpen);
+              else alternarPainel(!painelAberto);
+            }}
+            aria-label={mostrarPainel || mobileOpen ? "Recolher submenus" : "Mostrar submenus"}
+            title={mostrarPainel || mobileOpen ? "Recolher submenus" : "Mostrar submenus"}
           >
-            <Menu className="size-5" />
+            <Menu className="size-5 lg:hidden" />
+            {mostrarPainel ? (
+              <PanelLeftClose className="hidden size-5 lg:block" />
+            ) : (
+              <PanelLeftOpen className="hidden size-5 lg:block" />
+            )}
           </Button>
 
           <Button
@@ -1182,10 +1075,100 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </DropdownMenu>
           </div>
         </header>
-
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <MenuBaseContext.Provider value={areasBase}>{children}</MenuBaseContext.Provider>
-        </main>
+        <div className="bg-rail px-2 sm:px-4">
+          <AreasSuperiores
+            areas={areas}
+            atual={areaAtual}
+            aberta={mostrarPainel || mobileOpen ? areaAberta?.label : undefined}
+            aoSelecionar={(label) => {
+              const area = areas.find((item) => item.label === label);
+              if (area) clicarArea(area);
+            }}
+          />
+        </div>
+      </div>
+      <div className="flex min-h-[calc(100dvh-7rem)] min-w-0">
+        {mobileOpen && (
+          <Button
+            variant="ghost"
+            aria-label="Fechar menu"
+            className="fixed inset-x-0 bottom-0 top-28 z-40 h-auto w-full rounded-none bg-foreground/40 hover:bg-foreground/40 lg:hidden"
+            onClick={() => setMobileOpen(false)}
+          />
+        )}
+        <aside
+          aria-label="Submenus da área"
+          className={cn(
+            "fixed bottom-0 left-0 top-28 z-40 flex min-h-0 shrink-0 transition-transform motion-reduce:transition-none lg:sticky lg:top-28 lg:h-[calc(100dvh-7rem)] lg:self-start lg:translate-x-0",
+            mobileOpen ? "translate-x-0" : "-translate-x-full",
+          )}
+        >
+          {areaAberta && (mostrarPainel || mobileOpen) && (
+            <div className="flex h-full min-h-0 w-56 min-w-0 flex-col overflow-hidden border-r border-border bg-card text-card-foreground">
+              <div className="flex h-16 shrink-0 items-center gap-2 border-b border-border px-4">
+                <div className="min-w-0">
+                  <p className="truncate font-display text-base font-bold">{areaAberta.label}</p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {(
+                      data?.empresa?.nome_fantasia ||
+                      data?.empresa?.razao_social ||
+                      "EZRA ERP"
+                    ).slice(0, 28)}
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="ml-auto shrink-0 lg:hidden"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Fechar submenus"
+                >
+                  <X className="size-4" />
+                </Button>
+              </div>
+              <ul
+                aria-label={`Opções de ${areaAberta.label}`}
+                tabIndex={0}
+                className="menu-scroll min-h-0 flex-1 space-y-0.5 px-2 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              >
+                {areaAberta.items.map((item, i) => (
+                  <li key={`${item.secao ?? ""}-${item.to ?? item.label}`}>
+                    {item.secao && item.secao !== areaAberta.items[i - 1]?.secao ? (
+                      <p className="px-2 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                        {item.secao}
+                      </p>
+                    ) : null}
+                    {item.to && !item.soon ? (
+                      <Link
+                        to={item.to}
+                        className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground/80 transition-colors hover:bg-menta hover:text-foreground"
+                        activeProps={{
+                          className: "bg-jade text-jade-foreground font-semibold hover:bg-jade",
+                        }}
+                      >
+                        <item.icon className="size-4 shrink-0" />
+                        {item.label}
+                      </Link>
+                    ) : (
+                      <span className="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-muted-foreground">
+                        <item.icon className="size-4 shrink-0" />
+                        {item.label}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <p className="shrink-0 border-t border-border px-4 py-2 text-[10px] text-muted-foreground">
+                Desenvolvido por EZRA
+              </p>
+            </div>
+          )}
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            <MenuBaseContext.Provider value={areasBase}>{children}</MenuBaseContext.Provider>
+          </main>
+        </div>
       </div>
 
       <GlobalSearch
