@@ -1072,6 +1072,13 @@
       "when": 1796509609129,
       "tag": "0152_empresa_posicao_menu",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1796510973287,
+      "tag": "0153_seguranca_lote_dezembro_2",
+      "breakpoints": true
     }
   ]
 }

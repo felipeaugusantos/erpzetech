@@ -1284,15 +1284,17 @@ export const consultarEventoNfe = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
     const { acbr } = await import("./acbr.server");
-    const { tenantId } = await exigirPapelFiscal(supabase, userId);
+    const { tenantId, empresaId } = await exigirPapelFiscal(supabase, userId);
 
     const { data: evento, error } = await (supabase as any)
       .from("nfe_eventos")
-      .select("id, tenant_id, tipo, nfe_id, situacao, provider_id, ambiente")
+      .select("id, tenant_id, empresa_id, tipo, nfe_id, situacao, provider_id, ambiente")
       .eq("id", data.eventoId)
       .maybeSingle();
     if (error) throw error;
     if (!evento || evento.tenant_id !== tenantId) throw new Error("Evento não encontrado");
+    // o evento tem que ser da empresa emitente do perfil, não só do mesmo grupo
+    if (!empresaId || evento.empresa_id !== empresaId) throw new Error("Evento não encontrado");
     if (evento.situacao !== "pendente") return { ok: true, situacao: evento.situacao as string };
     const ambiente = ambienteDe(evento.ambiente);
 
