@@ -3162,7 +3162,11 @@ export type Database = {
           cnab_dias_protesto: number
           cnab_especie: string
           cnab_juros_mes: number
+          cnab_layout: string
           cnab_proximo_nsa: number
+          cnab400_carteira: string | null
+          cnab400_codigo_empresa: string | null
+          cnab400_especie: string | null
           conta: string | null
           conta_digito: string | null
           created_at: string
@@ -3192,7 +3196,11 @@ export type Database = {
           cnab_dias_protesto?: number
           cnab_especie?: string
           cnab_juros_mes?: number
+          cnab_layout?: string
           cnab_proximo_nsa?: number
+          cnab400_carteira?: string | null
+          cnab400_codigo_empresa?: string | null
+          cnab400_especie?: string | null
           conta?: string | null
           conta_digito?: string | null
           created_at?: string
@@ -3221,7 +3229,11 @@ export type Database = {
           cnab_dias_protesto?: number
           cnab_especie?: string
           cnab_juros_mes?: number
+          cnab_layout?: string
           cnab_proximo_nsa?: number
+          cnab400_carteira?: string | null
+          cnab400_codigo_empresa?: string | null
+          cnab400_especie?: string | null
           conta?: string | null
           conta_digito?: string | null
           created_at?: string

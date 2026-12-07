@@ -1,8 +1,9 @@
 # Roadmap
 
 ## Financeiro — fase 4
+- [x] Bradesco CNAB 400: configuração independente por conta, remessa registrada e prévia de retorno com validação de conta e baixas idempotentes. 36 testes passaram; empresa isolada conferiu salvar/reabrir configuração, download com 400 posições, retorno sintético, baixa principal R$150,50 + juros R$5,00, histórico e recusa de reimportação; computador/celular conferidos. Título de teste estornado/cancelado e cadastros temporários desativados. Sem envio real ao banco; não publicado.
 - [x] Boletos por arquivo CNAB 240 FEBRABAN no contas a receber: remessa (P/Q) e retorno (T/U) com baixa idempotente na conta bancária escolhida.
-- [ ] Layout específico de cada banco: banco ainda não definido pelo cliente; validar a remessa com o banco antes de usar em produção.
+- [ ] Homologar remessa Bradesco: depende do código/carteira do contrato e da validação do banco com arquivo real.
 - [ ] PIX com baixa automática e DDA: dependem das credenciais do banco.
 
 ## Financeiro — fase 3

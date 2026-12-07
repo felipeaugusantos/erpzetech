@@ -1135,6 +1135,13 @@
       "when": 1796665428470,
       "tag": "0161_cnab_configuracao_conta",
       "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1796667068140,
+      "tag": "0162_bradesco_cnab400_config",
+      "breakpoints": true
     }
   ]
 }
