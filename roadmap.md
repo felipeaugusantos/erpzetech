@@ -1,5 +1,12 @@
 # Roadmap
 
+## Financeiro — fase 2
+- [x] Baixas em lote atômicas e idempotentes com revisão dos valores por título, conta bancária/caixa e isolamento de empresa/filial.
+- [x] Receitas e despesas recorrentes mensais com data final, pausa/retomada sem gerar meses pausados e geração automática diária às 00h05 de Brasília.
+- [x] Comprovantes e boletos PDF/JPG/PNG privados vinculados aos títulos, com envio, abertura e exclusão confirmada no histórico.
+- [x] 26 testes de lógica e 35 verificações do banco, além das regressões financeiras. Empresa exclusiva de teste confirmou pagamentos/recebimentos em lote, histórico, anexos persistentes, receitas/despesas recorrentes, pausa/retomada e formulários no celular; nenhum título real alterado. Todos os títulos de teste estornados/cancelados, documentos removidos e recorrências pausadas.
+- Publicação não solicitada. A rotina diária está agendada no Cloud; sua primeira execução pelo relógio ainda não ocorreu. Geração por cadastro e repetição idempotente foram verificadas.
+
 ## Financeiro — fase 1
 - [x] Baixa com principal, juros, multa, desconto e conta bancária explícita, preservando estornos; relatórios de caixa usam o líquido, saldo do título usa o principal.
 - [x] Vincular linha pendente do extrato ao título com baixa e conciliação atômicas; entradas e saídas, banco do extrato e recusa de repetição conferidos.

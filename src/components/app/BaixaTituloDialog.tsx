@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import { useSessionData } from "@/hooks/useSessionData";
 import {
   calcularBaixa,
@@ -12,6 +13,7 @@ import {
 import { formasPagamento, hojeISO, type FormaPagamento } from "@/lib/financeiro";
 import { brl, dateBR } from "@/lib/format";
 import { invalidarFinanceiro } from "@/lib/financeiro-query";
+import { calcularLote, type TituloLote } from "@/lib/financeiro-fase2";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,11 +47,13 @@ export type LinhaBaixaExtrato = {
 export function BaixaTituloDialog({
   tipo,
   titulo,
+  lote,
   linha,
   onFechar,
 }: {
   tipo: "pagar" | "receber";
   titulo?: Titulo;
+  lote?: TituloLote[];
   linha?: LinhaBaixaExtrato;
   onFechar: () => void;
 }) {
@@ -57,6 +61,17 @@ export function BaixaTituloDialog({
   const { data: session } = useSessionData();
   const tenant = session?.profile?.tenant_id;
   const [chave] = useState(() => crypto.randomUUID());
+  const [ajustesLote, setAjustesLote] = useState<Record<string, AjustesBaixa>>(() =>
+    Object.fromEntries(
+      (lote ?? []).map((t) => [
+        t.id,
+        { principal: t.saldo.toFixed(2), juros: "0", multa: "0", desconto: "0" },
+      ]),
+    ),
+  );
+  const [pedidoLote, setPedidoLote] = useState<
+    Database["public"]["Functions"]["financeiro_baixar_lote"]["Args"] | null
+  >(null);
   const [tituloId, setTituloId] = useState(titulo?.id ?? "");
   const [busca, setBusca] = useState("");
   const [ajustes, setAjustes] = useState<AjustesBaixa>({
@@ -156,8 +171,9 @@ export function BaixaTituloDialog({
         centavosBaixa(ajustes.multa) -
         centavosBaixa(ajustes.desconto)) /
       100;
-    calcularBaixa(ajustes, saldo, linha?.valor);
-    if (!tituloId) erro = "Selecione o título";
+    if (lote) liquido = calcularLote(lote, ajustesLote).total;
+    else calcularBaixa(ajustes, saldo, linha?.valor);
+    if (!tituloId && !lote) erro = "Selecione o título";
     else if (precisaBanco && !bancoEscolhido) erro = "Selecione a conta bancária";
   } catch (e) {
     erro = e instanceof Error ? e.message : "Confira os valores";
@@ -165,6 +181,28 @@ export function BaixaTituloDialog({
 
   const salvar = useMutation({
     mutationFn: async () => {
+      if (lote) {
+        if (!pedidoLote && erro) throw new Error(erro);
+        const pedido = pedidoLote ?? {
+          p_chave: chave,
+          p_tipo: tipo,
+          p_itens: calcularLote(lote, ajustesLote).itens,
+          p_forma: forma,
+          p_data: data,
+          p_observacao: obs,
+          ...(precisaBanco ? { p_banco_id: bancoEscolhido } : {}),
+          ...(caixa !== "nao" ? { p_caixa_id: caixa } : {}),
+        };
+        setPedidoLote(pedido);
+        const resposta = await supabase.rpc("financeiro_baixar_lote", pedido);
+        if (resposta.error) {
+          // Definite database rejection rolls the whole batch back; uncertain network errors retain the request.
+          if (resposta.error.code && !["", "502", "503", "504"].includes(resposta.error.code))
+            setPedidoLote(null);
+          throw resposta.error;
+        }
+        return;
+      }
       if (erro) throw new Error(erro);
       const r = calcularBaixa(ajustes, saldo, linha?.valor);
       const resposta = linha
@@ -197,11 +235,13 @@ export function BaixaTituloDialog({
     onSuccess: () => {
       invalidarFinanceiro(qc);
       toast.success(
-        linha
-          ? "Título baixado e extrato conciliado."
-          : tipo === "pagar"
-            ? "Pagamento registrado."
-            : "Recebimento registrado.",
+        lote
+          ? `${lote.length} títulos baixados.`
+          : linha
+            ? "Título baixado e extrato conciliado."
+            : tipo === "pagar"
+              ? "Pagamento registrado."
+              : "Recebimento registrado.",
       );
       onFechar();
     },
@@ -216,19 +256,25 @@ export function BaixaTituloDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
-            {linha
-              ? "Vincular título e conciliar"
-              : tipo === "pagar"
-                ? "Registrar pagamento"
-                : "Registrar recebimento"}
+            {lote
+              ? tipo === "pagar"
+                ? "Pagar em lote"
+                : "Receber em lote"
+              : linha
+                ? "Vincular título e conciliar"
+                : tipo === "pagar"
+                  ? "Registrar pagamento"
+                  : "Registrar recebimento"}
           </DialogTitle>
           <DialogDescription>
-            {linha
-              ? `${dateBR(linha.data)} · ${linha.descricao} · ${brl(linha.valor)}`
-              : `Saldo em aberto: ${brl(saldo)}`}
+            {lote
+              ? `${lote.length} títulos selecionados · ${brl(lote.reduce((s, t) => s + t.saldo, 0))} em aberto`
+              : linha
+                ? `${dateBR(linha.data)} · ${linha.descricao} · ${brl(linha.valor)}`
+                : `Saldo em aberto: ${brl(saldo)}`}
           </DialogDescription>
         </DialogHeader>
-        <fieldset disabled={salvar.isPending} className="grid min-w-0 gap-4">
+        <fieldset disabled={salvar.isPending || Boolean(pedidoLote)} className="grid min-w-0 gap-4">
           {linha && (
             <div className="grid gap-2">
               <Label htmlFor="baixa-busca">
@@ -275,26 +321,65 @@ export function BaixaTituloDialog({
               </p>
             </div>
           )}
-          <div className="grid gap-3 sm:grid-cols-2">
-            {(
-              [
-                ["principal", "Principal a quitar"],
-                ["juros", "Juros (+)"],
-                ["multa", "Multa (+)"],
-                ["desconto", "Desconto (−)"],
-              ] as const
-            ).map(([campo, label]) => (
-              <div className="grid gap-1.5" key={campo}>
-                <Label htmlFor={`baixa-${campo}`}>{label}</Label>
-                <Input
-                  id={`baixa-${campo}`}
-                  inputMode="decimal"
-                  value={ajustes[campo]}
-                  onChange={(e) => setAjustes((a) => ({ ...a, [campo]: e.target.value }))}
-                />
-              </div>
-            ))}
-          </div>
+          {lote ? (
+            <div className="grid gap-4">
+              {lote.map((t) => (
+                <div key={t.id} className="min-w-0 border-b border-border pb-4">
+                  <p className="mb-2 break-words text-sm font-medium">
+                    Nº {t.numero} · {t.descricao}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        ["principal", "Principal"],
+                        ["juros", "Juros (+)"],
+                        ["multa", "Multa (+)"],
+                        ["desconto", "Desconto (−)"],
+                      ] as const
+                    ).map(([campo, label]) => (
+                      <div key={campo} className="grid gap-1">
+                        <Label htmlFor={`lote-${t.id}-${campo}`}>{label}</Label>
+                        <Input
+                          id={`lote-${t.id}-${campo}`}
+                          inputMode="decimal"
+                          value={ajustesLote[t.id]?.[campo] ?? "0"}
+                          onChange={(e) =>
+                            setAjustesLote((a) => {
+                              const atual = a[t.id];
+                              return atual
+                                ? { ...a, [t.id]: { ...atual, [campo]: e.target.value } }
+                                : a;
+                            })
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(
+                [
+                  ["principal", "Principal a quitar"],
+                  ["juros", "Juros (+)"],
+                  ["multa", "Multa (+)"],
+                  ["desconto", "Desconto (−)"],
+                ] as const
+              ).map(([campo, label]) => (
+                <div className="grid gap-1.5" key={campo}>
+                  <Label htmlFor={`baixa-${campo}`}>{label}</Label>
+                  <Input
+                    id={`baixa-${campo}`}
+                    inputMode="decimal"
+                    value={ajustes[campo]}
+                    onChange={(e) => setAjustes((a) => ({ ...a, [campo]: e.target.value }))}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
           <div className="flex items-center justify-between border-y border-border py-3">
             <span className="text-sm">
               Valor líquido {tipo === "pagar" ? "a pagar" : "a receber"}
@@ -399,10 +484,16 @@ export function BaixaTituloDialog({
             Cancelar
           </Button>
           <Button
-            disabled={Boolean(erro) || !data || salvar.isPending}
+            disabled={(!pedidoLote && Boolean(erro)) || !data || salvar.isPending}
             onClick={() => salvar.mutate()}
           >
-            {salvar.isPending ? "Registrando…" : linha ? "Baixar e conciliar" : "Confirmar"}
+            {salvar.isPending
+              ? "Registrando…"
+              : pedidoLote
+                ? "Reenviar mesma confirmação"
+                : linha
+                  ? "Baixar e conciliar"
+                  : "Confirmar"}
           </Button>
         </DialogFooter>
       </DialogContent>

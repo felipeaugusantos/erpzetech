@@ -3235,6 +3235,8 @@ export type Database = {
           observacoes: string | null
           parcela: number
           parcelas: number
+          recorrencia_id: string | null
+          recorrencia_parcela: number | null
           situacao: Database["public"]["Enums"]["conta_situacao"]
           tenant_id: string
           updated_at: string
@@ -3261,6 +3263,8 @@ export type Database = {
           observacoes?: string | null
           parcela?: number
           parcelas?: number
+          recorrencia_id?: string | null
+          recorrencia_parcela?: number | null
           situacao?: Database["public"]["Enums"]["conta_situacao"]
           tenant_id: string
           updated_at?: string
@@ -3286,6 +3290,8 @@ export type Database = {
           observacoes?: string | null
           parcela?: number
           parcelas?: number
+          recorrencia_id?: string | null
+          recorrencia_parcela?: number | null
           situacao?: Database["public"]["Enums"]["conta_situacao"]
           tenant_id?: string
           updated_at?: string
@@ -3330,6 +3336,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "contas_pagar_recorrencia_id_fkey"
+            columns: ["recorrencia_id"]
+            isOneToOne: false
+            referencedRelation: "financeiro_recorrencias"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "contas_pagar_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
@@ -3354,6 +3367,8 @@ export type Database = {
           parcela: number
           parcelas: number
           pedido_id: string | null
+          recorrencia_id: string | null
+          recorrencia_parcela: number | null
           situacao: Database["public"]["Enums"]["conta_situacao"]
           tenant_id: string
           updated_at: string
@@ -3379,6 +3394,8 @@ export type Database = {
           parcela?: number
           parcelas?: number
           pedido_id?: string | null
+          recorrencia_id?: string | null
+          recorrencia_parcela?: number | null
           situacao?: Database["public"]["Enums"]["conta_situacao"]
           tenant_id: string
           updated_at?: string
@@ -3403,6 +3420,8 @@ export type Database = {
           parcela?: number
           parcelas?: number
           pedido_id?: string | null
+          recorrencia_id?: string | null
+          recorrencia_parcela?: number | null
           situacao?: Database["public"]["Enums"]["conta_situacao"]
           tenant_id?: string
           updated_at?: string
@@ -3444,6 +3463,13 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "pedidos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contas_receber_recorrencia_id_fkey"
+            columns: ["recorrencia_id"]
+            isOneToOne: false
+            referencedRelation: "financeiro_recorrencias"
             referencedColumns: ["id"]
           },
           {
@@ -4999,6 +5025,106 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financeiro_lotes: {
+        Row: {
+          baixas: string[]
+          created_at: string
+          id: string
+          pedido: NonNullable<Json>
+          tenant_id: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          baixas?: string[]
+          created_at?: string
+          id: string
+          pedido: NonNullable<Json>
+          tenant_id: string
+          usuario_id: string
+        }
+        Update: {
+          baixas?: string[]
+          created_at?: string
+          id?: string
+          pedido?: NonNullable<Json>
+          tenant_id?: string
+          usuario_id?: string
+        }
+        Relationships: []
+      }
+      financeiro_recorrencias: {
+        Row: {
+          ativa: boolean
+          categoria_id: string | null
+          created_at: string
+          criado_por: string
+          descricao: string
+          empresa_id: string | null
+          erro_geracao: string | null
+          filial_id: string | null
+          fim: string | null
+          forma: Database["public"]["Enums"]["forma_pagamento"]
+          id: string
+          pessoa_id: string | null
+          primeiro_vencimento: string
+          proxima_parcela: number
+          tenant_id: string
+          tipo: string
+          updated_at: string
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          ativa?: boolean
+          categoria_id?: string | null
+          created_at?: string
+          criado_por: string
+          descricao: string
+          empresa_id?: string | null
+          erro_geracao?: string | null
+          filial_id?: string | null
+          fim?: string | null
+          forma: Database["public"]["Enums"]["forma_pagamento"]
+          id?: string
+          pessoa_id?: string | null
+          primeiro_vencimento: string
+          proxima_parcela?: number
+          tenant_id: string
+          tipo: string
+          updated_at?: string
+          valor: number
+        }
+        Update: {
+          ativa?: boolean
+          categoria_id?: string | null
+          created_at?: string
+          criado_por?: string
+          descricao?: string
+          empresa_id?: string | null
+          erro_geracao?: string | null
+          filial_id?: string | null
+          fim?: string | null
+          forma?: Database["public"]["Enums"]["forma_pagamento"]
+          id?: string
+          pessoa_id?: string | null
+          primeiro_vencimento?: string
+          proxima_parcela?: number
+          tenant_id?: string
+          tipo?: string
+          updated_at?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financeiro_recorrencias_categoria_id_fkey"
+            columns: ["categoria_id"]
+            isOneToOne: false
+            referencedRelation: "financeiro_categorias"
             referencedColumns: ["id"]
           },
         ]
@@ -17902,6 +18028,10 @@ export type Database = {
         Args: { p_caminho: string; p_tenant: string }
         Returns: string
       }
+      _financeiro_recorrencia_gerar: {
+        Args: { p_ate: string; p_id: string }
+        Returns: number
+      }
       _fiscal_perfil_json: {
         Args: {
           p: Omit<
@@ -19276,6 +19406,23 @@ export type Database = {
         Returns: string
       }
       filial_irrestrita: { Args: Record<PropertyKey, never>; Returns: boolean }
+      financeiro_arquivo_permitido: {
+        Args: { p_escrita?: boolean; p_nome: string }
+        Returns: boolean
+      }
+      financeiro_baixar_lote: {
+        Args: {
+          p_banco_id?: string
+          p_caixa_id?: string
+          p_chave: string
+          p_data: string
+          p_forma: Database["public"]["Enums"]["forma_pagamento"]
+          p_itens: Json
+          p_observacao?: string
+          p_tipo: string
+        }
+        Returns: string[]
+      }
       financeiro_categoria_salvar: {
         Args: {
           p_ativa?: boolean
@@ -19302,6 +19449,28 @@ export type Database = {
           secao: string
           valor: number
         }[]
+      }
+      financeiro_recorrencia_criar: {
+        Args: {
+          p_categoria_id?: string
+          p_chave: string
+          p_descricao: string
+          p_fim?: string
+          p_forma: Database["public"]["Enums"]["forma_pagamento"]
+          p_pessoa_id?: string
+          p_primeiro: string
+          p_tipo: string
+          p_valor: number
+        }
+        Returns: string
+      }
+      financeiro_recorrencia_situacao: {
+        Args: { p_ativa: boolean; p_id: string }
+        Returns: undefined
+      }
+      financeiro_recorrencias_gerar: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       fiscal_base_aplicar: {
         Args: { p_fonte: string; p_linhas: Json; p_operador: string }

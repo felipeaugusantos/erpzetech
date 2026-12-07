@@ -3,6 +3,7 @@ import { History, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { DocumentosTitulo } from "./DocumentosTitulo";
 import { invalidarFinanceiro } from "@/lib/financeiro-query";
 import { supabase } from "@/integrations/supabase/client";
 import { brl, dateBR, dateTimeBR } from "@/lib/format";
@@ -295,6 +296,10 @@ export function HistoricoTitulo({
               </TableBody>
             </Table>
           </div>
+        )}
+
+        {titulo && (
+          <DocumentosTitulo key={`${tipo}-${titulo.id}`} tipo={tipo} tituloId={titulo.id} />
         )}
 
         <p className="text-xs text-muted-foreground">

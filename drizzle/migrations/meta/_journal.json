@@ -1100,6 +1100,34 @@
       "when": 1796660118089,
       "tag": "0156_financeiro_baixa_verifica_suspensao",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1796660884362,
+      "tag": "0157_financeiro_fase2_lotes_recorrencias",
+      "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1796660939846,
+      "tag": "0158_financeiro_documentos_privados",
+      "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1796661356820,
+      "tag": "0159_financeiro_fase2_validacoes_filial",
+      "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1796661530746,
+      "tag": "0160_financeiro_fase2_acesso_direto",
+      "breakpoints": true
     }
   ]
 }

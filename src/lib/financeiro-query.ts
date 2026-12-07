@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 export function invalidarFinanceiro(qc: QueryClient) {
   for (const chave of [
+    "financeiro-recorrencias",
     "contas-pagar",
     "contas-receber",
     "historico-titulo",

@@ -17,6 +17,9 @@ import {
   situacoesConta,
   somaDias,
 } from "@/lib/financeiro";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RecorrenciasFinanceiras } from "@/components/app/RecorrenciasFinanceiras";
+import type { TituloLote } from "@/lib/financeiro-fase2";
 import { BaixaTituloDialog } from "@/components/app/BaixaTituloDialog";
 import { PageHeader, EmptyState, StatCard } from "@/components/app/PageHeader";
 import { HistoricoTitulo, type TituloHistorico } from "@/components/app/HistoricoTitulo";
@@ -78,6 +81,11 @@ function ContasPagar() {
   const [busca, setBusca] = useState("");
   const [novaAberta, setNovaAberta] = useState(false);
   const [baixaAberta, setBaixaAberta] = useState(false);
+  const [selecionados, setSelecionados] = useState<string[]>([]);
+  const [lote, setLote] = useState<TituloLote[] | null>(null);
+  const podeBaixar = session?.roles.some((r) =>
+    ["administrador", "gestor", "financeiro"].includes(r),
+  );
   const [contaId, setContaId] = useState("");
   const [saldoConta, setSaldoConta] = useState(0);
 
@@ -198,6 +206,7 @@ function ContasPagar() {
         description="Compras recebidas, despesas fixas e pagamentos a fornecedores."
         actions={
           <div className="flex flex-wrap gap-2">
+            <RecorrenciasFinanceiras tipo="pagar" />
             <Button asChild variant="outline">
               <Link to="/giro-estoque">Giro e sugestão de compra</Link>
             </Button>
@@ -244,7 +253,13 @@ function ContasPagar() {
       )}
 
       <div className="panel mb-4 flex flex-wrap items-center gap-3 p-3">
-        <Tabs value={filtro} onValueChange={setFiltro}>
+        <Tabs
+          value={filtro}
+          onValueChange={(v) => {
+            setFiltro(v);
+            setSelecionados([]);
+          }}
+        >
           <TabsList className="flex-wrap">
             <TabsTrigger value="todas">Todas</TabsTrigger>
             <TabsTrigger value="vencidas">Vencidas</TabsTrigger>
@@ -261,10 +276,51 @@ function ContasPagar() {
             className="pl-9"
             placeholder="Buscar por fornecedor, número ou descrição"
             value={busca}
-            onChange={(e) => setBusca(e.target.value)}
+            onChange={(e) => {
+              setBusca(e.target.value);
+              setSelecionados([]);
+            }}
           />
         </div>
       </div>
+
+      {podeBaixar && selecionados.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 border-y border-border py-3">
+          <span className="text-sm">{selecionados.length} título(s) selecionado(s)</span>
+          <Button
+            onClick={() =>
+              setLote(
+                lista
+                  .filter(
+                    (c) =>
+                      selecionados.includes(c.id) && ["aberto", "parcial"].includes(c.situacao),
+                  )
+                  .map((c) => ({
+                    id: c.id,
+                    numero: c.numero,
+                    descricao: c.descricao,
+                    saldo: Number(c.valor) - Number(c.valor_pago),
+                  })),
+              )
+            }
+          >
+            Pagar em lote
+          </Button>
+          <Button variant="ghost" onClick={() => setSelecionados([])}>
+            Limpar seleção
+          </Button>
+        </div>
+      )}
+      {lote && (
+        <BaixaTituloDialog
+          tipo="pagar"
+          lote={lote}
+          onFechar={() => {
+            setLote(null);
+            setSelecionados([]);
+          }}
+        />
+      )}
 
       {isLoading ? (
         <div className="panel p-6 text-sm text-muted-foreground">Carregando…</div>
@@ -283,6 +339,29 @@ function ContasPagar() {
           <Table>
             <TableHeader>
               <TableRow>
+                {podeBaixar && (
+                  <TableHead className="w-10">
+                    <Checkbox
+                      aria-label="Selecionar títulos visíveis"
+                      checked={
+                        lista.some((c) => ["aberto", "parcial"].includes(c.situacao)) &&
+                        lista
+                          .filter((c) => ["aberto", "parcial"].includes(c.situacao))
+                          .every((c) => selecionados.includes(c.id))
+                      }
+                      onCheckedChange={(v) =>
+                        setSelecionados(
+                          v
+                            ? lista
+                                .filter((c) => ["aberto", "parcial"].includes(c.situacao))
+                                .slice(0, 100)
+                                .map((c) => c.id)
+                            : [],
+                        )
+                      }
+                    />
+                  </TableHead>
+                )}
                 <TableHead>Nº</TableHead>
                 <TableHead>Fornecedor</TableHead>
                 <TableHead>Descrição</TableHead>
@@ -300,12 +379,34 @@ function ContasPagar() {
                 const saldo = Number(c.valor) - Number(c.valor_pago);
                 return (
                   <TableRow key={c.id}>
+                    {podeBaixar && (
+                      <TableCell>
+                        <Checkbox
+                          aria-label={`Selecionar título ${c.numero}`}
+                          disabled={
+                            !["aberto", "parcial"].includes(c.situacao) ||
+                            (selecionados.length >= 100 && !selecionados.includes(c.id))
+                          }
+                          checked={selecionados.includes(c.id)}
+                          onCheckedChange={(v) =>
+                            setSelecionados((ids) =>
+                              v ? [...ids, c.id] : ids.filter((id) => id !== c.id),
+                            )
+                          }
+                        />
+                      </TableCell>
+                    )}
                     <TableCell className="text-numeric">{c.numero}</TableCell>
                     <TableCell>
                       {(c.fornecedores as { razao_social: string } | null)?.razao_social ?? "—"}
                     </TableCell>
                     <TableCell className="text-sm">
                       {c.descricao}
+                      {c.recorrencia_id && (
+                        <Badge variant="outline" className="ml-2">
+                          Mensal
+                        </Badge>
+                      )}
                       <p className="text-xs text-muted-foreground">
                         {((c.financeiro_categorias as { nome: string } | null)?.nome ?? c.categoria)
                           ? `${(c.financeiro_categorias as { nome: string } | null)?.nome ?? c.categoria} · `
