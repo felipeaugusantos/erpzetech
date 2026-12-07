@@ -1,5 +1,11 @@
 # Roadmap
 
+## Financeiro — fase 1
+- [x] Baixa com principal, juros, multa, desconto e conta bancária explícita, preservando estornos; relatórios de caixa usam o líquido, saldo do título usa o principal.
+- [x] Vincular linha pendente do extrato ao título com baixa e conciliação atômicas; entradas e saídas, banco do extrato e recusa de repetição conferidos.
+- [x] 19 testes de lógica e 25 verificações novas do banco passaram, assim como estorno, parcelas e DRE existentes. Conta administrativa e empresa exclusivas de teste confirmaram gravação/leitura, reenvio, importação OFX, conciliação e estornos; títulos de teste estornados e cancelados, nenhum título real alterado. Computador/celular conferidos; publicação não solicitada.
+- A rodada completa de testes parou em uma falha anterior do bulário (busca sem acento); os testes financeiros foram executados separadamente e passaram, sem mudar o bulário.
+
 ## Importação do certificado digital
 - [x] Importar A1 .pfx/.p12 com senha pela configuração fiscal, validando CNPJ, chave privada e validade; arquivo e senha ficam somente com o emissor fiscal.
 - [x] Seis testes passaram; tela autenticada confirmou recusa de arquivo inválido e limpeza de senha, sem substituir certificado existente; build e lint OK.

@@ -1079,6 +1079,27 @@
       "when": 1796510973287,
       "tag": "0153_seguranca_lote_dezembro_2",
       "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1796659741851,
+      "tag": "0154_financeiro_baixa_ajustes_conciliacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1796659914584,
+      "tag": "0155_financeiro_baixa_banco_opcional",
+      "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1796660118089,
+      "tag": "0156_financeiro_baixa_verifica_suspensao",
+      "breakpoints": true
     }
   ]
 }

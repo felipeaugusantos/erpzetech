@@ -1,0 +1,1 @@
+DO $$ DECLARE s text; BEGIN s:=pg_get_functiondef('public.baixar_conta_ajustada(text,uuid,numeric,public.forma_pagamento,uuid,numeric,numeric,numeric,numeric,uuid,date,text,uuid)'::regprocedure); s:=replace(s,'p_banco_id uuid,','p_banco_id uuid DEFAULT NULL::uuid,'); EXECUTE s; END $$;

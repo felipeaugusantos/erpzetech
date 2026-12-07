@@ -120,6 +120,13 @@ export const podeEstornarBaixa = (papeis: readonly string[]) =>
 export const valorLiquidoBaixa = (b: { valor: number | string; estorno_de?: string | null }) =>
   b.estorno_de ? -Number(b.valor) : Number(b.valor);
 
+/** Dinheiro efetivo para relatórios de caixa; valor continua sendo o principal quitado. */
+export const valorMovimentadoBaixa = (b: {
+  valor: number | string;
+  valor_liquido?: number | string | null;
+  estorno_de?: string | null;
+}) => (b.estorno_de ? -1 : 1) * Number(b.valor_liquido ?? b.valor);
+
 /** Ids das baixas que já têm estorno — não podem ser estornadas de novo. */
 export const baixasEstornadas = (baixas: ReadonlyArray<{ estorno_de?: string | null }>) =>
   new Set(baixas.map((b) => b.estorno_de).filter((id): id is string => Boolean(id)));

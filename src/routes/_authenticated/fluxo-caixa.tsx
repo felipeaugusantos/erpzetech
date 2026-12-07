@@ -5,7 +5,13 @@ import { ArrowDownCircle, ArrowUpCircle, Store, TrendingUp } from "lucide-react"
 
 import { supabase } from "@/integrations/supabase/client";
 import { brl, dateBR, dateTimeBR } from "@/lib/format";
-import { entradaCaixa, hojeISO, labelForma, somaDias, valorLiquidoBaixa } from "@/lib/financeiro";
+import {
+  entradaCaixa,
+  hojeISO,
+  labelForma,
+  somaDias,
+  valorMovimentadoBaixa,
+} from "@/lib/financeiro";
 import { PageHeader, StatCard } from "@/components/app/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,12 +28,14 @@ import {
 export const Route = createFileRoute("/_authenticated/fluxo-caixa")({
   head: () => ({
     meta: [
-      { title: "Fluxo de caixa — EZRA ERP" },
+      { title: "Fluxo de caixa — ERP Ze Tech" },
       {
         name: "description",
         content: "Entradas e saídas realizadas e projeção pelas contas em aberto.",
       },
-      { property: "og:title", content: "Fluxo de caixa — EZRA ERP" },
+      { property: "og:title", content: "Fluxo de caixa — ERP Ze Tech" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { property: "og:description", content: "Visão de caixa realizada e projetada." },
     ],
   }),
@@ -45,7 +53,7 @@ function FluxoCaixa() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("financeiro_baixas")
-        .select("conta_receber_id, conta_pagar_id, valor, data_baixa, estorno_de")
+        .select("conta_receber_id, conta_pagar_id, valor, valor_liquido, data_baixa, estorno_de")
         .gte("data_baixa", de)
         .lte("data_baixa", ate);
       if (error) throw error;
@@ -97,8 +105,11 @@ function FluxoCaixa() {
     },
   });
 
-  const recebido = baixas.reduce((s, b) => (b.conta_receber_id ? s + valorLiquidoBaixa(b) : s), 0);
-  const pago = baixas.reduce((s, b) => (b.conta_pagar_id ? s + valorLiquidoBaixa(b) : s), 0);
+  const recebido = baixas.reduce(
+    (s, b) => (b.conta_receber_id ? s + valorMovimentadoBaixa(b) : s),
+    0,
+  );
+  const pago = baixas.reduce((s, b) => (b.conta_pagar_id ? s + valorMovimentadoBaixa(b) : s), 0);
   const aReceber = receber.reduce((s, c) => s + Number(c.valor) - Number(c.valor_recebido), 0);
   const aPagar = pagar.reduce((s, c) => s + Number(c.valor) - Number(c.valor_pago), 0);
 

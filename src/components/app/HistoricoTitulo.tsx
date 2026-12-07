@@ -3,6 +3,7 @@ import { History, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { invalidarFinanceiro } from "@/lib/financeiro-query";
 import { supabase } from "@/integrations/supabase/client";
 import { brl, dateBR, dateTimeBR } from "@/lib/format";
 import {
@@ -86,6 +87,7 @@ export function HistoricoTitulo({
     },
     onSuccess: () => {
       toast.success("Baixa estornada: o saldo do título foi reaberto.");
+      invalidarFinanceiro(queryClient);
       setAlvo(null);
       setMotivo("");
       for (const chave of [
@@ -110,13 +112,14 @@ export function HistoricoTitulo({
     queryKey: ["historico-titulo", tipo, titulo?.id],
     enabled: Boolean(titulo),
     queryFn: async (): Promise<Lancamento[]> => {
+      if (!titulo) return [];
       const coluna = tipo === "receber" ? "conta_receber_id" : "conta_pagar_id";
       const { data: baixas, error } = await supabase
         .from("financeiro_baixas")
         .select(
-          "id, valor, forma_pagamento, data_baixa, observacao, created_at, estorno_de, motivo_estorno, caixas(numero)",
+          "id, valor, forma_pagamento, data_baixa, observacao, created_at, estorno_de, motivo_estorno, juros, multa, desconto, valor_liquido, contas_bancarias(apelido), caixas(numero)",
         )
-        .eq(coluna, titulo!.id)
+        .eq(coluna, titulo.id)
         .order("created_at");
       if (error) throw error;
 
@@ -129,7 +132,17 @@ export function HistoricoTitulo({
           quando: b.created_at,
           valor: valorLiquidoBaixa(b),
           forma: labelForma(b.forma_pagamento),
-          descricao: [b.observacao, caixa ? `caixa nº ${caixa}` : null].filter(Boolean).join(" · "),
+          descricao: [
+            b.observacao,
+            caixa ? `caixa nº ${caixa}` : null,
+            b.contas_bancarias?.apelido,
+            Number(b.juros) ? `Juros: ${brl(Number(b.juros))}` : null,
+            Number(b.multa) ? `Multa: ${brl(Number(b.multa))}` : null,
+            Number(b.desconto) ? `Desconto: ${brl(Number(b.desconto))}` : null,
+            b.valor_liquido !== null ? `Líquido: ${brl(Number(b.valor_liquido))}` : null,
+          ]
+            .filter(Boolean)
+            .join(" · "),
           tipo: b.estorno_de ? "estorno" : "pagamento",
           baixaId: b.estorno_de ? undefined : b.id,
           estornada: estornadas.has(b.id),
@@ -140,7 +153,7 @@ export function HistoricoTitulo({
         const { data: abatimentos, error: erroAbat } = await supabase
           .from("premiacao_abatimentos")
           .select("id, valor, data, observacao, created_at, profissionais(nome)")
-          .eq("conta_receber_id", titulo!.id)
+          .eq("conta_receber_id", titulo.id)
           .order("created_at");
         if (erroAbat) throw erroAbat;
         for (const a of abatimentos ?? []) {
@@ -223,7 +236,7 @@ export function HistoricoTitulo({
                   <TableHead className="w-28">Data</TableHead>
                   <TableHead>Forma</TableHead>
                   <TableHead>Observação</TableHead>
-                  <TableHead className="w-28 text-right">Valor</TableHead>
+                  <TableHead className="w-28 text-right">Principal quitado</TableHead>
                   <TableHead className="w-32 text-right">Saldo depois</TableHead>
                   {podeEstornar && <TableHead className="w-28" />}
                 </TableRow>

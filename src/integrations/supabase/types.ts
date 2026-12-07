@@ -4854,49 +4854,67 @@ export type Database = {
       financeiro_baixas: {
         Row: {
           caixa_id: string | null
+          chave_operacao: string | null
+          conta_bancaria_id: string | null
           conta_pagar_id: string | null
           conta_receber_id: string | null
           created_at: string
           data_baixa: string
+          desconto: number
           estorno_de: string | null
           forma_pagamento: Database["public"]["Enums"]["forma_pagamento"]
           id: string
+          juros: number
           motivo_estorno: string | null
+          multa: number
           observacao: string | null
           tenant_id: string
           usuario_id: string | null
           valor: number
+          valor_liquido: number | null
         }
         ComputedFields: never
         Insert: {
           caixa_id?: string | null
+          chave_operacao?: string | null
+          conta_bancaria_id?: string | null
           conta_pagar_id?: string | null
           conta_receber_id?: string | null
           created_at?: string
           data_baixa?: string
+          desconto?: number
           estorno_de?: string | null
           forma_pagamento: Database["public"]["Enums"]["forma_pagamento"]
           id?: string
+          juros?: number
           motivo_estorno?: string | null
+          multa?: number
           observacao?: string | null
           tenant_id: string
           usuario_id?: string | null
           valor: number
+          valor_liquido?: number | null
         }
         Update: {
           caixa_id?: string | null
+          chave_operacao?: string | null
+          conta_bancaria_id?: string | null
           conta_pagar_id?: string | null
           conta_receber_id?: string | null
           created_at?: string
           data_baixa?: string
+          desconto?: number
           estorno_de?: string | null
           forma_pagamento?: Database["public"]["Enums"]["forma_pagamento"]
           id?: string
+          juros?: number
           motivo_estorno?: string | null
+          multa?: number
           observacao?: string | null
           tenant_id?: string
           usuario_id?: string | null
           valor?: number
+          valor_liquido?: number | null
         }
         Relationships: [
           {
@@ -4904,6 +4922,13 @@ export type Database = {
             columns: ["caixa_id"]
             isOneToOne: false
             referencedRelation: "caixas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financeiro_baixas_conta_bancaria_id_fkey"
+            columns: ["conta_bancaria_id"]
+            isOneToOne: false
+            referencedRelation: "contas_bancarias"
             referencedColumns: ["id"]
           },
           {
@@ -18303,12 +18328,42 @@ export type Database = {
         }
         Returns: string
       }
+      baixar_conta_ajustada: {
+        Args: {
+          p_banco_id?: string
+          p_caixa_id?: string
+          p_chave: string
+          p_conta_id: string
+          p_data?: string
+          p_desconto: number
+          p_forma: Database["public"]["Enums"]["forma_pagamento"]
+          p_juros: number
+          p_multa: number
+          p_observacao?: string
+          p_principal: number
+          p_tipo: string
+          p_valor: number
+        }
+        Returns: string
+      }
       banco_conciliar: {
         Args: { p_conciliado?: boolean; p_mov_id: string }
         Returns: undefined
       }
       banco_conta_padrao: {
         Args: { p_filial?: string; p_tenant: string }
+        Returns: string
+      }
+      banco_extrato_baixar: {
+        Args: {
+          p_conta_id: string
+          p_desconto?: number
+          p_forma?: Database["public"]["Enums"]["forma_pagamento"]
+          p_juros?: number
+          p_linha_id: string
+          p_multa?: number
+          p_principal: number
+        }
         Returns: string
       }
       banco_extrato_ignorar: {

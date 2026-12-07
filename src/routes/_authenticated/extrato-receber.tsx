@@ -11,7 +11,7 @@ import {
   hojeISO,
   labelConta,
   labelForma,
-  valorLiquidoBaixa,
+  valorMovimentadoBaixa,
 } from "@/lib/financeiro";
 import { usePeriodo } from "@/lib/periodo";
 import { PageHeader, StatCard } from "@/components/app/PageHeader";
@@ -32,12 +32,14 @@ import {
 export const Route = createFileRoute("/_authenticated/extrato-receber")({
   head: () => ({
     meta: [
-      { title: "Extrato de contas a receber — EZRA ERP" },
+      { title: "Extrato de contas a receber — ERP Ze Tech" },
       {
         name: "description",
         content: "Saldo total, contas vencidas e valor a receber por cliente e por vencimento.",
       },
-      { property: "og:title", content: "Extrato de contas a receber — EZRA ERP" },
+      { property: "og:title", content: "Extrato de contas a receber — ERP Ze Tech" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { property: "og:description", content: "Extrato do que a loja tem para receber." },
     ],
   }),
@@ -82,7 +84,9 @@ function ExtratoReceber() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("financeiro_baixas")
-        .select("id, valor, data_baixa, forma_pagamento, observacao, conta_receber_id, estorno_de")
+        .select(
+          "id, valor, valor_liquido, data_baixa, forma_pagamento, observacao, conta_receber_id, estorno_de",
+        )
         .not("conta_receber_id", "is", null)
         .gte("data_baixa", periodo.de)
         .lte("data_baixa", periodo.ate)
@@ -102,7 +106,7 @@ function ExtratoReceber() {
   const vencidas = abertas.filter((c) => estaVencida(c.situacao, c.vencimento));
   const saldoVencido = vencidas.reduce((s, c) => s + saldoDe(c), 0);
   const aVencer = saldoTotal - saldoVencido;
-  const recebidoPeriodo = baixas.reduce((s, b) => s + valorLiquidoBaixa(b), 0);
+  const recebidoPeriodo = baixas.reduce((s, b) => s + valorMovimentadoBaixa(b), 0);
 
   const porCliente = useMemo(() => {
     const mapa = new Map<
@@ -329,7 +333,7 @@ function ExtratoReceber() {
                           {b.observacao ?? "—"}
                         </TableCell>
                         <TableCell className="text-right text-numeric">
-                          {brl(valorLiquidoBaixa(b))}
+                          {brl(valorMovimentadoBaixa(b))}
                         </TableCell>
                       </TableRow>
                     ))

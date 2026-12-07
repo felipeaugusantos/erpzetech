@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUp, Upload } from "lucide-react";
 import { toast } from "sonner";
 
+import { BaixaTituloDialog } from "@/components/app/BaixaTituloDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -290,6 +291,7 @@ export function PendenciasExtratoDialog({
   onFechar: () => void;
 }) {
   const qc = useQueryClient();
+  const [vincular, setVincular] = useState<LinhaPendente | null>(null);
   const { data: linhas = [], isLoading } = useQuery({
     queryKey: ["banco-extrato-pendentes"],
     enabled: aberto,
@@ -338,8 +340,7 @@ export function PendenciasExtratoDialog({
           <DialogTitle>Pendências do extrato do banco</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">
-          Linhas do banco que não batem com nenhum lançamento do sistema. Lance para registrar e
-          conciliar, ou ignore o que não é da empresa.
+          Vincule a um título em aberto ou registre um lançamento avulso.
         </p>
         {isLoading ? (
           <p className="py-6 text-center text-sm text-muted-foreground">Carregando…</p>
@@ -370,12 +371,15 @@ export function PendenciasExtratoDialog({
                   <TableCell className="space-x-2 text-right">
                     {l.situacao === "pendente" ? (
                       <>
+                        <Button size="sm" variant="outline" onClick={() => setVincular(l)}>
+                          Vincular título
+                        </Button>
                         <Button
                           size="sm"
                           disabled={lancar.isPending}
                           onClick={() => lancar.mutate(l.id)}
                         >
-                          Lançar
+                          Lançar avulso
                         </Button>
                         <Button
                           size="sm"
@@ -401,6 +405,13 @@ export function PendenciasExtratoDialog({
               ))}
             </TableBody>
           </Table>
+        )}
+        {vincular && (
+          <BaixaTituloDialog
+            tipo={Number(vincular.valor) < 0 ? "pagar" : "receber"}
+            linha={{ ...vincular, valor: Number(vincular.valor) }}
+            onFechar={() => setVincular(null)}
+          />
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onFechar}>

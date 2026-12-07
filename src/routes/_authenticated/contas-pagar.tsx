@@ -17,6 +17,7 @@ import {
   situacoesConta,
   somaDias,
 } from "@/lib/financeiro";
+import { BaixaTituloDialog } from "@/components/app/BaixaTituloDialog";
 import { PageHeader, EmptyState, StatCard } from "@/components/app/PageHeader";
 import { HistoricoTitulo, type TituloHistorico } from "@/components/app/HistoricoTitulo";
 import {
@@ -28,7 +29,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -56,12 +56,14 @@ import {
 export const Route = createFileRoute("/_authenticated/contas-pagar")({
   head: () => ({
     meta: [
-      { title: "Contas a pagar — EZRA ERP" },
+      { title: "Contas a pagar — ERP Ze Tech" },
       {
         name: "description",
         content: "Pagamentos a fornecedores e despesas, com vencimentos e baixas.",
       },
-      { property: "og:title", content: "Contas a pagar — EZRA ERP" },
+      { property: "og:title", content: "Contas a pagar — ERP Ze Tech" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { property: "og:description", content: "Controle do que a loja tem para pagar." },
     ],
   }),
@@ -78,11 +80,6 @@ function ContasPagar() {
   const [baixaAberta, setBaixaAberta] = useState(false);
   const [contaId, setContaId] = useState("");
   const [saldoConta, setSaldoConta] = useState(0);
-  const [valorBaixa, setValorBaixa] = useState("");
-  const [formaBaixa, setFormaBaixa] = useState("pix");
-  const [dataBaixa, setDataBaixa] = useState(hojeISO());
-  const [obsBaixa, setObsBaixa] = useState("");
-  const [usarCaixa, setUsarCaixa] = useState("nao");
 
   const [fornecedorId, setFornecedorId] = useState("");
   const [descricao, setDescricao] = useState("");
@@ -116,20 +113,6 @@ function ContasPagar() {
         .select("id, razao_social")
         .eq("ativo", true)
         .order("razao_social");
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const { data: caixaAberto } = useQuery({
-    queryKey: ["caixa-aberto"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("caixas")
-        .select("id, numero")
-        .eq("situacao", "aberto")
-        .limit(1)
-        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -189,30 +172,6 @@ function ContasPagar() {
       setParcelas("1");
       setCategoriaId("");
       void queryClient.invalidateQueries({ queryKey: ["contas-pagar"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const baixar = useMutation({
-    mutationFn: async () => {
-      const v = Number(valorBaixa.replace(",", "."));
-      const { error } = await supabase.rpc("baixar_conta", {
-        p_tipo: "pagar",
-        p_conta_id: contaId,
-        p_valor: v,
-        p_forma: formaBaixa as never,
-        p_data: dataBaixa,
-        p_observacao: obsBaixa,
-        ...(usarCaixa === "sim" && caixaAberto ? { p_caixa_id: caixaAberto.id } : {}),
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Pagamento registrado.");
-      setBaixaAberta(false);
-      setObsBaixa("");
-      void queryClient.invalidateQueries({ queryKey: ["contas-pagar"] });
-      void queryClient.invalidateQueries({ queryKey: ["caixa-movimentos"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -395,10 +354,6 @@ function ContasPagar() {
                             onClick={() => {
                               setContaId(c.id);
                               setSaldoConta(saldo);
-                              setValorBaixa(saldo.toFixed(2));
-                              setFormaBaixa(c.forma_pagamento ?? "pix");
-                              setDataBaixa(hojeISO());
-                              setUsarCaixa("nao");
                               setBaixaAberta(true);
                             }}
                           >
@@ -452,71 +407,17 @@ function ContasPagar() {
         </div>
       )}
 
-      <Dialog open={baixaAberta} onOpenChange={setBaixaAberta}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Registrar pagamento</DialogTitle>
-          </DialogHeader>
-          <div className="grid gap-3">
-            <p className="text-sm text-muted-foreground">Saldo em aberto: {brl(saldoConta)}</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <Label>Valor pago</Label>
-                <Input value={valorBaixa} onChange={(e) => setValorBaixa(e.target.value)} />
-              </div>
-              <div>
-                <Label>Data</Label>
-                <Input
-                  type="date"
-                  value={dataBaixa}
-                  onChange={(e) => setDataBaixa(e.target.value)}
-                />
-              </div>
-            </div>
-            <div>
-              <Label>Forma de pagamento</Label>
-              <Select value={formaBaixa} onValueChange={setFormaBaixa}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {formasPagamento.map((f) => (
-                    <SelectItem key={f.value} value={f.value}>
-                      {f.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Lançar saída no caixa aberto</Label>
-              <Select value={usarCaixa} onValueChange={setUsarCaixa} disabled={!caixaAberto}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="sim">
-                    {caixaAberto ? `Sim — caixa nº ${caixaAberto.numero}` : "Sim"}
-                  </SelectItem>
-                  <SelectItem value="nao">Não</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Observação</Label>
-              <Textarea value={obsBaixa} onChange={(e) => setObsBaixa(e.target.value)} rows={2} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setBaixaAberta(false)}>
-              Cancelar
-            </Button>
-            <Button onClick={() => baixar.mutate()} disabled={baixar.isPending}>
-              Confirmar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {baixaAberta && (
+        <BaixaTituloDialog
+          tipo="pagar"
+          titulo={{
+            id: contaId,
+            saldo: saldoConta,
+            forma: contas.find((c) => c.id === contaId)?.forma_pagamento ?? "pix",
+          }}
+          onFechar={() => setBaixaAberta(false)}
+        />
+      )}
 
       <Dialog open={novaAberta} onOpenChange={setNovaAberta}>
         <DialogContent>

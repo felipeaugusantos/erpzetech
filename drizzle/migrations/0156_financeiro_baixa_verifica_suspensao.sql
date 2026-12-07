@@ -1,0 +1,1 @@
+DO $$ DECLARE s text; BEGIN s:=pg_get_functiondef('public.baixar_conta_ajustada(text,uuid,numeric,public.forma_pagamento,uuid,numeric,numeric,numeric,numeric,uuid,date,text,uuid)'::regprocedure); s:=replace(s,'public._tenant_suspenso(t)','public._tenant_suspenso()'); EXECUTE s; END $$;

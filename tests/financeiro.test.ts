@@ -78,6 +78,15 @@ test("labelForma devolve travessão para forma desconhecida", () => {
 });
 
 import { baixasEstornadas, podeEstornarBaixa, valorLiquidoBaixa } from "../src/lib/financeiro.ts";
+import { valorMovimentadoBaixa } from "../src/lib/financeiro.ts";
+
+test("relatório soma líquido e estorno enquanto saldo do título usa principal", () => {
+  const b = { valor: 100, valor_liquido: 95 };
+  assert.equal(valorLiquidoBaixa(b), 100);
+  assert.equal(valorMovimentadoBaixa(b), 95);
+  assert.equal(valorMovimentadoBaixa({ ...b, estorno_de: "original" }), -95);
+  assert.equal(valorMovimentadoBaixa({ valor: 50, valor_liquido: null }), 50);
+});
 
 test("estorno entra com sinal negativo e a soma das baixas é o que de fato foi quitado", () => {
   const baixas = [
