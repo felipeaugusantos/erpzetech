@@ -669,7 +669,7 @@ function FichaDoPaciente({ petId }: { petId: string }) {
         <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              Anexar exame à consulta de{" "}
+              Anexar arquivo à consulta de{" "}
               {anexandoConsulta
                 ? dateBR(
                     anexandoConsulta.data_atendimento ?? dataClinica(anexandoConsulta.aberto_em),
@@ -788,10 +788,13 @@ function FichaDoPaciente({ petId }: { petId: string }) {
                       </Button>
                       {a.veterinario.id === meuVeterinario.data && (
                         <>
+                          <Button size="sm" variant="outline" onClick={() => setAnexandoConsulta(a)}>
+                            <Paperclip /> Anexar arquivo
+                          </Button>
                           <ImportarExamesPetPdf
                             pet={p}
                             pequeno
-                            rotuloBotao="Anexar exame"
+                            rotuloBotao="Importar resultados"
                             dataPadrao={a.data_atendimento ?? dataClinica(a.aberto_em)}
                             onImportado={() => {
                               void qc.invalidateQueries({

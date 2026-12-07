@@ -492,7 +492,7 @@ function Laudos({ petId }: { petId: string }) {
 
 type ConsultaResumo = { id: string; aberto_em: string; data_atendimento?: string };
 
-/** Arquivos enviados por "Anexar exame" ficam na consulta (não viram laudo com valores); aqui eles aparecem juntos. */
+/** Arquivos enviados por "Anexar arquivo" ficam na consulta (não viram laudo com valores); aqui eles aparecem juntos. */
 function AnexosDasConsultas({ petId }: { petId: string }) {
   const hist = useQuery({
     queryKey: ["clinica-historico", petId],
