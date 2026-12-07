@@ -21,6 +21,7 @@ import {
 } from "@/lib/financeiro";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RecorrenciasFinanceiras } from "@/components/app/RecorrenciasFinanceiras";
+import { BoletosCnab } from "@/components/app/BoletosCnab";
 import type { TituloLote } from "@/lib/financeiro-fase2";
 import { BaixaTituloDialog } from "@/components/app/BaixaTituloDialog";
 import { PageHeader, EmptyState, StatCard } from "@/components/app/PageHeader";
@@ -286,6 +287,7 @@ function ContasReceber() {
         actions={
           <div className="flex flex-wrap gap-2">
             <RecorrenciasFinanceiras tipo="receber" />
+            {podeBaixar && <BoletosCnab />}
             {creditoTotal > 0 && (
               <Button
                 variant="outline"

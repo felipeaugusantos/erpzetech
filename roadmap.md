@@ -1,5 +1,10 @@
 # Roadmap
 
+## Financeiro — fase 4
+- [x] Boletos por arquivo CNAB 240 FEBRABAN no contas a receber: remessa (P/Q) e retorno (T/U) com baixa idempotente na conta bancária escolhida.
+- [ ] Layout específico de cada banco: banco ainda não definido pelo cliente; validar a remessa com o banco antes de usar em produção.
+- [ ] PIX com baixa automática e DDA: dependem das credenciais do banco.
+
 ## Financeiro — fase 3
 - [x] Inadimplência por faixa de atraso (a vencer, 1–30, 31–60, 61–90, 90+) no contas a receber.
 - [x] Botão Cobrar abre o WhatsApp com mensagem pronta para clientes com telefone; nada é enviado sozinho.
