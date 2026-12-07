@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -39,12 +39,18 @@ export function BoletosCnab() {
     queryKey: ["cnab-contas"], enabled: aberto,
     queryFn: async () => {
       const { data, error } = await supabase.from("contas_bancarias")
-        .select("id, apelido, banco_codigo, banco_nome, agencia, conta, conta_digito, padrao").eq("ativa", true).order("apelido");
+        .select("id, apelido, banco_codigo, banco_nome, agencia, agencia_digito, conta, conta_digito, padrao, cnab_convenio, cnab_carteira, cnab_especie, cnab_aceite, cnab_juros_mes, cnab_dias_protesto, cnab_dias_baixa, cnab_proximo_nsa").eq("ativa", true).order("apelido");
       if (error) throw error;
       return data ?? [];
     },
   });
   const conta = contas.data?.find((c) => c.id === (contaId || contas.data?.find((x) => x.padrao)?.id));
+  // Convênio e sequência vêm da configuração da conta (Configurações → Boletos); podem ser ajustados aqui.
+  useEffect(() => {
+    if (!conta) return;
+    setConvenio(conta.cnab_convenio ?? "");
+    setNsa(String(conta.cnab_proximo_nsa ?? 1));
+  }, [conta?.id, conta?.cnab_convenio, conta?.cnab_proximo_nsa]);
 
   const titulos = useQuery({
     queryKey: ["cnab-titulos"], enabled: aberto,
@@ -64,7 +70,9 @@ export function BoletosCnab() {
       const sel = (titulos.data ?? []).filter((t) => marcados.includes(t.id));
       const texto = gerarRemessa({
         bancoCodigo: conta.banco_codigo ?? "", bancoNome: conta.banco_nome ?? "", agencia: conta.agencia ?? "",
-        conta: conta.conta ?? "", contaDv: conta.conta_digito ?? "", convenio, nsa: Number(nsa) || 1,
+        agenciaDv: conta.agencia_digito ?? "", conta: conta.conta ?? "", contaDv: conta.conta_digito ?? "", convenio, nsa: Number(nsa) || 1,
+        carteira: conta.cnab_carteira, especie: conta.cnab_especie, aceite: conta.cnab_aceite === "A" ? "A" : "N",
+        jurosMes: Number(conta.cnab_juros_mes) || 0, diasProtesto: conta.cnab_dias_protesto, diasBaixa: conta.cnab_dias_baixa,
         cnpj: session?.empresa?.cnpj ?? "", nome: session?.empresa?.razao_social ?? "",
       }, sel.map((t) => ({
         id: t.id, vencimento: t.vencimento, emissao: t.created_at.slice(0, 10), valor: t.saldo,
@@ -77,7 +85,10 @@ export function BoletosCnab() {
       a.href = url; a.download = `remessa-${hojeISO()}-${nsa}.rem`; a.click();
       URL.revokeObjectURL(url);
       toast.success(`Remessa com ${sel.length} boleto(s) gerada. Envie o arquivo pelo site do banco.`);
-      setNsa(String((Number(nsa) || 1) + 1));
+      const prox = (Number(nsa) || 1) + 1;
+      setNsa(String(prox));
+      void supabase.from("contas_bancarias").update({ cnab_proximo_nsa: prox }).eq("id", conta.id)
+        .then(({ error }) => { if (!error) void contas.refetch(); });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível gerar a remessa");
     }

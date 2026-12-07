@@ -2,6 +2,8 @@
 export type EmpresaCnab = {
   bancoCodigo: string; agencia: string; agenciaDv?: string; conta: string; contaDv?: string;
   convenio: string; cnpj: string; nome: string; bancoNome?: string; nsa: number;
+  /** Instruções da conta (configuração de remessa); ausentes = padrão anterior. */
+  carteira?: string; especie?: string; aceite?: "A" | "N"; jurosMes?: number; diasProtesto?: number; diasBaixa?: number;
 };
 export type TituloCnab = {
   id: string; vencimento: string; valor: number; emissao: string;
@@ -49,6 +51,14 @@ export function gerarRemessa(e: EmpresaCnab, titulos: TituloCnab[], agora = new 
     alfa(e.bancoNome, 30), alfa("", 10), "1", hoje, hora, num(e.nsa, 6), "103", "00000", alfa("", 69)]));
   regs.push(linha([b, "0001", "1", "R", "01", "  ", "060", " ", "2", num(cnpj, 15), alfa(e.convenio, 20), ag, cc,
     alfa(e.nome, 30), alfa("", 80), num(e.nsa, 8), hoje, "00000000", alfa("", 33)]));
+  const carteira = /^[1-7]$/.test(e.carteira ?? "") ? e.carteira! : "1";
+  const especie = /^\d{2}$/.test(e.especie ?? "") ? e.especie! : "02";
+  const aceite = e.aceite === "A" ? "A" : "N";
+  // Juros: código 2 = taxa mensal (13,2); 3 = isento.
+  const juros = (e.jurosMes ?? 0) > 0 ? ["2", "00000000", centavos(e.jurosMes!, 15)] : ["3", "00000000", num(0, 15)];
+  const dp = Math.trunc(e.diasProtesto ?? 0), db = Math.trunc(e.diasBaixa ?? 0);
+  const protesto = dp > 0 ? ["1", num(dp, 2)] : ["3", "00"];
+  const baixa = db > 0 ? ["1", num(db, 3)] : ["0", "000"];
   let seq = 0; let total = 0;
   for (const t of titulos) {
     if (!(t.valor > 0)) throw new Error("Título sem saldo");
@@ -56,10 +66,10 @@ export function gerarRemessa(e: EmpresaCnab, titulos: TituloCnab[], agora = new 
     if (doc.length !== 11 && doc.length !== 14) throw new Error(`CPF/CNPJ ausente para ${t.sacado.nome}`);
     const sn = seuNumeroDoTitulo(t.id);
     total += Math.round(t.valor * 100);
-    regs.push(linha([b, "0001", "3", num(++seq, 5), "P", " ", "01", ag, cc, alfa("", 20), "1", "1", "1", "2", "2",
-      alfa(sn, 15), dataCnab(t.vencimento), centavos(t.valor, 15), "00000", " ", "02", "N", dataCnab(t.emissao),
-      "3", "00000000", num(0, 15), "0", "00000000", num(0, 15), num(0, 15), num(0, 15), alfa(sn, 25),
-      "3", "00", "0", "000", "09", num(0, 10), " "]));
+    regs.push(linha([b, "0001", "3", num(++seq, 5), "P", " ", "01", ag, cc, alfa("", 20), carteira, "1", "1", "2", "2",
+      alfa(sn, 15), dataCnab(t.vencimento), centavos(t.valor, 15), "00000", " ", num(especie, 2), aceite, dataCnab(t.emissao),
+      ...juros, "0", "00000000", num(0, 15), num(0, 15), num(0, 15), alfa(sn, 25),
+      ...protesto, ...baixa, "09", num(0, 10), " "]));
     const cep = num(t.sacado.cep ?? "", 8);
     regs.push(linha([b, "0001", "3", num(++seq, 5), "Q", " ", "01", doc.length === 14 ? "2" : "1", num(doc, 15),
       alfa(t.sacado.nome, 40), alfa(t.sacado.endereco, 40), alfa(t.sacado.bairro, 15), cep.slice(0, 5), cep.slice(5),

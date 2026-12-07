@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/select";
 import { ramosModulo, ramosOutros } from "@/lib/ramo";
 import { contaParaExibir } from "@/lib/usuario-login";
+import { ConfigBoletosCnab } from "@/components/app/ConfigBoletosCnab";
 import { posicaoMenuEmpresa, type PosicaoMenu } from "@/lib/menu-posicao";
 
 export const Route = createFileRoute("/_authenticated/configuracoes")({
@@ -197,6 +198,7 @@ function Configuracoes() {
           <TabsTrigger value="empresa">Empresa</TabsTrigger>
           <TabsTrigger value="filiais">Filiais</TabsTrigger>
           <TabsTrigger value="perfil">Meu perfil</TabsTrigger>
+          <TabsTrigger value="boletos">Boletos</TabsTrigger>
           {clinicaLiberada && <TabsTrigger value="clinica">Clínica</TabsTrigger>}
         </TabsList>
 
@@ -426,6 +428,10 @@ function Configuracoes() {
               </Table>
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="boletos" className="mt-4">
+          <ConfigBoletosCnab podeEditar={!!session?.roles.some((r) => ["administrador", "gestor", "financeiro"].includes(r))} />
         </TabsContent>
 
         <TabsContent value="perfil" className="mt-4">

@@ -54,3 +54,18 @@ test("mesmo arquivo gera a mesma chave", async () => {
   assert.equal(await chaveDoRetorno("x", "c"), await chaveDoRetorno("x", "c"));
   assert.notEqual(await chaveDoRetorno("x", "c"), await chaveDoRetorno("y", "c"));
 });
+
+test("remessa aplica carteira, espécie, aceite, juros, protesto e baixa da configuração", () => {
+  const cfg = { ...empresa, carteira: "2", especie: "04", aceite: "A" as const, jurosMes: 2.5, diasProtesto: 5, diasBaixa: 30 };
+  const p = gerarRemessa(cfg, [titulo], new Date("2026-12-07T12:00:00Z")).split("\r\n")[2]!;
+  assert.equal(p.slice(57, 58), "2");
+  assert.equal(p.slice(106, 108), "04");
+  assert.equal(p.slice(108, 109), "A");
+  assert.equal(p.slice(117, 118), "2");
+  assert.equal(p.slice(126, 141), "000000000000250");
+  assert.equal(p.slice(220, 223), "105");
+  assert.equal(p.slice(223, 227), "1030");
+  const padrao = gerarRemessa(empresa, [titulo], new Date("2026-12-07T12:00:00Z")).split("\r\n")[2]!;
+  assert.equal(padrao.slice(117, 118), "3");
+  assert.equal(padrao.slice(220, 227), "3000000");
+});

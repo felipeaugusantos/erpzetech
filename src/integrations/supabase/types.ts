@@ -3149,11 +3149,20 @@ export type Database = {
       contas_bancarias: {
         Row: {
           agencia: string | null
+          agencia_digito: string | null
           apelido: string
           ativa: boolean
           banco_codigo: string | null
           banco_nome: string | null
           chave_pix: string | null
+          cnab_aceite: string
+          cnab_carteira: string
+          cnab_convenio: string | null
+          cnab_dias_baixa: number
+          cnab_dias_protesto: number
+          cnab_especie: string
+          cnab_juros_mes: number
+          cnab_proximo_nsa: number
           conta: string | null
           conta_digito: string | null
           created_at: string
@@ -3170,11 +3179,20 @@ export type Database = {
         ComputedFields: never
         Insert: {
           agencia?: string | null
+          agencia_digito?: string | null
           apelido: string
           ativa?: boolean
           banco_codigo?: string | null
           banco_nome?: string | null
           chave_pix?: string | null
+          cnab_aceite?: string
+          cnab_carteira?: string
+          cnab_convenio?: string | null
+          cnab_dias_baixa?: number
+          cnab_dias_protesto?: number
+          cnab_especie?: string
+          cnab_juros_mes?: number
+          cnab_proximo_nsa?: number
           conta?: string | null
           conta_digito?: string | null
           created_at?: string
@@ -3190,11 +3208,20 @@ export type Database = {
         }
         Update: {
           agencia?: string | null
+          agencia_digito?: string | null
           apelido?: string
           ativa?: boolean
           banco_codigo?: string | null
           banco_nome?: string | null
           chave_pix?: string | null
+          cnab_aceite?: string
+          cnab_carteira?: string
+          cnab_convenio?: string | null
+          cnab_dias_baixa?: number
+          cnab_dias_protesto?: number
+          cnab_especie?: string
+          cnab_juros_mes?: number
+          cnab_proximo_nsa?: number
           conta?: string | null
           conta_digito?: string | null
           created_at?: string
