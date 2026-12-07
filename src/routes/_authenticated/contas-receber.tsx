@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BadgePercent, Plus, Search, Wallet } from "lucide-react";
+import { AlertTriangle, BadgePercent, MessageCircle, Plus, Search, Wallet } from "lucide-react";
+import { AgingReceber } from "@/components/app/AgingReceber";
+import { diasAtraso, linkWhatsApp, mensagemCobranca, telefoneWhatsApp } from "@/lib/aging-receber";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -110,7 +112,7 @@ function ContasReceber() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("contas_receber")
-        .select("*, clientes(nome, profissional_id), pedidos(numero), financeiro_categorias(nome)")
+        .select("*, clientes(nome, profissional_id, telefone), pedidos(numero), financeiro_categorias(nome)")
         .order("vencimento");
       if (error) throw error;
       return data;
@@ -324,6 +326,15 @@ function ContasReceber() {
         <StatCard label="Recebido no mês" value={brl(recebidoMes)} tone="success" />
       </div>
 
+      <AgingReceber
+        hoje={hojeISO()}
+        titulos={contas.map((c) => ({
+          situacao: c.situacao,
+          vencimento: c.vencimento,
+          saldo: Number(c.valor) - Number(c.valor_recebido),
+        }))}
+      />
+
       {(vencidas.length > 0 || venceHoje.length > 0 || proximos7.length > 0) && (
         <div className="panel mb-4 flex flex-wrap items-center gap-3 border-l-4 border-l-warning p-4">
           <AlertTriangle className="size-4 text-warning-foreground" />
@@ -528,6 +539,25 @@ function ContasReceber() {
                               Usar crédito
                             </Button>
                           )}
+                          {(() => {
+                            const cli = c.clientes as { nome: string; telefone: string | null } | null;
+                            const fone = telefoneWhatsApp(cli?.telefone);
+                            if (!fone) return null;
+                            const texto = mensagemCobranca({
+                              cliente: cli?.nome ?? "",
+                              valor: brl(saldo),
+                              vencimento: dateBR(c.vencimento),
+                              descricao: c.descricao,
+                              dias: diasAtraso(c.vencimento, hojeISO()),
+                            });
+                            return (
+                              <Button variant="ghost" size="sm" asChild>
+                                <a href={linkWhatsApp(fone, texto)} target="_blank" rel="noreferrer">
+                                  <MessageCircle className="size-4" /> Cobrar
+                                </a>
+                              </Button>
+                            );
+                          })()}
                           <Button variant="ghost" size="sm" onClick={() => cancelar.mutate(c.id)}>
                             Cancelar
                           </Button>

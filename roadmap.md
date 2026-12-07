@@ -1,5 +1,10 @@
 # Roadmap
 
+## Financeiro — fase 3
+- [x] Inadimplência por faixa de atraso (a vencer, 1–30, 31–60, 61–90, 90+) no contas a receber.
+- [x] Botão Cobrar abre o WhatsApp com mensagem pronta para clientes com telefone; nada é enviado sozinho.
+- DRE já existia e foi mantido.
+
 ## Financeiro — fase 2
 - [x] Baixas em lote atômicas e idempotentes com revisão dos valores por título, conta bancária/caixa e isolamento de empresa/filial.
 - [x] Receitas e despesas recorrentes mensais com data final, pausa/retomada sem gerar meses pausados e geração automática diária às 00h05 de Brasília.

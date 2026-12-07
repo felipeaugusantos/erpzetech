@@ -29,3 +29,4 @@
 - Adjusted financial settlements store principal in financeiro_baixas.valor and actual cash in valor_liquido; balances and credit use principal, cash reports and reversals use liquid with legacy fallback. One shared dialog calls tenant/role-checked idempotent RPCs, and statement linking locks the line and settles/reconciles atomically to prevent duplicate money movements.
 
 - Batch settlements reuse adjusted settlements in one idempotent database transaction; recurring templates generate unpaid monthly titles with anchor-day dates and unique occurrence keys, never retroactively recreating cancelled titles or paused months. Private financial files follow the title RLS, so documents cannot widen financial access.
+- Receivables aging and WhatsApp collection are computed client-side from existing title balances (aging-receber.ts); collection only opens wa.me with a prefilled text and never sends automatically, keeping the paid WhatsApp module gating intact.
