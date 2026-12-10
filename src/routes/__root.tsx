@@ -18,6 +18,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { iniciarMonitoramento, relatarErro } from "../lib/monitoramento-cliente";
 import { Toaster } from "@/components/ui/sonner";
+import { AvisoNovaVersao } from "@/components/app/AvisoNovaVersao";
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -205,6 +206,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster position="top-right" richColors />
+      <AvisoNovaVersao />
     </PersistQueryClientProvider>
   );
 }

@@ -48,5 +48,24 @@ export async function prepararOffline() {
     return;
   }
   const { registerSW } = await import("virtual:pwa-register");
-  registerSW({ immediate: true });
+  const atualizar = registerSW({
+    immediate: true,
+    onNeedRefresh: () => {
+      aplicarAtualizacao = () => atualizar(true);
+      window.dispatchEvent(new Event(EVENTO_ATUALIZACAO));
+    },
+  });
+}
+
+export const EVENTO_ATUALIZACAO = "zt-atualizacao-pendente";
+let aplicarAtualizacao: (() => Promise<void>) | null = null;
+
+export function atualizacaoPendente() {
+  return aplicarAtualizacao !== null;
+}
+
+/** Ativa a nova versão já baixada e recarrega a página. Só roda quando o cliente pede. */
+export async function aplicarNovaVersao() {
+  if (aplicarAtualizacao) await aplicarAtualizacao();
+  else window.location.reload();
 }

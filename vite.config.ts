@@ -18,7 +18,7 @@ export default defineConfig({
         filename: "sw.js",
         injectRegister: null,
         outDir: "dist/client",
-        registerType: "autoUpdate",
+        registerType: "prompt",
         devOptions: { enabled: false },
         manifest: false,
         workbox: {
