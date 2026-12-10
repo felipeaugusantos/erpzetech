@@ -58,9 +58,9 @@ test("simularItemIbsCbs devolve o motivo quando a combinação não é calculada
   });
   assert.equal(naoSuportada.ok, false);
   if (!naoSuportada.ok) assert.match(naoSuportada.motivo, /550/);
-  const anoSemAliquota = simularItemIbsCbs({ cst: "", cClassTrib: "", total: 100, ano: 2027 });
+  const anoSemAliquota = simularItemIbsCbs({ cst: "", cClassTrib: "", total: 100, ano: 2028 });
   assert.equal(anoSemAliquota.ok, false);
-  if (!anoSemAliquota.ok) assert.match(anoSemAliquota.motivo, /2027/);
+  if (!anoSemAliquota.ok) assert.match(anoSemAliquota.motivo, /2028/);
   const inexistente = simularItemIbsCbs({
     cst: "999",
     cClassTrib: "999999",
@@ -74,6 +74,25 @@ test("simularItemIbsCbs: CST sem grupo de valores (imunidade) não gera valores"
   const r = simularItemIbsCbs({ cst: "410", cClassTrib: "410004", total: 100, ano: 2026 });
   assert.equal(r.ok, true);
   if (r.ok) assert.equal(r.resultado.grupo, false);
+});
+
+test("planejamento 2027: CBS referência 10,5% com ajuste de 0,1 pp resulta em 10,4%", () => {
+  const r = simularItemIbsCbs({ cst: "", cClassTrib: "", total: 1000, ano: 2027 });
+  assert.ok(r.ok && r.resultado.grupo);
+  assert.equal(r.resultado.pCBS, 10.4);
+  assert.equal(r.resultado.vCBS, 104);
+  assert.equal(r.resultado.pIBSUF, 0.05);
+  assert.equal(r.resultado.pIBSMun, 0.05);
+  assert.equal(r.resultado.vIBSUF, 0.5);
+  assert.equal(r.resultado.vIBSMun, 0.5);
+  assert.equal(r.resultado.vIBS + r.resultado.vCBS, 105);
+});
+
+test("planejamento 2027 preserva redução de 60% na CBS", () => {
+  const r = simularItemIbsCbs({ cst: "200", cClassTrib: "200034", total: 1000, ano: 2027 });
+  assert.ok(r.ok && r.resultado.grupo);
+  assert.deepEqual(r.resultado.redCBS, { pRedAliq: 60, pAliqEfet: 4.16 });
+  assert.equal(r.resultado.vCBS, 41.6);
 });
 
 test("situacaoIbsCbs segue a regra da emissão por regime e data", () => {

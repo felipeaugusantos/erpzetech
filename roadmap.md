@@ -1,5 +1,10 @@
 # Roadmap
 
+## CBS — planejamento 2027
+- [x] Referência aprovada de 10,5%, CBS padrão de 10,4% após ajuste transitório; simulações separadas da emissão, sem estender a 2028.
+- [x] Calculadora autenticada conferiu R$ 1.000 → CBS R$ 104 e IBS R$ 1, bloqueio de 2028 e aviso; simulador autenticado com seleção de 2027. Trinta testes fiscais passaram; compilação e lint OK. Não publicado.
+- [ ] Liberar referência para emissão: depende de confirmar promulgação/publicação e requisitos fiscais aplicáveis.
+
 ## Financeiro — fase 4
 - [x] Bradesco CNAB 400: configuração independente por conta, remessa registrada e prévia de retorno com validação de conta e baixas idempotentes. 36 testes passaram; empresa isolada conferiu salvar/reabrir configuração, download com 400 posições, retorno sintético, baixa principal R$150,50 + juros R$5,00, histórico e recusa de reimportação; computador/celular conferidos. Título de teste estornado/cancelado e cadastros temporários desativados. Sem envio real ao banco; não publicado.
 - [x] Boletos por arquivo CNAB 240 FEBRABAN no contas a receber: remessa (P/Q) e retorno (T/U) com baixa idempotente na conta bancária escolhida.

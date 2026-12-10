@@ -91,13 +91,26 @@ export const classificacoesDoCst = (cst: string) => CLASSIFICACOES.filter((c) =>
 
 export type AliquotasIbsCbs = { ibsUF: number; ibsMun: number; cbs: number | null };
 
+/** PRS 76/2026 aprovado em 09/12/2026; promulgação ainda não confirmada.
+ * Fonte: https://www12.senado.leg.br/noticias/materias/2026/12/09/senado-fixa-em-10-5-a-aliquota-de-referencia-da-cbs-novo-tributo-para-2027
+ */
+export const CBS_REFERENCIA_2027 = 10.5;
+export const CBS_AJUSTE_TRANSICAO_2027 = 0.1;
+
 /**
  * Alíquotas fixadas em lei para o período de transição (LC 214/25, arts. 343, 344 e 346).
  * 2026: CBS 0,9% e IBS 0,1% (estadual). 2027-2028: IBS 0,05% estadual + 0,05% municipal; a CBS passa a ser a
- * alíquota de referência, ainda não publicada (null). Depois de 2028 as alíquotas serão publicadas.
+ * alíquota anual de referência. Emissão permanece bloqueada (null) sem publicação confirmada;
+ * planejamento de 2027 usa a referência aprovada, com o ajuste transitório. Não se estende a 2028.
  */
-export function aliquotasDoAno(ano: number): AliquotasIbsCbs | null {
+export function aliquotasDoAno(
+  ano: number,
+  finalidade: "emissao" | "simulacao" = "emissao",
+): AliquotasIbsCbs | null {
   if (ano <= 2026) return { ibsUF: 0.1, ibsMun: 0, cbs: 0.9 };
+  // A referência aprovada é exclusiva de 2027 e só entra no planejamento até a promulgação.
+  if (ano === 2027 && finalidade === "simulacao")
+    return { ibsUF: 0.05, ibsMun: 0.05, cbs: CBS_REFERENCIA_2027 - CBS_AJUSTE_TRANSICAO_2027 };
   if (ano <= 2028) return { ibsUF: 0.05, ibsMun: 0.05, cbs: null };
   return null;
 }
@@ -182,12 +195,15 @@ export function motivoNaoSuportada(cst: string, cClassTrib: string): string | nu
 }
 
 /** Calcula o grupo IBS/CBS de um item (UB12 a UB67). Devolve só CST e cClassTrib quando o CST não leva grupo. */
-export function calcularItemIbsCbs(e: EntradaItemIbsCbs): ResultadoItemIbsCbs {
+export function calcularItemIbsCbs(
+  e: EntradaItemIbsCbs,
+  finalidade: "emissao" | "simulacao" = "emissao",
+): ResultadoItemIbsCbs {
   const motivo = motivoNaoSuportada(e.cst, e.cClassTrib);
   if (motivo) throw new Error(motivo);
   const s = situacaoDoCst(e.cst)!;
   if (!s.grupoIbsCbs) return { grupo: false, cst: e.cst, cClassTrib: e.cClassTrib };
-  const base = aliquotasDoAno(e.ano);
+  const base = aliquotasDoAno(e.ano, finalidade);
   if (!base || base.cbs === null)
     throw new Error(`As alíquotas de IBS e CBS de ${e.ano} ainda não foram publicadas.`);
   const c = classificacaoDe(e.cClassTrib)!;

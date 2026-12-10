@@ -1,5 +1,5 @@
 // Simulação do IBS/CBS de um item, com a MESMA conta da emissão da NF-e (base, alíquotas do ano, redução da
-// classificação). Sem tela, para os testes rodarem no Node.
+// classificação). Referência ainda sem promulgação é usada só no planejamento. Sem tela para testes Node.
 import {
   TRIBUTACAO_INTEGRAL,
   calcularItemIbsCbs,
@@ -58,7 +58,10 @@ export function simularItemIbsCbs(e: {
     return {
       ok: true,
       base,
-      resultado: calcularItemIbsCbs({ cst, cClassTrib, baseCalculo: base, ano: e.ano }),
+      resultado: calcularItemIbsCbs(
+        { cst, cClassTrib, baseCalculo: base, ano: e.ano },
+        "simulacao",
+      ),
     };
   } catch (erro) {
     return {

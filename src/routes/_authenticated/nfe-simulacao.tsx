@@ -33,13 +33,13 @@ import {
 export const Route = createFileRoute("/_authenticated/nfe-simulacao")({
   head: () => ({
     meta: [
-      { title: "Simulação de nota fiscal — EZRA ERP" },
+      { title: "Simulação de nota fiscal — ERP Ze Tech" },
       {
         name: "description",
         content:
           "Simule uma nota de venda ou de serviço sem valor fiscal e confira ICMS, substituição, PIS, COFINS e ISS conforme o regime da loja.",
       },
-      { property: "og:title", content: "Simulação de nota fiscal — EZRA ERP" },
+      { property: "og:title", content: "Simulação de nota fiscal — ERP Ze Tech" },
       {
         property: "og:description",
         content: "Confira o cálculo de impostos antes de emitir a nota, sem valor fiscal.",
@@ -168,8 +168,12 @@ function Simulacao() {
 
   // IBS/CBS (Reforma Tributária): mesma conta da emissão da NF-e, com a base já sem ICMS, PIS e COFINS.
   const hoje = new Date();
-  const ano = hoje.getFullYear();
-  const situacaoReforma = situacaoIbsCbs(cfg.regime, hoje.toISOString().slice(0, 10));
+  const [anoSimulacao, setAnoSimulacao] = useState(String(hoje.getFullYear()));
+  const ano = Number(anoSimulacao);
+  const situacaoReforma = situacaoIbsCbs(
+    cfg.regime,
+    ano === hoje.getFullYear() ? hoje.toISOString().slice(0, 10) : `${anoSimulacao}-01-04`,
+  );
   const reforma = useMemo(() => {
     if (tipo === "servico") return null;
     const itens = calculadas.map((l) => ({
@@ -395,6 +399,21 @@ function Simulacao() {
 
       <section className="panel mt-5 p-4">
         <h2 className="text-base font-semibold">Reforma Tributária: IBS e CBS</h2>
+        <div className="mt-3 max-w-48 space-y-1">
+          <Label htmlFor="reforma-ano">Ano da simulação IBS/CBS</Label>
+          <Select value={anoSimulacao} onValueChange={setAnoSimulacao}>
+            <SelectTrigger id="reforma-ano">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[...new Set(["2026", "2027", "2028", String(hoje.getFullYear())])].map((a) => (
+                <SelectItem key={a} value={a}>
+                  {a}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         {reforma === null ? (
           <p className="mt-2 text-sm text-muted-foreground">
             O IBS/CBS da nota de serviço (NFS-e) segue as regras do município e não é simulado aqui.
@@ -408,9 +427,13 @@ function Simulacao() {
                   : "border-warning/40 bg-warning/10"
               }`}
             >
-              {situacaoReforma === "obrigatorio"
-                ? `Neste regime a NF-e já leva o IBS/CBS. Alíquotas de ${ano} fixadas em lei para a transição (CBS 0,9% e IBS 0,1%); o município fica em 0%. A base é o valor do item sem ICMS, PIS e COFINS.`
-                : "Neste regime a NF-e AINDA NÃO envia o IBS/CBS (vale a partir de 04/01/2027, com orientação em nota técnica futura). O cálculo abaixo é só uma estimativa para planejamento."}
+              {ano === 2027
+                ? "Planejamento 2027: referência CBS aprovada de 10,5%, menos 0,1 ponto percentual de ajuste transitório = CBS padrão de 10,4%; IBS de 0,05% estadual + 0,05% municipal. Promulgação ainda não confirmada; não libera emissão fiscal nem altera regras do regime."
+                : ano !== 2026
+                  ? `Referência CBS de ${ano} ainda não confirmada; não reutilizamos a alíquota de 2027 em outro ano.`
+                  : situacaoReforma === "obrigatorio"
+                    ? `Alíquotas de ${ano} fixadas em lei para a transição (CBS 0,9% e IBS 0,1%); o município fica em 0%. A base é o valor do item sem ICMS, PIS e COFINS.`
+                    : "Neste regime a NF-e AINDA NÃO envia o IBS/CBS (vale a partir de 04/01/2027, com orientação em nota técnica futura). O cálculo abaixo é só uma estimativa para planejamento."}
             </p>
             <div className="mt-3 divide-y divide-border">
               {reforma.itens.map(({ linha, sim }) => (

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   CLASSIFICACOES,
   SITUACOES,
+  CBS_REFERENCIA_2027,
   aliquotasDoAno,
   calcularItemIbsCbs,
   classificacaoDe,
@@ -26,6 +27,13 @@ test("alíquotas de transição", () => {
   assert.deepEqual(aliquotasDoAno(2026), { ibsUF: 0.1, ibsMun: 0, cbs: 0.9 });
   assert.equal(aliquotasDoAno(2027)?.cbs, null);
   assert.equal(aliquotasDoAno(2030), null);
+});
+
+test("referência de 2027 não libera emissão antes de confirmar promulgação nem se estende a 2028", () => {
+  assert.equal(CBS_REFERENCIA_2027, 10.5);
+  assert.deepEqual(aliquotasDoAno(2027, "simulacao"), { ibsUF: 0.05, ibsMun: 0.05, cbs: 10.4 });
+  assert.equal(aliquotasDoAno(2027)?.cbs, null);
+  assert.equal(aliquotasDoAno(2028, "simulacao")?.cbs, null);
 });
 
 test("quem precisa informar o grupo IBS/CBS", () => {
