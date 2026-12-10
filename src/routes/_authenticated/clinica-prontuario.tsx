@@ -41,6 +41,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useModulosCnae } from "@/lib/cnae";
 import { DocumentosClinicos } from "@/components/app/DocumentosClinicos";
 import { ExamesAgendadosPaciente } from "@/components/app/ExamesAgendadosPaciente";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ExamesProntuario } from "@/components/app/ExamesProntuario";
 import { usePreferenciasClinica } from "@/components/app/ConfigImportacaoExame";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -632,32 +633,27 @@ function FichaDoPaciente({ petId }: { petId: string }) {
       <Dialog open={!!consultaExames} onOpenChange={(aberto) => !aberto && setConsultaExames(null)}>
         <DialogContent className="max-h-[90dvh] max-w-4xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>
-              Exames de {p.nome}
-              {consultaExames && !todosExames
-                ? ` — consulta de ${dateBR(consultaExames.dia)}`
-                : " — todas as datas"}
-            </DialogTitle>
+            <DialogTitle>Exames de {p.nome}</DialogTitle>
           </DialogHeader>
           {consultaExames && (
-            <>
-              {todosExames && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="justify-self-start"
-                  onClick={() => setTodosExames(false)}
-                >
-                  <ArrowLeft className="size-4" /> Voltar à consulta de {dateBR(consultaExames.dia)}
-                </Button>
-              )}
-              <ExamesProntuario
-                petId={petId}
-                {...(!todosExames
-                  ? { consulta: consultaExames, aoVerTodos: () => setTodosExames(true) }
-                  : {})}
-              />
-            </>
+            <Tabs
+              value={todosExames ? "todas" : "consulta"}
+              onValueChange={(v) => setTodosExames(v === "todas")}
+              className="min-w-0"
+            >
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="consulta">
+                  Desta consulta ({dateBR(consultaExames.dia)})
+                </TabsTrigger>
+                <TabsTrigger value="todas">Todas as datas e comparar</TabsTrigger>
+              </TabsList>
+              <TabsContent value="consulta">
+                <ExamesProntuario petId={petId} consulta={consultaExames} />
+              </TabsContent>
+              <TabsContent value="todas">
+                <ExamesProntuario petId={petId} somenteLeitura />
+              </TabsContent>
+            </Tabs>
           )}
         </DialogContent>
       </Dialog>
@@ -788,13 +784,18 @@ function FichaDoPaciente({ petId }: { petId: string }) {
                       </Button>
                       {a.veterinario.id === meuVeterinario.data && (
                         <>
-                          <Button size="sm" variant="outline" onClick={() => setAnexandoConsulta(a)}>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setAnexandoConsulta(a)}
+                          >
                             <Paperclip /> Anexar arquivo
                           </Button>
                           <ImportarExamesPetPdf
                             pet={p}
                             pequeno
                             rotuloBotao="Importar resultados"
+                            atendimentoId={a.id}
                             dataPadrao={a.data_atendimento ?? dataClinica(a.aberto_em)}
                             onImportado={() => {
                               void qc.invalidateQueries({

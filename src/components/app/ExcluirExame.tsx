@@ -25,12 +25,15 @@ export function ExcluirExame({
   exame,
   disabled,
   onExcluido,
+  dataConsulta,
 }: {
   exame: Pick<ExameClinico, "id" | "nome" | "data_coleta" | "situacao"> & {
     pet?: Pick<ExameClinico["pet"], "nome">;
   };
   disabled?: boolean;
   onExcluido?: () => void;
+  /** quando aberto pela consulta: avisa que só o exame desta data sai */
+  dataConsulta?: string;
 }) {
   const qc = useQueryClient();
   const limpar = useServerFn(limparPdfsExcluidos);
@@ -105,6 +108,12 @@ export function ExcluirExame({
             <br />
             Coleta {dateBR(exame.data_coleta)} · {rotulo(SITUACOES_EXAME, exame.situacao)}
           </p>
+          {dataConsulta && (
+            <p className="text-sm">
+              Este exame está vinculado somente à consulta de {dateBR(dataConsulta)}. Exames e
+              arquivos de outras datas não são afetados.
+            </p>
+          )}
           <p className="text-sm text-destructive">
             O exame, os resultados, adendos e PDFs serão removidos. O tutor perderá acesso ao laudo.
             Não é possível desfazer.

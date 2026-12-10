@@ -14,11 +14,12 @@ import { examesDaConsulta } from "@/lib/exames-consulta";
 export function ExamesProntuario({
   petId,
   consulta,
-  aoVerTodos,
+  somenteLeitura = false,
 }: {
   petId: string;
   consulta?: { id: string; dia: string; consultasNoDia: number };
-  aoVerTodos?: () => void;
+  /** histórico de todas as datas: só consulta, sem excluir (a exclusão fica na consulta do exame) */
+  somenteLeitura?: boolean;
 }) {
   const lista = useQuery({
     queryKey: ["clinica-exames-pet", petId],
@@ -48,17 +49,15 @@ export function ExamesProntuario({
           {lista.data && <Badge variant="secondary">{exames.length}</Badge>}
         </h3>
         <div className="flex flex-wrap gap-2">
-          <Button asChild size="sm" variant="outline">
-            <Link to="/clinica-laudos" search={{ pet: petId, comparar: true }}>
-              <CalendarDays className="size-4" /> Comparar datas
-            </Link>
-          </Button>
-          {consulta && aoVerTodos ? (
-            <Button size="sm" variant="outline" onClick={aoVerTodos}>
-              <FlaskConical className="size-4" /> Ver todos os exames
+          {!consulta && (
+            <Button asChild size="sm" variant="outline">
+              <Link to="/clinica-laudos" search={{ pet: petId, comparar: true }}>
+                <CalendarDays className="size-4" /> Comparar datas
+              </Link>
             </Button>
-          ) : (
-            <Button asChild size="sm" variant="outline" className="min-h-11 w-full sm:w-auto">
+          )}
+          {!consulta && (
+            <Button asChild size="sm" variant="outline">
               <Link to="/clinica-laudos" search={{ pet: petId }}>
                 <FileText className="size-4" /> Laudos e evolução
               </Link>
@@ -125,7 +124,12 @@ export function ExamesProntuario({
                         {exame.situacao === "fechado" ? "Ver laudo" : "Ver exame"}
                       </Link>
                     </Button>
-                    <ExcluirExame exame={exame} />
+                    {!somenteLeitura && (
+                      <ExcluirExame
+                        exame={exame}
+                        {...(consulta ? { dataConsulta: consulta.dia } : {})}
+                      />
+                    )}
                   </div>
                 </div>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-md bg-muted/50 p-3 text-sm sm:grid-cols-4">

@@ -1156,6 +1156,13 @@
       "when": 1796908399028,
       "tag": "0164_seguranca_comissoes_pacientes_suspensao",
       "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1796932600683,
+      "tag": "0165_clinica_exame_vinculo_consulta",
+      "breakpoints": true
     }
   ]
 }

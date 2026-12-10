@@ -38,6 +38,7 @@ export function ImportarExamesPetPdf({
   rotuloBotao = "Importar exame",
   pequeno = false,
   dataPadrao,
+  atendimentoId,
 }: {
   pet: { id: string; nome: string; especie: string };
   onImportado: (id: string | undefined) => void;
@@ -45,6 +46,8 @@ export function ImportarExamesPetPdf({
   pequeno?: boolean;
   /** data usada quando o PDF não traz coleta nem atendimento (ex.: a data da consulta) */
   dataPadrao?: string;
+  /** consulta de onde a importação foi aberta: o exame fica ligado só a ela */
+  atendimentoId?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const geracao = useRef(0);
@@ -132,6 +135,7 @@ export function ImportarExamesPetPdf({
               laboratorio: laboratorio.trim(),
               coleta,
               emissao,
+              ...(atendimentoId ? { atendimento_id: atendimentoId } : {}),
             },
           })
         : await supabase.rpc("clinica_importar_pdf", {
@@ -144,6 +148,7 @@ export function ImportarExamesPetPdf({
               laboratorio: laboratorio.trim(),
               coleta,
               emissao,
+              ...(atendimentoId ? { atendimento_id: atendimentoId } : {}),
               grupos:
                 referencia === "pdf"
                   ? previa.grupos

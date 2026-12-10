@@ -18004,6 +18004,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      _clinica_exame_vincular_consulta: {
+        Args: { p_atendimento: string; p_exame: string }
+        Returns: undefined
+      }
       _clinica_exclusao_autorizada: {
         Args: { p_exame: string }
         Returns: boolean
