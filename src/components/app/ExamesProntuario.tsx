@@ -101,12 +101,14 @@ export function ExamesProntuario({
                   <div className="min-w-0">
                     <h4 className="break-words text-base font-semibold">{exame.nome}</h4>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      <Badge
-                        className="whitespace-nowrap"
-                        variant={exame.situacao === "fechado" ? "default" : "outline"}
-                      >
-                        {rotulo(SITUACOES_EXAME, exame.situacao)}
-                      </Badge>
+                      {(!exame.pdf_importado || exame.situacao !== "aberto") && (
+                        <Badge
+                          className="whitespace-nowrap"
+                          variant={exame.situacao === "fechado" ? "default" : "outline"}
+                        >
+                          {rotulo(SITUACOES_EXAME, exame.situacao)}
+                        </Badge>
+                      )}
                       {exame.pdf_importado && (
                         <Badge variant="secondary" className="whitespace-nowrap">
                           PDF importado

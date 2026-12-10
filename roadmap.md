@@ -1,5 +1,10 @@
 # Roadmap
 
+## Cartões de exames em PDF
+- [x] Retirar “Em preenchimento” dos cartões de PDF importado aberto, preservando o status clínico e a indicação de PDF importado.
+- [x] Conferir abertura na aba da consulta: o botão Exames já restaura essa aba a cada abertura.
+- [x] Três testes existentes passaram; lint e compilação automática sem erros. Prontuário abriu autenticado, mas a conta administrativa não apresentou pacientes para conferir o cartão real; nenhuma ficha alterada.
+
 ## CBS — planejamento 2027
 - [x] Referência aprovada de 10,5%, CBS padrão de 10,4% após ajuste transitório; simulações separadas da emissão, sem estender a 2028.
 - [x] Calculadora autenticada conferiu R$ 1.000 → CBS R$ 104 e IBS R$ 1, bloqueio de 2028 e aviso; simulador autenticado com seleção de 2027. Trinta testes fiscais passaram; compilação e lint OK. Não publicado.
