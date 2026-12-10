@@ -1142,6 +1142,13 @@
       "when": 1796667068140,
       "tag": "0162_bradesco_cnab400_config",
       "breakpoints": true
+    },
+    {
+      "idx": 163,
+      "version": "7",
+      "when": 1796872706492,
+      "tag": "0163_seguranca_suspensao_pagar_cotacoes",
+      "breakpoints": true
     }
   ]
 }

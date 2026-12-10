@@ -105,6 +105,9 @@ export const abrirChamado = createServerFn({ method: "POST" })
       const empresa = await consulta.single();
       const externalId = empresaDoChamado(perfil.data, empresa.data);
       if (!empresa.data) throw new Error("Empresa não disponível.");
+      const conta = await context.supabase.auth.getUser();
+      const emailConta = conta.data.user?.email;
+      if (!emailConta) throw new Error("Sua conta não tem e-mail cadastrado.");
       const cnpj = (empresa.data.cnpj ?? "").replace(/\D/g, "");
       if (cnpj.length !== 14)
         return {
@@ -125,7 +128,7 @@ export const abrirChamado = createServerFn({ method: "POST" })
               cnpj,
               name: empresa.data.razao_social || empresa.data.nome_fantasia,
             },
-            user: { name: data.name, email: data.email },
+            user: { name: data.name, email: emailConta },
             ticket: {
               product_id: "33333333-0000-0000-0000-000000000001",
               subject: data.subject,
