@@ -1,5 +1,10 @@
 # Roadmap
 
+## Formação de preço (parte 1)
+- [x] Calculadora no produto: compra líquida com 6 descontos, preço de custo, custo real, até 7 tabelas com margem, CBS, IBS e IS; "Usar como preço de venda". 6 testes; tela conferida.
+- [ ] Preencher pela última nota de entrada (custo, frete, IPI, ST rateados).
+- [ ] Tabelas de preço compartilhadas pela empresa e uso no PDV/pedido; comparativo 2026 × 2027.
+
 ## Cartões de exames em PDF
 - [x] Retirar “Em preenchimento” dos cartões de PDF importado aberto, preservando o status clínico e a indicação de PDF importado.
 - [x] Conferir abertura na aba da consulta: o botão Exames já restaura essa aba a cada abertura.

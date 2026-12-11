@@ -1170,6 +1170,13 @@
       "when": 1796993154811,
       "tag": "0166_clinica_exame_guarda_permite_exclusao",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1796993293315,
+      "tag": "0167_produto_formacao_preco",
+      "breakpoints": true
     }
   ]
 }

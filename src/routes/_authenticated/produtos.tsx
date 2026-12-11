@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Barcode, Pencil, Plus, Ruler, ScanSearch, Search, Wand2 } from "lucide-react";
+import { Barcode, Calculator, Pencil, Plus, Ruler, ScanSearch, Search, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +17,7 @@ import { gtinValido } from "@/lib/gtin";
 import { lerFatorGranel } from "@/lib/granel";
 import { eanInterno } from "@/lib/ean";
 import { usaGradeTamanho } from "@/lib/ramo";
+import { FormacaoPrecoDialog } from "@/components/app/FormacaoPrecoDialog";
 import { CamposDoModulo } from "@/components/app/CamposDoModulo";
 import {
   dadosParaFormulario,
@@ -174,6 +175,15 @@ function Produtos() {
   const [busca, setBusca] = useState("");
   const [cat, setCat] = useState("todas");
   const [open, setOpen] = useState(false);
+  const [formacao, setFormacao] = useState<{
+    id: string;
+    descricao: string;
+    custo: number;
+    preco_venda: number;
+  } | null>(null);
+  const podeFormarPreco = !!session?.roles.some((r) =>
+    ["administrador", "gestor", "financeiro"].includes(r),
+  );
   const [form, setForm] = useState<Form>(vazio);
   // o módulo da empresa define os campos próprios do cadastro (sem ramo definido vale construção, como no resto do sistema)
   const ramo = session?.empresa?.ramo_atividade ?? "construcao";
@@ -563,6 +573,22 @@ function Produtos() {
                         )}
                       </TableCell>
                       <TableCell className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label="Formação de preço"
+                          title="Formação de preço"
+                          onClick={() =>
+                            setFormacao({
+                              id: p.id,
+                              descricao: p.descricao,
+                              custo: Number(p.custo),
+                              preco_venda: Number(p.preco_venda),
+                            })
+                          }
+                        >
+                          <Calculator className="h-4 w-4" />
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon"
@@ -1139,6 +1165,11 @@ function Produtos() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <FormacaoPrecoDialog
+        produto={formacao}
+        podeEditar={podeFormarPreco}
+        onClose={() => setFormacao(null)}
+      />
     </>
   );
 }

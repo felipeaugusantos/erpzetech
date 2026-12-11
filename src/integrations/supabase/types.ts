@@ -15052,6 +15052,39 @@ export type Database = {
           },
         ]
       }
+      produto_formacao_preco: {
+        Row: {
+          atualizado_por: string | null
+          dados: NonNullable<Json>
+          produto_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_por?: string | null
+          dados?: NonNullable<Json>
+          produto_id: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Update: {
+          atualizado_por?: string | null
+          dados?: NonNullable<Json>
+          produto_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produto_formacao_preco_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: true
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       produto_variacoes: {
         Row: {
           ativo: boolean
