@@ -42,8 +42,11 @@ export const tokenDoWebhook = (instancia: string) => derivar(segredo(), instanci
 export const tokenConfere = (instancia: string, informado: string | null) =>
   conferir(segredo(), instancia, informado);
 
-export function urlDoWebhook(origem: string, instancia: string) {
-  const base = (process.env["WHATSAPP_APP_URL"] || origem).replace(/\/+$/, "");
+const URL_PUBLICADA = "https://erpzetech.lovable.app";
+
+/** Destino do webhook: só endereço configurado no servidor, nunca a origem da requisição. */
+export function urlDoWebhook(_origem: string, instancia: string) {
+  const base = (process.env["WHATSAPP_APP_URL"] || URL_PUBLICADA).replace(/\/+$/, "");
   return `${base}/api/public/whatsapp/eventos?t=${tokenDoWebhook(instancia)}`;
 }
 

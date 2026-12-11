@@ -1177,6 +1177,13 @@
       "when": 1796993293315,
       "tag": "0167_produto_formacao_preco",
       "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1796994763174,
+      "tag": "0168_seguranca_compras_comissoes_banco",
+      "breakpoints": true
     }
   ]
 }
