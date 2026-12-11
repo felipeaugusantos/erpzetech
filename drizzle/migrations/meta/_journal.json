@@ -1163,6 +1163,13 @@
       "when": 1796932600683,
       "tag": "0165_clinica_exame_vinculo_consulta",
       "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1796993154811,
+      "tag": "0166_clinica_exame_guarda_permite_exclusao",
+      "breakpoints": true
     }
   ]
 }
