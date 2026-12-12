@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useModulosCnae } from "@/lib/cnae";
+import { numeroDoDocumento } from "@/lib/documentos-clinica";
 import { dateTimeBR } from "@/lib/format";
 import { periodoDoAtalho, type Periodo } from "@/lib/periodo";
 
@@ -136,7 +137,7 @@ function Receitas() {
                     )}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    nº {r.numero}/{r.ano} · {dateTimeBR(r.emitido_em)}
+                    nº {numeroDoDocumento(r)} · {dateTimeBR(r.emitido_em)}
                     {r.veterinario ? ` · ${r.veterinario}` : ""}
                   </p>
                 </div>

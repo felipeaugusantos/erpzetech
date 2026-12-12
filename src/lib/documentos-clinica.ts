@@ -42,7 +42,19 @@ export type DocumentoClinico = {
     peso_kg: number | null;
     nascimento: string | null;
   };
-  tutor: { nome: string; cpf: string | null; cnpj: string | null; telefone: string | null };
+  tutor: {
+    nome: string;
+    cpf: string | null;
+    cnpj: string | null;
+    telefone: string | null;
+    endereco?: string | null;
+    numero?: string | null;
+    complemento?: string | null;
+    bairro?: string | null;
+    cidade?: string | null;
+    estado?: string | null;
+    cep?: string | null;
+  };
   clinica: {
     nome: string | null;
     razao_social: string | null;
@@ -80,7 +92,20 @@ export type ModeloDocumento = {
 };
 
 export const numeroDoDocumento = (d: { numero: number; ano: number }) =>
-  `${String(d.numero).padStart(4, "0")}/${d.ano}`;
+  `${String(d.numero).padStart(5, "0")}/${d.ano}`;
+
+/** Usa apenas dados salvos no documento; não busca o endereço atual do cadastro. */
+export function enderecoDoTutor(t: DocumentoClinico["tutor"]): string {
+  return [
+    [t.endereco, t.numero].filter(Boolean).join(", "),
+    t.complemento,
+    t.bairro,
+    [t.cidade, t.estado].filter(Boolean).join("/"),
+    t.cep ? `CEP ${t.cep}` : null,
+  ]
+    .filter(Boolean)
+    .join(" — ");
+}
 
 const MESES = [
   "janeiro",

@@ -5,6 +5,7 @@
 import {
   TIPOS_DOCUMENTO,
   dataPorExtenso,
+  enderecoDoTutor,
   numeroDoDocumento,
   type DocumentoClinico,
 } from "./documentos-clinica.ts";
@@ -106,6 +107,7 @@ export async function baixarPdfDocumento(
   const tutorDoc = d.tutor.cpf ?? d.tutor.cnpj;
   linhas(`Paciente: ${d.pet.nome}`, 5.5);
   linhas(`Tutor(a): ${d.tutor.nome}${tutorDoc ? ` · ${tutorDoc}` : ""}`, 5.5);
+  linhas(`Endereço do tutor: ${enderecoDoTutor(d.tutor) || "Não registrado nesta emissão"}`, 5.5);
   linhas(
     `Espécie / raça: ${rotulo(ESPECIES, d.pet.especie)}${d.pet.raca ? ` · ${d.pet.raca}` : ""}`,
     5.5,
@@ -199,6 +201,6 @@ export async function baixarPdfDocumento(
   doc.text(rs, 105, 292 - (rs.length - 1) * 3.5, { align: "center" });
 
   doc.save(
-    `${TIPOS_DOCUMENTO[d.tipo].rotulo.toLowerCase().replace(/\s+/g, "-")}-${String(d.numero).padStart(4, "0")}-${d.ano}.pdf`,
+    `${TIPOS_DOCUMENTO[d.tipo].rotulo.toLowerCase().replace(/\s+/g, "-")}-${String(d.numero).padStart(5, "0")}-${d.ano}.pdf`,
   );
 }

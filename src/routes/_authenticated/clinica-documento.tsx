@@ -15,6 +15,7 @@ import { baixarPdfDocumento } from "@/lib/documento-pdf";
 import {
   TIPOS_DOCUMENTO,
   dataPorExtenso,
+  enderecoDoTutor,
   numeroDoDocumento,
   textoReceitaWhatsApp,
   type DocumentoClinico,
@@ -212,6 +213,10 @@ function Documento() {
             <span className="text-muted-foreground">Tutor(a): </span>
             {d.tutor.nome}
             {tutorDoc ? ` · ${tutorDoc}` : ""}
+          </p>
+          <p className="break-words sm:col-span-2">
+            <span className="text-muted-foreground">Endereço do tutor: </span>
+            {enderecoDoTutor(d.tutor) || "Não registrado nesta emissão"}
           </p>
           <p>
             <span className="text-muted-foreground">Espécie / raça: </span>

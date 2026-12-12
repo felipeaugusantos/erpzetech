@@ -12161,6 +12161,7 @@ export type Database = {
           tenant_id: string
           tipo: string
           titulo: string
+          tutor_identificacao: Json | null
           veterinario_id: string
         }
         ComputedFields: never
@@ -12183,6 +12184,7 @@ export type Database = {
           tenant_id?: string
           tipo: string
           titulo: string
+          tutor_identificacao?: Json | null
           veterinario_id: string
         }
         Update: {
@@ -12204,6 +12206,7 @@ export type Database = {
           tenant_id?: string
           tipo?: string
           titulo?: string
+          tutor_identificacao?: Json | null
           veterinario_id?: string
         }
         Relationships: [

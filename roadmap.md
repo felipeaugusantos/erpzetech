@@ -1,5 +1,9 @@
 # Roadmap
 
+## Identificação e número das receitas
+- [x] Nome do pet/tutor preservados; endereço do tutor na impressão e PDF; número com cinco dígitos.
+- [x] Endereço capturado na emissão e imutável; leitura conferida após alterar cadastro do tutor fictício. Receita emitida pela tela, número 00001/2026 e PDF baixado/examinado; computador e celular sem transbordamento; 12 testes passaram. Clínica de teste desativada e receita fictícia cancelada; nenhuma ficha real alterada. Controlados permanecem fora desta entrega; não publicado.
+
 ## Formação de preço (parte 1)
 - [x] Calculadora no produto: compra líquida com 6 descontos, preço de custo, custo real, até 7 tabelas com margem, CBS, IBS e IS; "Usar como preço de venda". 6 testes; tela conferida.
 - [ ] Preencher pela última nota de entrada (custo, frete, IPI, ST rateados).

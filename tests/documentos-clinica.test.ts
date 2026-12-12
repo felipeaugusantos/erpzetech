@@ -12,12 +12,13 @@ import {
   marcadoresPendentes,
   montarTextoDocumento,
   numeroDoDocumento,
+  enderecoDoTutor,
 } from "../src/lib/documentos-clinica.ts";
 
 test("data por extenso e número do documento", () => {
   assert.equal(dataPorExtenso("2026-10-21"), "21 de outubro de 2026");
   assert.equal(dataPorExtenso("2026-03-05T14:00:00-03:00"), "5 de março de 2026");
-  assert.equal(numeroDoDocumento({ numero: 7, ano: 2026 }), "0007/2026");
+  assert.equal(numeroDoDocumento({ numero: 7, ano: 2026 }), "00007/2026");
 });
 
 test("modelo preenche tutor, pet, veterinário e clínica", () => {
@@ -142,7 +143,7 @@ test("texto da receita para o WhatsApp traz itens, orientações e veterinário"
     corpo: "Manter em repouso.",
   } as unknown as DocumentoClinico;
   const t = textoReceitaWhatsApp(d);
-  assert.ok(t.includes("0003/2026"));
+  assert.ok(t.includes("00003/2026"));
   assert.ok(t.includes("Thor"));
   assert.ok(t.includes("1. Dipirona — 1 frasco"));
   assert.ok(t.includes("1 ml a cada 8h"));
@@ -151,4 +152,32 @@ test("texto da receita para o WhatsApp traz itens, orientações e veterinário"
   assert.ok(t.includes("Orientações: Manter em repouso."));
   assert.ok(t.includes("Dra. Maria · CRMV 12345/SP · Clínica Bicho Bom"));
   assert.ok(t.includes("sem assinatura digital"));
+});
+
+test("sequencial com cinco dígitos mantém ano e não trunca números maiores", () => {
+  assert.equal(numeroDoDocumento({ numero: 1, ano: 2026 }), "00001/2026");
+  assert.equal(numeroDoDocumento({ numero: 2, ano: 2026 }), "00002/2026");
+  assert.equal(numeroDoDocumento({ numero: 1, ano: 2027 }), "00001/2027");
+  assert.equal(numeroDoDocumento({ numero: 100000, ano: 2026 }), "100000/2026");
+});
+test("endereço do tutor preserva todos os campos da emissão", () => {
+  assert.equal(
+    enderecoDoTutor({
+      nome: "Ana",
+      cpf: null,
+      cnpj: null,
+      telefone: null,
+      endereco: "Rua das Palmeiras",
+      numero: "150",
+      complemento: "Apto 22",
+      bairro: "Centro",
+      cidade: "Ribeirão Preto",
+      estado: "SP",
+      cep: "14000-000",
+    }),
+    "Rua das Palmeiras, 150 — Apto 22 — Centro — Ribeirão Preto/SP — CEP 14000-000",
+  );
+});
+test("documento antigo não inventa endereço do tutor", () => {
+  assert.equal(enderecoDoTutor({ nome: "Ana", cpf: null, cnpj: null, telefone: null }), "");
 });
