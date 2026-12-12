@@ -1,5 +1,10 @@
 # Roadmap
 
+## Preparações magistrais — Portaria MAPA 837/2025
+- [x] Modalidade própria com três vias, número MAPA/sequencial/ano de dois dígitos e identificação do prescritor preservada.
+- [x] Formulação e forma farmacêutica explícitas; impressão/PDF e histórico sem alterar documentos anteriores.
+- [x] 22 testes passaram; emissão real em conta/clínica fictícias, número 12345/00001/26, PDF e impressão A4 com três páginas, histórico e celular conferidos. Dados preservados após alterar cadastros, exclusão recusada, emissões incompletas recusadas e sequência 1→2 após cancelamento. Receitas fictícias canceladas, cadastros/empresa desativados e acessos removidos. Não publicado; sem assinatura digital ou garantia de conformidade integral. Sequência compartilhada existente preservada; arquivo da terceira via assinada permanece responsabilidade do prescritor.
+
 ## Receitas de medicamentos controlados
 - [x] Registro MAPA salvo no cadastro e na emissão; botão Medicamentos controlados e informações adicionais editáveis.
 - [x] Numeração anual compartilhada, contador permanente sem reutilizar excluídos, filtro de controlados e duas vias na impressão/PDF; notificação oficial separada.

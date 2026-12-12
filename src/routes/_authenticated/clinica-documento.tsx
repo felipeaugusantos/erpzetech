@@ -19,6 +19,7 @@ import {
   numeroDoDocumento,
   receitaControlada,
   viasDoDocumento,
+  destinoVia,
   textoReceitaWhatsApp,
   type DocumentoClinico,
 } from "@/lib/documentos-clinica";
@@ -112,6 +113,7 @@ function Documento() {
     : "";
   const tutorDoc = d.tutor.cpf ?? d.tutor.cnpj;
   const controlado = receitaControlada(d);
+  const magistral = d.modalidade_receita === "magistral";
   const cancelado = d.situacao === "cancelado";
 
   return (
@@ -173,16 +175,16 @@ function Documento() {
             {controlado && (
               <div className="mb-4 border-b border-border pb-3">
                 <p className="font-semibold">
-                  Registro interno de prescrição controlada — {via}ª via
+                  {magistral
+                    ? "Prescrição de preparação magistral controlada"
+                    : "Registro interno de prescrição controlada"}{" "}
+                  — {via}ª via
                 </p>
+                <p className="text-xs text-muted-foreground">{destinoVia(d, via)}</p>
                 <p className="text-xs text-muted-foreground">
-                  {via === 1
-                    ? "Arquivo da clínica / retenção conforme exigência aplicável"
-                    : "Cópia do tutor"}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Não substitui a notificação ou o receituário oficial exigido. Sem assinatura
-                  digital.
+                  {magistral
+                    ? "Portaria MAPA 837/2025, art. 5º. Sem assinatura digital; conferir, carimbar e assinar."
+                    : "Não substitui a notificação ou o receituário oficial exigido. Sem assinatura digital."}
                 </p>
               </div>
             )}
@@ -227,7 +229,7 @@ function Documento() {
                 {d.titulo === "Laudo FIV / FeLV" ? d.titulo : TIPOS_DOCUMENTO[d.tipo].impresso}
               </p>
               <p className="text-xs text-muted-foreground">
-                {controlado ? "Controle interno nº " : "nº "}
+                {controlado && !magistral ? "Controle interno nº " : "nº "}
                 {numeroDoDocumento(d)}
               </p>
             </div>
@@ -237,6 +239,19 @@ function Documento() {
 
             {d.registro_mapa && (
               <p className="mb-2 break-words">Registro MAPA do veterinário: {d.registro_mapa}</p>
+            )}
+            {magistral && d.prescritor_identificacao && (
+              <div className="mb-4 space-y-1 break-words text-xs">
+                <p>
+                  Prescritor: {d.veterinario.nome} · CRMV {d.veterinario.crmv}/
+                  {d.veterinario.crmv_uf}
+                </p>
+                <p>Endereço do prescritor: {d.prescritor_identificacao.endereco}</p>
+                <p>
+                  E-mail: {d.prescritor_identificacao.email} · Telefone:{" "}
+                  {d.prescritor_identificacao.telefone}
+                </p>
+              </div>
             )}
             {d.numero_notificacao && (
               <p className="mb-2 break-words">
@@ -278,6 +293,12 @@ function Documento() {
                       {i.medicamento}
                       {i.quantidade ? <span className="font-normal"> — {i.quantidade}</span> : null}
                     </p>
+                    {magistral && (
+                      <>
+                        <p>Forma farmacêutica: {i.forma_farmaceutica}</p>
+                        <p className="whitespace-pre-wrap">Formulação: {i.formulacao}</p>
+                      </>
+                    )}
                     <p>{i.posologia}</p>
                     {(i.via || i.duracao) && (
                       <p className="text-xs text-muted-foreground">
@@ -315,7 +336,7 @@ function Documento() {
               </div>
             )}
 
-            {controlado && (
+            {controlado && !magistral && (
               <div className="space-y-2 border-t border-border pt-4 text-xs">
                 <p className="font-semibold">
                   Identificação do comprador e do fornecedor (preenchimento manual)
@@ -327,13 +348,18 @@ function Documento() {
               </div>
             )}
             <p className="mt-6">
-              {c?.cidade ? `${c.cidade}, ` : ""}
+              {magistral
+                ? `${d.prescritor_identificacao?.local ?? ""}, `
+                : c?.cidade
+                  ? `${c.cidade}, `
+                  : ""}
               {dataPorExtenso(d.emitido_em)}.
             </p>
 
             <div className="mt-12 grid gap-8 sm:grid-cols-2">
               <div className="border-t border-foreground pt-1 text-center">
                 <p className="font-medium">{d.veterinario.nome}</p>
+                {magistral && <p className="text-xs">Carimbo e assinatura do médico veterinário</p>}
                 <p className="text-xs">
                   Médico(a) veterinário(a) · CRMV {d.veterinario.crmv}/{d.veterinario.crmv_uf}
                   {d.registro_mapa ? ` · MAPA ${d.registro_mapa}` : ""}

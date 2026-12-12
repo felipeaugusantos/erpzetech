@@ -12184,10 +12184,12 @@ export type Database = {
           id: string
           identificacao_emissao: Json | null
           itens: NonNullable<Json>
+          modalidade_receita: string
           numero: number
           numero_notificacao: string | null
           orgao_notificacao: string | null
           pet_id: string
+          prescritor_identificacao: Json | null
           registro_mapa: string | null
           situacao: string
           tenant_id: string
@@ -12212,10 +12214,12 @@ export type Database = {
           id?: string
           identificacao_emissao?: Json | null
           itens?: NonNullable<Json>
+          modalidade_receita?: string
           numero: number
           numero_notificacao?: string | null
           orgao_notificacao?: string | null
           pet_id: string
+          prescritor_identificacao?: Json | null
           registro_mapa?: string | null
           situacao?: string
           tenant_id?: string
@@ -12239,10 +12243,12 @@ export type Database = {
           id?: string
           identificacao_emissao?: Json | null
           itens?: NonNullable<Json>
+          modalidade_receita?: string
           numero?: number
           numero_notificacao?: string | null
           orgao_notificacao?: string | null
           pet_id?: string
+          prescritor_identificacao?: Json | null
           registro_mapa?: string | null
           situacao?: string
           tenant_id?: string

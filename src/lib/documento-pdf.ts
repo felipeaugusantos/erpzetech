@@ -9,6 +9,7 @@ import {
   numeroDoDocumento,
   receitaControlada,
   viasDoDocumento,
+  destinoVia,
   type DocumentoClinico,
 } from "./documentos-clinica.ts";
 import { dateBR } from "./format.ts";
@@ -26,6 +27,7 @@ export async function baixarPdfDocumento(
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const controlado = receitaControlada(d);
+  const magistral = d.modalidade_receita === "magistral";
   const vias = viasDoDocumento(d);
   for (const [indice, via] of vias.entries()) {
     if (indice > 0) doc.addPage();
@@ -95,15 +97,17 @@ export async function baixarPdfDocumento(
     if (controlado) {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
-      linhas(`REGISTRO INTERNO DE PRESCRIÇÃO CONTROLADA — ${via}ª VIA`, 6);
+      linhas(
+        `${magistral ? "PRESCRIÇÃO DE PREPARAÇÃO MAGISTRAL CONTROLADA" : "REGISTRO INTERNO DE PRESCRIÇÃO CONTROLADA"} — ${via}ª VIA`,
+        6,
+      );
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
+      linhas(destinoVia(d, via), 4);
       linhas(
-        via === 1 ? "Arquivo da clínica / retenção conforme exigência aplicável" : "Cópia do tutor",
-        4,
-      );
-      linhas(
-        "Não substitui a notificação ou receituário oficial exigido. Sem assinatura digital.",
+        magistral
+          ? "Portaria MAPA 837/2025, art. 5º. Sem assinatura digital; conferir, carimbar e assinar."
+          : "Não substitui a notificação ou receituário oficial exigido. Sem assinatura digital.",
         4,
       );
       y += 2;
@@ -117,7 +121,10 @@ export async function baixarPdfDocumento(
     );
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
-    linhas(`${controlado ? "Controle interno nº " : "nº "}${numeroDoDocumento(d)}`, 5);
+    linhas(
+      `${controlado && !magistral ? "Controle interno nº " : "nº "}${numeroDoDocumento(d)}`,
+      5,
+    );
     if (d.registro_mapa) linhas(`Registro MAPA do veterinário: ${d.registro_mapa}`, 5);
     if (d.numero_notificacao)
       linhas(
@@ -131,6 +138,15 @@ export async function baixarPdfDocumento(
     }
     y += 2;
 
+    if (magistral && d.prescritor_identificacao) {
+      const p = d.prescritor_identificacao;
+      linhas(
+        `Prescritor: ${d.veterinario.nome} · CRMV ${d.veterinario.crmv}/${d.veterinario.crmv_uf}`,
+        5,
+      );
+      linhas(`Endereço do prescritor: ${p.endereco}`, 5);
+      linhas(`E-mail: ${p.email} · Telefone: ${p.telefone}`, 5);
+    }
     // paciente e tutor
     doc.setFontSize(10);
     const tutorDoc = d.tutor.cpf ?? d.tutor.cnpj;
@@ -164,6 +180,10 @@ export async function baixarPdfDocumento(
         doc.setFont("helvetica", "bold");
         linhas(`${k + 1}. ${i.medicamento}${i.quantidade ? ` — ${i.quantidade}` : ""}`, 6);
         doc.setFont("helvetica", "normal");
+        if (magistral) {
+          linhas(`Forma farmacêutica: ${i.forma_farmaceutica ?? ""}`, 5.5);
+          linhas(`Formulação: ${i.formulacao ?? ""}`, 5.5);
+        }
         linhas(i.posologia, 5.5);
         const detalhe = [i.via ? `Via ${i.via}` : null, i.duracao ? `Duração: ${i.duracao}` : null]
           .filter(Boolean)
@@ -190,7 +210,7 @@ export async function baixarPdfDocumento(
       linhas(d.corpo, 5.5);
     }
 
-    if (controlado) {
+    if (controlado && !magistral) {
       y += 5;
       doc.setFontSize(9);
       linhas("Identificação do comprador e do fornecedor (preenchimento manual)", 5);
@@ -202,7 +222,10 @@ export async function baixarPdfDocumento(
     }
     // data e assinaturas
     y += 8;
-    linhas(`${c?.cidade ? `${c.cidade}, ` : ""}${dataPorExtenso(d.emitido_em)}.`, 5.5);
+    linhas(
+      `${magistral ? (d.prescritor_identificacao?.local ?? "") : (c?.cidade ?? "")}, ${dataPorExtenso(d.emitido_em)}.`,
+      5.5,
+    );
     y = Math.max(y + 22, 245);
     if (y > 262) {
       doc.addPage();
@@ -230,6 +253,7 @@ export async function baixarPdfDocumento(
       doc.text(`Tutor(a)${tutorDoc ? ` · ${tutorDoc}` : ""}`, 145, y + 9.5, { align: "center" });
     }
 
+    if (magistral) doc.text("Carimbo e assinatura do médico veterinário", MARGEM, y + 19);
     // rodapé
     doc.setFontSize(8);
     doc.setTextColor(110, 110, 110);
@@ -244,7 +268,7 @@ export async function baixarPdfDocumento(
       doc.text(rs, 105, 292 - (rs.length - 1) * 3.5, { align: "center" });
       if (controlado)
         doc.text(
-          `Controle interno ${numeroDoDocumento(d)} · ${via}ª via · não substitui notificação oficial`,
+          `${magistral ? "Prescrição magistral" : "Controle interno"} ${numeroDoDocumento(d)} · ${via}ª via`,
           105,
           285 - (rs.length - 1) * 3.5,
           { align: "center" },

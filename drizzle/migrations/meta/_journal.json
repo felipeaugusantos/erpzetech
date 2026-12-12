@@ -1212,6 +1212,13 @@
       "when": 1797045994637,
       "tag": "0172_clinica_sequencias_bloqueio_direto",
       "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1797046889103,
+      "tag": "0173_clinica_receita_magistral_tres_vias",
+      "breakpoints": true
     }
   ]
 }

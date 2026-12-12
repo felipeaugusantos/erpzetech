@@ -1,5 +1,19 @@
 # Controle interno de prescrições veterinárias
 
+## Preparação magistral controlada — Portaria MAPA 837/2025
+
+No formulário, a modalidade **Preparação magistral controlada — 3 vias** acrescenta forma farmacêutica, substâncias ativas e concentrações e endereço, e-mail, telefone e local do prescritor. Quantidade deve começar em algarismo arábico. Os dados são preservados na emissão.
+
+A identificação impressa combina cadastro MAPA, número anual existente e os dois últimos dígitos do ano (`12345/00001/26`). As barras e os cinco dígitos são a apresentação adotada pelo sistema: o art. 5º exige os componentes, não especifica estes separadores. A sequência permanece compartilhada por empresa/ano; cancelamentos e documentos comuns podem deixar intervalos entre prescrições magistrais. Não há promessa de sequência exclusiva por profissional nem de ausência de intervalos.
+
+As três vias são identificadas conforme art. 5º: proprietário, estabelecimento manipulador e médico veterinário. O art. 6º menciona retenção da primeira via, em aparente divergência com o art. 5º: confirmar o procedimento com o estabelecimento/MAPA, sem assumir que a identificação das vias resolve a retenção.
+
+Imprimir, conferir, carimbar e assinar. O PDF sem assinatura não substitui o arquivo da terceira via assinada, que o art. 27 §1º exige por no mínimo dois anos. A assinatura eletrônica é opcional segundo art. 28, mas, se utilizada, deve ser qualificada. O sistema não assina nem guarda automaticamente uma cópia assinada.
+
+Este modelo não emite a notificação para produto veterinário registrado, que o art. 3º exige no sistema instituído pelo MAPA. Não há integração SIPEAGRO, validação do cadastro MAPA nem garantia de conformidade integral, incluindo as regras de prazo e quantidade de tratamento do art. 7º. Documentos anteriores não são convertidos.
+
+Fonte: [Portaria MAPA 837/2025 publicada em 02/01/2026](https://www.iagro.ms.gov.br/wp-content/uploads/2026/01/PORTARIA-MAPA-No-837-DE-23-DE-SETEMBRO-DE-2025-PORTARIA-MAPA-No-837-DE-23-DE-SETEMBRO-DE-2025-DOU-Imprensa-Nacional.pdf).
+
 O botão **Medicamentos controlados**, nos Documentos do prontuário, registra a prescrição com pet, tutor, endereço, veterinário, CRMV, MAPA, medicamentos, quantidades e informações adicionais. O próprio veterinário pode guardar seu MAPA no formulário; a gestão também pode preenchê-lo em Profissionais.
 
 ## Rastreabilidade

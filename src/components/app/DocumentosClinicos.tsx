@@ -43,6 +43,7 @@ import {
   dataPorExtenso,
   faltaParaEmitir,
   faltaControleReceita,
+  faltaMagistral,
   itemReceitaVazio,
   marcadoresPendentes,
   montarTextoDocumento,
@@ -447,6 +448,13 @@ function EmitirDocumento({
   ]);
   const [mapaEditado, setMapaEditado] = useState<string | null>(null);
   const mapa = mapaEditado ?? ctx.data?.veterinario.registro_mapa ?? "";
+  const [modalidade, setModalidade] = useState("interno");
+  const [prescritor, setPrescritor] = useState({
+    endereco: "",
+    email: "",
+    telefone: "",
+    local: "",
+  });
   const [notificacao, setNotificacao] = useState("");
   const [orgao, setOrgao] = useState("");
   const salvarMapa = useMutation({
@@ -511,8 +519,12 @@ function EmitirDocumento({
     receita,
     exames,
   });
-  const controlado = tipo === "receita" && receita.some((i) => i.controlado);
-  const faltaControle = controlado ? faltaControleReceita(mapa, receita, notificacao, orgao) : [];
+  const magistral = tipo === "receita" && modalidade === "magistral";
+  const controlado = tipo === "receita" && (magistral || receita.some((i) => i.controlado));
+  const faltaControle = [
+    ...(controlado ? faltaControleReceita(mapa, receita, notificacao, orgao) : []),
+    ...(magistral ? faltaMagistral(receita, prescritor) : []),
+  ];
   const bloqueado =
     falta.length > 0 || pendentes.length > 0 || faltaControle.length > 0 || Boolean(ctx.error);
 
@@ -528,7 +540,13 @@ function EmitirDocumento({
                 via: i.via ?? "",
                 duracao: i.duracao ?? "",
                 quantidade: i.quantidade ?? "",
-                controlado: i.controlado,
+                controlado: magistral || i.controlado,
+                ...(magistral
+                  ? {
+                      forma_farmaceutica: i.forma_farmaceutica ?? "",
+                      formulacao: i.formulacao ?? "",
+                    }
+                  : {}),
               }))
           : tipo === "solicitacao_exame"
             ? exames.filter((e) => e.exame.trim())
@@ -539,6 +557,8 @@ function EmitirDocumento({
           pet_id: petId,
           ...(atendimentoId ? { atendimento_id: atendimentoId } : {}),
           titulo,
+          modalidade_receita: magistral ? "magistral" : "interno",
+          ...(magistral ? { prescritor_identificacao: prescritor } : {}),
           corpo: texto_final,
           registro_mapa: mapa.trim() || null,
           ...(controlado
@@ -687,15 +707,53 @@ function EmitirDocumento({
                     )}
                   </div>
                 )}
+                <div>
+                  <Label htmlFor="doc-modalidade">Modalidade da receita</Label>
+                  <Select value={modalidade} onValueChange={setModalidade}>
+                    <SelectTrigger id="doc-modalidade">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="interno">Receita / controle interno</SelectItem>
+                      <SelectItem value="magistral">
+                        Preparação magistral controlada — 3 vias
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {magistral && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {(
+                      [
+                        ["endereco", "Endereço do prescritor"],
+                        ["email", "E-mail do prescritor"],
+                        ["telefone", "Telefone do prescritor"],
+                        ["local", "Local da emissão"],
+                      ] as const
+                    ).map(([campo, rotulo]) => (
+                      <div key={campo}>
+                        <Label htmlFor={`doc-prescritor-${campo}`}>{rotulo} *</Label>
+                        <Input
+                          id={`doc-prescritor-${campo}`}
+                          maxLength={400}
+                          value={prescritor[campo]}
+                          onChange={(e) =>
+                            setPrescritor({ ...prescritor, [campo]: e.target.value })
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div
                   role="note"
                   className="flex items-start gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm text-muted-foreground"
                 >
                   <TriangleAlert className="mt-0.5 size-4 shrink-0" />
                   <span>
-                    Controle interno, sem assinatura digital. A numeração do sistema não substitui a
-                    notificação oficial exigida pelo MAPA ou pela Vigilância Sanitária. Confira o
-                    receituário e a assinatura aplicáveis ao medicamento antes de dispensar.
+                    {magistral
+                      ? "Preparação magistral: três vias, número composto pelo cadastro MAPA, sequencial e dois dígitos do ano. Imprima, confira, carimbe e assine; conserve a terceira via assinada por pelo menos dois anos. Não é notificação de produto registrado."
+                      : "Controle interno, sem assinatura digital. Não substitui a notificação oficial do MAPA ou da Vigilância Sanitária."}
                   </span>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
@@ -822,6 +880,38 @@ function EmitirDocumento({
                         />
                       </div>
                     </div>
+                    {magistral && (
+                      <div className="grid gap-2">
+                        <Label htmlFor={`doc-forma-${idx}`}>Forma farmacêutica *</Label>
+                        <Input
+                          id={`doc-forma-${idx}`}
+                          maxLength={120}
+                          value={i.forma_farmaceutica ?? ""}
+                          onChange={(e) =>
+                            setReceita(
+                              receita.map((x, k) =>
+                                k === idx ? { ...x, forma_farmaceutica: e.target.value } : x,
+                              ),
+                            )
+                          }
+                        />
+                        <Label htmlFor={`doc-formulacao-${idx}`}>
+                          Substâncias ativas e concentrações *
+                        </Label>
+                        <Textarea
+                          id={`doc-formulacao-${idx}`}
+                          maxLength={2000}
+                          value={i.formulacao ?? ""}
+                          onChange={(e) =>
+                            setReceita(
+                              receita.map((x, k) =>
+                                k === idx ? { ...x, formulacao: e.target.value } : x,
+                              ),
+                            )
+                          }
+                        />
+                      </div>
+                    )}
                     <div className="flex items-center justify-between">
                       <label className="flex items-center gap-2 text-xs text-muted-foreground">
                         <input

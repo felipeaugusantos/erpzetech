@@ -61,6 +61,7 @@ type Receita = {
   itens: ItemReceita[];
   controlado?: boolean;
   registro_mapa?: string | null;
+  modalidade_receita?: "interno" | "magistral";
   endereco_tutor?: DocumentoClinico["tutor"] | null;
 };
 
@@ -163,7 +164,9 @@ function Receitas() {
                     )}
                     {receitaControlada(r) && (
                       <Badge variant="secondary" className="ml-2">
-                        Controlada · registro interno
+                        {r.modalidade_receita === "magistral"
+                          ? "Magistral · 3 vias"
+                          : "Controlada · registro interno"}
                       </Badge>
                     )}
                     {r.situacao === "cancelado" && (

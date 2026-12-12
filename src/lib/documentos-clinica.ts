@@ -17,6 +17,8 @@ export type ItemReceita = {
   duracao?: string;
   quantidade?: string;
   controlado?: boolean;
+  forma_farmaceutica?: string;
+  formulacao?: string;
 };
 export type ItemExame = { exame: string; observacao?: string };
 
@@ -37,6 +39,13 @@ export type DocumentoClinico = {
   registro_mapa?: string | null;
   numero_notificacao?: string | null;
   orgao_notificacao?: string | null;
+  modalidade_receita?: "interno" | "magistral";
+  prescritor_identificacao?: {
+    endereco: string;
+    email: string;
+    telefone: string;
+    local: string;
+  } | null;
   veterinario: { id: string; nome: string; crmv: string; crmv_uf: string };
   pet: {
     id: string;
@@ -88,6 +97,8 @@ export type ResumoDocumento = {
   /** Só quem emitiu cancela: vem do banco, que compara com o veterinário da conta. */
   pode_cancelar: boolean;
   controlado?: boolean;
+  modalidade_receita?: "interno" | "magistral";
+  registro_mapa?: string | null;
 };
 
 export type ModeloDocumento = {
@@ -97,8 +108,15 @@ export type ModeloDocumento = {
   corpo: string;
 };
 
-export const numeroDoDocumento = (d: { numero: number; ano: number }) =>
-  `${String(d.numero).padStart(5, "0")}/${d.ano}`;
+export const numeroDoDocumento = (d: {
+  numero: number;
+  ano: number;
+  modalidade_receita?: string;
+  registro_mapa?: string | null;
+}) =>
+  d.modalidade_receita === "magistral" && d.registro_mapa
+    ? `${d.registro_mapa}/${String(d.numero).padStart(5, "0")}/${String(d.ano).slice(-2)}`
+    : `${String(d.numero).padStart(5, "0")}/${d.ano}`;
 
 /** Usa apenas dados salvos no documento; não busca o endereço atual do cadastro. */
 export function enderecoDoTutor(t: DocumentoClinico["tutor"]): string {
@@ -122,10 +140,37 @@ export function receitaControlada(d: {
 }
 
 export function viasDoDocumento(d: {
+  modalidade_receita?: string;
   controlado?: boolean;
   itens?: { controlado?: boolean }[];
 }): number[] {
-  return receitaControlada(d) ? [1, 2] : [1];
+  return d.modalidade_receita === "magistral" ? [1, 2, 3] : receitaControlada(d) ? [1, 2] : [1];
+}
+
+export function destinoVia(d: { modalidade_receita?: string }, via: number): string {
+  if (d.modalidade_receita === "magistral")
+    return via === 1
+      ? "Proprietário do animal"
+      : via === 2
+        ? "Estabelecimento manipulador"
+        : "Arquivo do médico veterinário — conservar a via assinada por no mínimo 2 anos";
+  return via === 1
+    ? "Arquivo da clínica / retenção conforme exigência aplicável"
+    : "Cópia do tutor";
+}
+
+export function faltaMagistral(
+  itens: ItemReceita[],
+  p: { endereco: string; email: string; telefone: string; local: string },
+): string[] {
+  const falta: string[] = [];
+  if (Object.values(p).some((v) => !v.trim()))
+    falta.push("endereço, e-mail, telefone e local do prescritor");
+  if (itens.some((i) => !i.forma_farmaceutica?.trim() || !i.formulacao?.trim()))
+    falta.push("forma farmacêutica, substâncias ativas e concentrações de cada preparação");
+  if (itens.some((i) => !/^\d/.test(i.quantidade?.trim() ?? "")))
+    falta.push("quantidade em algarismos arábicos");
+  return falta;
 }
 
 export function faltaControleReceita(
