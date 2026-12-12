@@ -1,5 +1,8 @@
 # Roadmap
 
+## Notas da versão 2026.12.12
+- [x] Incluir MAPA, controlados, receitas magistrais em três vias e histórico no aviso, preservando as notas de 10/12 e os limites de assinatura/receituário oficial. Publicação não realizada nesta tarefa; repetição do aviso não diagnosticada.
+
 ## Preparações magistrais — Portaria MAPA 837/2025
 - [x] Modalidade própria com três vias, número MAPA/sequencial/ano de dois dígitos e identificação do prescritor preservada.
 - [x] Formulação e forma farmacêutica explícitas; impressão/PDF e histórico sem alterar documentos anteriores.

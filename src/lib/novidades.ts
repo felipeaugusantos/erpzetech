@@ -7,6 +7,17 @@ export interface Novidade {
 /** Notas de versão para o cliente. Adicione a mais nova no topo a cada publicação. */
 export const NOVIDADES: Novidade[] = [
   {
+    versao: "2026.12.12",
+    data: "2026-12-12",
+    itens: [
+      "Clínica: registro MAPA no cadastro do profissional e nas receitas, com identificação do pet, tutor e endereço preservada na emissão.",
+      "Medicamentos controlados: botão no prontuário, informações adicionais editáveis, numeração anual automática e impressão em duas vias.",
+      "Preparações magistrais: formulação e forma farmacêutica, dados do prescritor e três vias com número MAPA/sequencial/ano (ex.: 12345/00001/26).",
+      "Histórico de receitas: filtro de medicamentos controlados; cancelamentos preservam a numeração, sem reutilizar números.",
+      "As receitas geradas não têm assinatura digital e não substituem a notificação ou o receituário oficial exigido; a via assinada deve ser guardada pelo prescritor.",
+    ],
+  },
+  {
     versao: "2026.12.10",
     data: "2026-12-10",
     itens: [
