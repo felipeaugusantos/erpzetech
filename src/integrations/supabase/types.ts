@@ -1422,6 +1422,33 @@ export type Database = {
           },
         ]
       }
+      clinica_documento_sequencias: {
+        Row: {
+          ano: number
+          tenant_id: string
+          ultimo: number
+        }
+        ComputedFields: never
+        Insert: {
+          ano: number
+          tenant_id: string
+          ultimo: number
+        }
+        Update: {
+          ano?: number
+          tenant_id?: string
+          ultimo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clinica_documento_sequencias_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clinica_exames_exclusoes: {
         Row: {
           data_coleta: string | null
@@ -12148,15 +12175,20 @@ export type Database = {
           cancelado_em: string | null
           cancelado_motivo: string | null
           cliente_id: string
+          controlado: boolean
           corpo: string | null
           created_at: string
           crmv: string
           crmv_uf: string
           emitido_em: string
           id: string
+          identificacao_emissao: Json | null
           itens: NonNullable<Json>
           numero: number
+          numero_notificacao: string | null
+          orgao_notificacao: string | null
           pet_id: string
+          registro_mapa: string | null
           situacao: string
           tenant_id: string
           tipo: string
@@ -12171,15 +12203,20 @@ export type Database = {
           cancelado_em?: string | null
           cancelado_motivo?: string | null
           cliente_id: string
+          controlado?: boolean
           corpo?: string | null
           created_at?: string
           crmv: string
           crmv_uf: string
           emitido_em?: string
           id?: string
+          identificacao_emissao?: Json | null
           itens?: NonNullable<Json>
           numero: number
+          numero_notificacao?: string | null
+          orgao_notificacao?: string | null
           pet_id: string
+          registro_mapa?: string | null
           situacao?: string
           tenant_id?: string
           tipo: string
@@ -12193,15 +12230,20 @@ export type Database = {
           cancelado_em?: string | null
           cancelado_motivo?: string | null
           cliente_id?: string
+          controlado?: boolean
           corpo?: string | null
           created_at?: string
           crmv?: string
           crmv_uf?: string
           emitido_em?: string
           id?: string
+          identificacao_emissao?: Json | null
           itens?: NonNullable<Json>
           numero?: number
+          numero_notificacao?: string | null
+          orgao_notificacao?: string | null
           pet_id?: string
+          registro_mapa?: string | null
           situacao?: string
           tenant_id?: string
           tipo?: string
@@ -14029,6 +14071,7 @@ export type Database = {
           id: string
           nome: string
           profile_id: string | null
+          registro_mapa: string | null
           tenant_id: string
           updated_at: string
         }
@@ -14047,6 +14090,7 @@ export type Database = {
           id?: string
           nome: string
           profile_id?: string | null
+          registro_mapa?: string | null
           tenant_id?: string
           updated_at?: string
         }
@@ -14064,6 +14108,7 @@ export type Database = {
           id?: string
           nome?: string
           profile_id?: string | null
+          registro_mapa?: string | null
           tenant_id?: string
           updated_at?: string
         }
@@ -19001,6 +19046,10 @@ export type Database = {
       clinica_reforcos_pendentes: {
         Args: { p_atraso?: number; p_janela?: number }
         Returns: Json
+      }
+      clinica_registro_mapa_salvar: {
+        Args: { p_registro: string }
+        Returns: undefined
       }
       clinica_servicos_consulta: {
         Args: Record<PropertyKey, never>

@@ -7,6 +7,7 @@ import {
   FilePlus2,
   FlaskConical,
   Plus,
+  Pill,
   Printer,
   Trash2,
   TriangleAlert,
@@ -41,6 +42,7 @@ import {
   TIPOS_DOCUMENTO,
   dataPorExtenso,
   faltaParaEmitir,
+  faltaControleReceita,
   itemReceitaVazio,
   marcadoresPendentes,
   montarTextoDocumento,
@@ -58,7 +60,13 @@ import { hojeISO } from "@/lib/financeiro";
 import { ESPECIES, rotulo } from "@/lib/pet";
 
 type Contexto = {
-  veterinario: { id: string; nome: string; crmv: string; crmv_uf: string };
+  veterinario: {
+    id: string;
+    nome: string;
+    crmv: string;
+    crmv_uf: string;
+    registro_mapa?: string | null;
+  };
   clinica: string | null;
   modelos: (ModeloDocumento & { id: string })[];
 };
@@ -92,6 +100,7 @@ export function DocumentosClinicos({
 }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const [controleInicial, setControleInicial] = useState(false);
   const [novo, setNovo] = useState<TipoDocumento | null>(null);
   const [laudoTeste, setLaudoTeste] = useState(false);
   useEffect(() => {
@@ -180,6 +189,17 @@ export function DocumentosClinicos({
             size="sm"
             variant="outline"
             className="min-h-11"
+            onClick={() => {
+              setControleInicial(true);
+              setNovo("receita");
+            }}
+          >
+            <Pill className="size-4" /> Medicamentos controlados
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="min-h-11"
             onClick={() => setLaudoTeste(true)}
           >
             <FlaskConical className="size-4" /> Laudo FIV / FeLV
@@ -195,7 +215,9 @@ export function DocumentosClinicos({
           <Select
             value=""
             onValueChange={(v) =>
-              v === "fiv_felv" ? setLaudoTeste(true) : setNovo(v as TipoDocumento)
+              v === "fiv_felv"
+                ? setLaudoTeste(true)
+                : (setControleInicial(false), setNovo(v as TipoDocumento))
             }
           >
             <SelectTrigger className="min-h-11 w-full sm:w-56">
@@ -261,15 +283,17 @@ export function DocumentosClinicos({
                       Cancelar
                     </Button>
                   )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="min-h-11 text-destructive"
-                    aria-label={`Excluir ${d.titulo}`}
-                    onClick={() => setExcluindo(d)}
-                  >
-                    <Trash2 className="size-4" /> Excluir
-                  </Button>
+                  {!d.controlado && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="min-h-11 text-destructive"
+                      aria-label={`Excluir ${d.titulo}`}
+                      onClick={() => setExcluindo(d)}
+                    >
+                      <Trash2 className="size-4" /> Excluir
+                    </Button>
+                  )}
                 </div>
               </li>
             ))}
@@ -280,14 +304,19 @@ export function DocumentosClinicos({
       {novo && (
         <EmitirDocumento
           tipo={novo}
+          controleInicial={controleInicial}
           petId={petId}
           {...(atendimentoId ? { atendimentoId } : {})}
           pet={pet}
           tutor={tutor}
-          onFechar={() => setNovo(null)}
+          onFechar={() => {
+            setNovo(null);
+            setControleInicial(false);
+          }}
           onEmitido={(id) => {
             const tipoEmitido = novo;
             setNovo(null);
+            setControleInicial(false);
             void qc.invalidateQueries({ queryKey: ["clinica-documentos"] });
             // solicitação de exames vai direto para a impressão da relação
             if (tipoEmitido === "solicitacao_exame" && id)
@@ -374,6 +403,7 @@ export function DocumentosClinicos({
 
 function EmitirDocumento({
   tipo,
+  controleInicial,
   petId,
   atendimentoId,
   pet,
@@ -382,6 +412,7 @@ function EmitirDocumento({
   onEmitido,
 }: {
   tipo: TipoDocumento;
+  controleInicial: boolean;
   petId: string;
   atendimentoId?: string;
   pet: { nome: string; especie: string; raca: string | null };
@@ -407,11 +438,30 @@ function EmitirDocumento({
       return modelosReceitaDaResposta(data);
     },
   });
-  const [titulo, setTitulo] = useState(TITULO_PADRAO[tipo]);
+  const [titulo, setTitulo] = useState(
+    controleInicial ? "Receita de Controle Especial" : TITULO_PADRAO[tipo],
+  );
   const [texto, setTexto] = useState("");
   const [receita, setReceita] = useState<ItemReceitaForm[]>([
-    { ...itemReceitaVazio(), controlado: false },
+    { ...itemReceitaVazio(), controlado: controleInicial },
   ]);
+  const [mapaEditado, setMapaEditado] = useState<string | null>(null);
+  const mapa = mapaEditado ?? ctx.data?.veterinario.registro_mapa ?? "";
+  const [notificacao, setNotificacao] = useState("");
+  const [orgao, setOrgao] = useState("");
+  const salvarMapa = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc("clinica_registro_mapa_salvar", { p_registro: mapa });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Registro MAPA salvo no seu cadastro");
+      void qc.invalidateQueries({ queryKey: ["clinica-documento-contexto"] });
+      void qc.invalidateQueries({ queryKey: ["pet-profissionais"] });
+    },
+    onError: (e: Error) =>
+      toast.error("Não foi possível salvar o MAPA", { description: e.message }),
+  });
   const [exames, setExames] = useState<ItemExame[]>([]);
   const modelosExame = useQuery({
     queryKey: ["clinica-exame-modelos-lista"],
@@ -462,7 +512,9 @@ function EmitirDocumento({
     exames,
   });
   const controlado = tipo === "receita" && receita.some((i) => i.controlado);
-  const bloqueado = falta.length > 0 || pendentes.length > 0 || controlado;
+  const faltaControle = controlado ? faltaControleReceita(mapa, receita, notificacao, orgao) : [];
+  const bloqueado =
+    falta.length > 0 || pendentes.length > 0 || faltaControle.length > 0 || Boolean(ctx.error);
 
   const emitir = useMutation({
     mutationFn: async () => {
@@ -488,6 +540,13 @@ function EmitirDocumento({
           ...(atendimentoId ? { atendimento_id: atendimentoId } : {}),
           titulo,
           corpo: texto_final,
+          registro_mapa: mapa.trim() || null,
+          ...(controlado
+            ? {
+                numero_notificacao: notificacao.trim() || null,
+                orgao_notificacao: orgao.trim() || null,
+              }
+            : {}),
           itens,
         },
       });
@@ -563,8 +622,8 @@ function EmitirDocumento({
     setTexto(m.orientacoes ?? "");
     setReceita(
       m.itens.length > 0
-        ? m.itens.map((i) => ({ ...i, controlado: false }))
-        : [{ ...itemReceitaVazio(), controlado: false }],
+        ? m.itens.map((i) => ({ ...i, controlado: controleInicial }))
+        : [{ ...itemReceitaVazio(), controlado: controleInicial }],
     );
   }
 
@@ -630,14 +689,66 @@ function EmitirDocumento({
                 )}
                 <div
                   role="note"
-                  className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+                  className="flex items-start gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm text-muted-foreground"
                 >
                   <TriangleAlert className="mt-0.5 size-4 shrink-0" />
                   <span>
-                    Medicamento de controle especial (tarja preta ou vermelha) exige receituário
-                    próprio e assinatura qualificada: este sistema ainda não emite essa receita.
+                    Controle interno, sem assinatura digital. A numeração do sistema não substitui a
+                    notificação oficial exigida pelo MAPA ou pela Vigilância Sanitária. Confira o
+                    receituário e a assinatura aplicáveis ao medicamento antes de dispensar.
                   </span>
                 </div>
+                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                  <div>
+                    <Label htmlFor="doc-mapa">Seu registro MAPA</Label>
+                    <Input
+                      id="doc-mapa"
+                      maxLength={80}
+                      value={mapa}
+                      onChange={(e) => setMapaEditado(e.target.value)}
+                    />
+                  </div>
+                  <Button
+                    variant="outline"
+                    disabled={salvarMapa.isPending || !mapa.trim()}
+                    onClick={() => salvarMapa.mutate()}
+                  >
+                    Salvar meu registro MAPA
+                  </Button>
+                </div>
+                {controlado && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div>
+                      <Label htmlFor="doc-notificacao">
+                        Nº da notificação oficial (se aplicável)
+                      </Label>
+                      <Input
+                        id="doc-notificacao"
+                        maxLength={80}
+                        value={notificacao}
+                        onChange={(e) => setNotificacao(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="doc-orgao">Órgão da notificação</Label>
+                      <Select
+                        value={orgao || "nenhum"}
+                        onValueChange={(v) => setOrgao(v === "nenhum" ? "" : v)}
+                      >
+                        <SelectTrigger id="doc-orgao">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="nenhum">Não informada</SelectItem>
+                          <SelectItem value="MAPA/SIPEAGRO">MAPA/SIPEAGRO</SelectItem>
+                          <SelectItem value="Vigilância Sanitária/SNCR">
+                            Vigilância Sanitária/SNCR
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                )}
                 {receita.map((i, idx) => (
                   <div key={idx} className="space-y-2 rounded-md border border-border p-3">
                     <div className="grid gap-2 sm:grid-cols-2">
@@ -699,7 +810,7 @@ function EmitirDocumento({
                       <div>
                         <Label>Quantidade</Label>
                         <Input
-                          placeholder="Ex.: 1 caixa"
+                          placeholder={controlado ? "Ex.: 1 caixa (uma caixa)" : "Ex.: 1 caixa"}
                           value={i.quantidade ?? ""}
                           onChange={(e) =>
                             setReceita(
@@ -742,13 +853,13 @@ function EmitirDocumento({
                   variant="outline"
                   size="sm"
                   onClick={() =>
-                    setReceita([...receita, { ...itemReceitaVazio(), controlado: false }])
+                    setReceita([...receita, { ...itemReceitaVazio(), controlado: controleInicial }])
                   }
                 >
                   <Plus className="size-4" /> Outro medicamento
                 </Button>
                 <div>
-                  <Label htmlFor="doc-orient">Orientações ao tutor</Label>
+                  <Label htmlFor="doc-orient">Orientações e informações adicionais</Label>
                   <Textarea
                     id="doc-orient"
                     rows={3}
@@ -938,10 +1049,8 @@ function EmitirDocumento({
                 Troque ou apague: {pendentes.join(", ")} (marcador sem valor).
               </p>
             )}
-            {controlado && (
-              <p className="text-sm text-destructive">
-                Tire o medicamento de controle especial: este sistema não emite essa receita.
-              </p>
+            {faltaControle.length > 0 && (
+              <p className="text-sm text-destructive">Falta: {faltaControle.join(", ")}.</p>
             )}
             {falta.length > 0 && (
               <p className="text-sm text-muted-foreground">Falta: {falta.join(", ")}.</p>

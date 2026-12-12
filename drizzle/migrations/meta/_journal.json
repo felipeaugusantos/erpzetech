@@ -1191,6 +1191,27 @@
       "when": 1797045167152,
       "tag": "0169_clinica_receita_endereco_tutor",
       "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1797045781192,
+      "tag": "0170_clinica_controlados_registro_mapa",
+      "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1797045909113,
+      "tag": "0171_clinica_controlados_identificacao_leitura",
+      "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1797045994637,
+      "tag": "0172_clinica_sequencias_bloqueio_direto",
+      "breakpoints": true
     }
   ]
 }

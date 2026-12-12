@@ -1,5 +1,5 @@
 // Receituário e documentos da clínica sem dependência de tela: tipos, modelos iniciais e montagem do texto.
-// As regras de verdade (perfil Veterinário, imutabilidade, numeração, recusa de controlado) ficam no banco.
+// As regras de verdade (perfil Veterinário, imutabilidade, numeração e registro de controlado) ficam no banco.
 
 export type TipoDocumento = "receita" | "atestado" | "termo" | "solicitacao_exame";
 
@@ -16,6 +16,7 @@ export type ItemReceita = {
   via?: string;
   duracao?: string;
   quantidade?: string;
+  controlado?: boolean;
 };
 export type ItemExame = { exame: string; observacao?: string };
 
@@ -32,6 +33,10 @@ export type DocumentoClinico = {
   cancelado_em: string | null;
   cancelado_motivo: string | null;
   atendimento_id: string | null;
+  controlado?: boolean;
+  registro_mapa?: string | null;
+  numero_notificacao?: string | null;
+  orgao_notificacao?: string | null;
   veterinario: { id: string; nome: string; crmv: string; crmv_uf: string };
   pet: {
     id: string;
@@ -82,6 +87,7 @@ export type ResumoDocumento = {
   atendimento_id: string | null;
   /** Só quem emitiu cancela: vem do banco, que compara com o veterinário da conta. */
   pode_cancelar: boolean;
+  controlado?: boolean;
 };
 
 export type ModeloDocumento = {
@@ -105,6 +111,36 @@ export function enderecoDoTutor(t: DocumentoClinico["tutor"]): string {
   ]
     .filter(Boolean)
     .join(" — ");
+}
+
+/** A numeração interna é compartilhada; a notificação oficial é uma referência separada. */
+export function receitaControlada(d: {
+  controlado?: boolean;
+  itens?: { controlado?: boolean }[];
+}): boolean {
+  return d.controlado === true || d.itens?.some((i) => i.controlado === true) === true;
+}
+
+export function viasDoDocumento(d: {
+  controlado?: boolean;
+  itens?: { controlado?: boolean }[];
+}): number[] {
+  return receitaControlada(d) ? [1, 2] : [1];
+}
+
+export function faltaControleReceita(
+  mapa: string,
+  itens: ItemReceita[],
+  notificacao: string,
+  orgao: string,
+): string[] {
+  const falta: string[] = [];
+  if (!mapa.trim()) falta.push("o registro MAPA do veterinário");
+  if (itens.some((i) => i.medicamento.trim() && !i.quantidade?.trim()))
+    falta.push("a quantidade de cada medicamento");
+  if (Boolean(notificacao.trim()) !== Boolean(orgao.trim()))
+    falta.push("número e órgão da notificação juntos");
+  return falta;
 }
 
 const MESES = [

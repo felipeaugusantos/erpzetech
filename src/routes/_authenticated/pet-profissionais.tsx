@@ -83,6 +83,7 @@ type Form = {
   /** só para veterinário */
   crmv: string;
   crmv_uf: string;
+  registro_mapa: string;
   /** só para farmacêutico (responsável pelo envio do SNGPC) */
   crf: string;
   crf_uf: string;
@@ -105,6 +106,7 @@ const vazio: Form = {
   ativo: true,
   crmv: "",
   crmv_uf: "",
+  registro_mapa: "",
   crf: "",
   crf_uf: "",
   cpf: "",
@@ -201,7 +203,11 @@ function Profissionais() {
           filial_id: form.filial_id || null,
           ativo: form.ativo,
           ...(form.funcao === "veterinario"
-            ? { crmv: normalizarCrmv(form.crmv), crmv_uf: form.crmv_uf }
+            ? {
+                crmv: normalizarCrmv(form.crmv),
+                crmv_uf: form.crmv_uf,
+                registro_mapa: form.registro_mapa.trim() || null,
+              }
             : {}),
           ...(form.funcao === "farmaceutico"
             ? {
@@ -417,6 +423,7 @@ function Profissionais() {
                             ativo: p.ativo,
                             crmv: p.crmv ?? "",
                             crmv_uf: p.crmv_uf ?? "",
+                            registro_mapa: p.registro_mapa ?? "",
                             crf: p.crf ?? "",
                             crf_uf: p.crf_uf ?? "",
                             cpf: p.cpf ?? "",
@@ -545,6 +552,13 @@ function Profissionais() {
             {form.funcao === "veterinario" && (
               <div className="grid grid-cols-[1fr_6rem] gap-3">
                 <div>
+                  <Label htmlFor="pf-mapa">Registro MAPA</Label>
+                  <Input
+                    id="pf-mapa"
+                    maxLength={80}
+                    value={form.registro_mapa}
+                    onChange={(e) => setForm({ ...form, registro_mapa: e.target.value })}
+                  />
                   <Label htmlFor="pf-crmv">CRMV</Label>
                   <Input
                     id="pf-crmv"

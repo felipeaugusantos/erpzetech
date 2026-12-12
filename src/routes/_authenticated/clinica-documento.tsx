@@ -17,6 +17,8 @@ import {
   dataPorExtenso,
   enderecoDoTutor,
   numeroDoDocumento,
+  receitaControlada,
+  viasDoDocumento,
   textoReceitaWhatsApp,
   type DocumentoClinico,
 } from "@/lib/documentos-clinica";
@@ -29,12 +31,12 @@ export const Route = createFileRoute("/_authenticated/clinica-documento")({
   }),
   head: () => ({
     meta: [
-      { title: "Documento da clínica — EZRA ERP" },
+      { title: "Documento da clínica — ERP Ze Tech" },
       {
         name: "description",
         content: "Receita, atestado, termo ou solicitação de exames para imprimir.",
       },
-      { property: "og:title", content: "Documento da clínica — EZRA ERP" },
+      { property: "og:title", content: "Documento da clínica — ERP Ze Tech" },
       { property: "og:description", content: "Documentos clínicos do paciente para impressão." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -109,6 +111,7 @@ function Documento() {
         .join(" — ")
     : "";
   const tutorDoc = d.tutor.cpf ?? d.tutor.cnpj;
+  const controlado = receitaControlada(d);
   const cancelado = d.situacao === "cancelado";
 
   return (
@@ -118,7 +121,7 @@ function Documento() {
         description={`${d.pet.nome} · tutor(a) ${d.tutor.nome}`}
         actions={
           <div className="flex flex-wrap gap-2">
-            {d.tipo === "receita" && (
+            {d.tipo === "receita" && !controlado && (
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -156,151 +159,203 @@ function Documento() {
 
       <div
         id="documento-impresso"
-        className="relative mx-auto w-full max-w-[800px] bg-card p-8 text-sm leading-relaxed"
+        className="relative mx-auto w-full max-w-[800px] break-words bg-card p-4 text-sm leading-relaxed sm:p-8"
       >
-        {cancelado && (
-          <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-6xl font-bold uppercase text-destructive/20 -rotate-12">
-            Cancelado
-          </p>
-        )}
-
-        <div
-          className="mb-4 flex items-center gap-4 border-b-2 pb-3"
-          style={corMarca ? { borderColor: corMarca } : undefined}
-        >
-          {logoUrl && (
-            <img
-              src={logoUrl}
-              alt={c?.nome ?? "Logo da clínica"}
-              className="h-16 w-auto max-w-[160px] object-contain"
-            />
-          )}
-          <div className="min-w-0">
-            <p
-              className="font-display text-lg font-bold uppercase"
-              style={corMarca ? { color: corMarca } : undefined}
-            >
-              {c?.nome ?? "Clínica veterinária"}
-            </p>
-            {c?.razao_social && c.razao_social !== c.nome && (
-              <p className="text-xs text-muted-foreground">{c.razao_social}</p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              {[c?.cnpj ? `CNPJ ${c.cnpj}` : null, c?.telefone, c?.email]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            {endereco && <p className="text-xs text-muted-foreground">{endereco}</p>}
-          </div>
-        </div>
-
-        <div className="mb-4 flex items-baseline justify-between">
-          <p className="font-display text-base font-bold uppercase">
-            {d.titulo === "Laudo FIV / FeLV" ? d.titulo : TIPOS_DOCUMENTO[d.tipo].impresso}
-          </p>
-          <p className="text-xs text-muted-foreground">nº {numeroDoDocumento(d)}</p>
-        </div>
-        {d.titulo !== TIPOS_DOCUMENTO[d.tipo].rotulo && d.titulo !== "Laudo FIV / FeLV" && (
-          <p className="mb-3 font-semibold">{d.titulo}</p>
-        )}
-
-        <div className="mb-4 grid gap-1 rounded-md border border-border p-3 sm:grid-cols-2">
-          <p>
-            <span className="text-muted-foreground">Paciente: </span>
-            <strong>{d.pet.nome}</strong>
-          </p>
-          <p>
-            <span className="text-muted-foreground">Tutor(a): </span>
-            {d.tutor.nome}
-            {tutorDoc ? ` · ${tutorDoc}` : ""}
-          </p>
-          <p className="break-words sm:col-span-2">
-            <span className="text-muted-foreground">Endereço do tutor: </span>
-            {enderecoDoTutor(d.tutor) || "Não registrado nesta emissão"}
-          </p>
-          <p>
-            <span className="text-muted-foreground">Espécie / raça: </span>
-            {rotulo(ESPECIES, d.pet.especie)}
-            {d.pet.raca ? ` · ${d.pet.raca}` : ""}
-          </p>
-          <p>
-            <span className="text-muted-foreground">Sexo / idade: </span>
-            {d.pet.sexo ? (SEXOS[d.pet.sexo] ?? d.pet.sexo) : "—"}
-            {d.pet.nascimento ? ` · ${idadeDoPet(d.pet.nascimento)}` : ""}
-            {d.pet.peso_kg ? ` · ${String(d.pet.peso_kg).replace(".", ",")} kg` : ""}
-          </p>
-        </div>
-
-        {d.tipo === "receita" && (
-          <ol className="mb-4 list-decimal space-y-3 pl-5">
-            {d.itens.map((i, k) => (
-              <li key={k}>
+        {viasDoDocumento(d).map((via, indice) => (
+          <section
+            key={via}
+            className={
+              indice > 0
+                ? "relative min-w-0 overflow-hidden mt-10 border-t border-border pt-8 print:mt-0 print:break-before-page print:border-0"
+                : "relative min-w-0 overflow-hidden"
+            }
+          >
+            {controlado && (
+              <div className="mb-4 border-b border-border pb-3">
                 <p className="font-semibold">
-                  {i.medicamento}
-                  {i.quantidade ? <span className="font-normal"> — {i.quantidade}</span> : null}
+                  Registro interno de prescrição controlada — {via}ª via
                 </p>
-                <p>{i.posologia}</p>
-                {(i.via || i.duracao) && (
-                  <p className="text-xs text-muted-foreground">
-                    {[i.via ? `Via ${i.via}` : null, i.duracao ? `Duração: ${i.duracao}` : null]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-
-        {d.tipo === "solicitacao_exame" && (
-          <ul className="mb-4 space-y-1">
-            {d.itens.map((i, k) => (
-              <li key={k}>
-                ☐ <strong>{i.exame}</strong>
-                {i.observacao ? (
-                  <span className="text-muted-foreground"> — {i.observacao}</span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {d.corpo && (
-          <div className="mb-4">
-            {(d.tipo === "receita" || d.tipo === "solicitacao_exame") && (
-              <p className="font-semibold">
-                {d.tipo === "receita" ? "Orientações" : "Indicação clínica"}
+                <p className="text-xs text-muted-foreground">
+                  {via === 1
+                    ? "Arquivo da clínica / retenção conforme exigência aplicável"
+                    : "Cópia do tutor"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Não substitui a notificação ou o receituário oficial exigido. Sem assinatura
+                  digital.
+                </p>
+              </div>
+            )}
+            {cancelado && (
+              <p className="pointer-events-none absolute inset-x-0 top-32 text-center text-4xl font-bold uppercase text-destructive/20 -rotate-12 sm:text-6xl">
+                Cancelado
               </p>
             )}
-            <p className="whitespace-pre-wrap">{d.corpo}</p>
-          </div>
-        )}
 
-        <p className="mt-6">
-          {c?.cidade ? `${c.cidade}, ` : ""}
-          {dataPorExtenso(d.emitido_em)}.
-        </p>
-
-        <div className="mt-12 grid gap-8 sm:grid-cols-2">
-          <div className="border-t border-foreground pt-1 text-center">
-            <p className="font-medium">{d.veterinario.nome}</p>
-            <p className="text-xs">
-              Médico(a) veterinário(a) · CRMV {d.veterinario.crmv}/{d.veterinario.crmv_uf}
-            </p>
-          </div>
-          {d.tipo === "termo" && (
-            <div className="border-t border-foreground pt-1 text-center">
-              <p className="font-medium">{d.tutor.nome}</p>
-              <p className="text-xs">Tutor(a){tutorDoc ? ` · ${tutorDoc}` : ""}</p>
+            <div
+              className="mb-4 flex items-center gap-4 border-b-2 pb-3"
+              style={corMarca ? { borderColor: corMarca } : undefined}
+            >
+              {logoUrl && (
+                <img
+                  src={logoUrl}
+                  alt={c?.nome ?? "Logo da clínica"}
+                  className="h-16 w-auto max-w-[160px] object-contain"
+                />
+              )}
+              <div className="min-w-0">
+                <p
+                  className="font-display text-lg font-bold uppercase"
+                  style={corMarca ? { color: corMarca } : undefined}
+                >
+                  {c?.nome ?? "Clínica veterinária"}
+                </p>
+                {c?.razao_social && c.razao_social !== c.nome && (
+                  <p className="text-xs text-muted-foreground">{c.razao_social}</p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {[c?.cnpj ? `CNPJ ${c.cnpj}` : null, c?.telefone, c?.email]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                {endereco && <p className="text-xs text-muted-foreground">{endereco}</p>}
+              </div>
             </div>
-          )}
-        </div>
 
-        <p className="mt-8 text-[11px] text-muted-foreground">
-          Emitido em {dateBR(d.emitido_em)} pelo EZRA ERP. Documento sem assinatura digital. Campo
-          para assinatura do médico-veterinário.
-          {cancelado ? ` CANCELADO em ${dateBR(d.cancelado_em)}: ${d.cancelado_motivo ?? ""}.` : ""}
-        </p>
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+              <p className="font-display text-base font-bold uppercase">
+                {d.titulo === "Laudo FIV / FeLV" ? d.titulo : TIPOS_DOCUMENTO[d.tipo].impresso}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {controlado ? "Controle interno nº " : "nº "}
+                {numeroDoDocumento(d)}
+              </p>
+            </div>
+            {d.titulo !== TIPOS_DOCUMENTO[d.tipo].rotulo && d.titulo !== "Laudo FIV / FeLV" && (
+              <p className="mb-3 font-semibold">{d.titulo}</p>
+            )}
+
+            {d.registro_mapa && (
+              <p className="mb-2 break-words">Registro MAPA do veterinário: {d.registro_mapa}</p>
+            )}
+            {d.numero_notificacao && (
+              <p className="mb-2 break-words">
+                Notificação oficial informada: {d.numero_notificacao} · {d.orgao_notificacao}
+              </p>
+            )}
+            <div className="mb-4 grid gap-1 rounded-md border border-border p-3 sm:grid-cols-2">
+              <p>
+                <span className="text-muted-foreground">Paciente: </span>
+                <strong>{d.pet.nome}</strong>
+              </p>
+              <p>
+                <span className="text-muted-foreground">Tutor(a): </span>
+                {d.tutor.nome}
+                {tutorDoc ? ` · ${tutorDoc}` : ""}
+              </p>
+              <p className="break-words sm:col-span-2">
+                <span className="text-muted-foreground">Endereço do tutor: </span>
+                {enderecoDoTutor(d.tutor) || "Não registrado nesta emissão"}
+              </p>
+              <p>
+                <span className="text-muted-foreground">Espécie / raça: </span>
+                {rotulo(ESPECIES, d.pet.especie)}
+                {d.pet.raca ? ` · ${d.pet.raca}` : ""}
+              </p>
+              <p>
+                <span className="text-muted-foreground">Sexo / idade: </span>
+                {d.pet.sexo ? (SEXOS[d.pet.sexo] ?? d.pet.sexo) : "—"}
+                {d.pet.nascimento ? ` · ${idadeDoPet(d.pet.nascimento)}` : ""}
+                {d.pet.peso_kg ? ` · ${String(d.pet.peso_kg).replace(".", ",")} kg` : ""}
+              </p>
+            </div>
+
+            {d.tipo === "receita" && (
+              <ol className="mb-4 list-decimal space-y-3 pl-5">
+                {d.itens.map((i, k) => (
+                  <li key={k}>
+                    <p className="font-semibold">
+                      {i.medicamento}
+                      {i.quantidade ? <span className="font-normal"> — {i.quantidade}</span> : null}
+                    </p>
+                    <p>{i.posologia}</p>
+                    {(i.via || i.duracao) && (
+                      <p className="text-xs text-muted-foreground">
+                        {[i.via ? `Via ${i.via}` : null, i.duracao ? `Duração: ${i.duracao}` : null]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+
+            {d.tipo === "solicitacao_exame" && (
+              <ul className="mb-4 space-y-1">
+                {d.itens.map((i, k) => (
+                  <li key={k}>
+                    ☐ <strong>{i.exame}</strong>
+                    {i.observacao ? (
+                      <span className="text-muted-foreground"> — {i.observacao}</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {d.corpo && (
+              <div className="mb-4">
+                {(d.tipo === "receita" || d.tipo === "solicitacao_exame") && (
+                  <p className="font-semibold">
+                    {d.tipo === "receita" ? "Orientações" : "Indicação clínica"}
+                  </p>
+                )}
+                <p className="whitespace-pre-wrap">{d.corpo}</p>
+              </div>
+            )}
+
+            {controlado && (
+              <div className="space-y-2 border-t border-border pt-4 text-xs">
+                <p className="font-semibold">
+                  Identificação do comprador e do fornecedor (preenchimento manual)
+                </p>
+                <p>Comprador: __________________________________ Documento: __________________</p>
+                <p>Endereço: ______________________________________________________________</p>
+                <p>Fornecedor / estabelecimento: _____________________________________________</p>
+                <p>Responsável: __________________ Registro: __________ Data: ________________</p>
+              </div>
+            )}
+            <p className="mt-6">
+              {c?.cidade ? `${c.cidade}, ` : ""}
+              {dataPorExtenso(d.emitido_em)}.
+            </p>
+
+            <div className="mt-12 grid gap-8 sm:grid-cols-2">
+              <div className="border-t border-foreground pt-1 text-center">
+                <p className="font-medium">{d.veterinario.nome}</p>
+                <p className="text-xs">
+                  Médico(a) veterinário(a) · CRMV {d.veterinario.crmv}/{d.veterinario.crmv_uf}
+                  {d.registro_mapa ? ` · MAPA ${d.registro_mapa}` : ""}
+                </p>
+              </div>
+              {d.tipo === "termo" && (
+                <div className="border-t border-foreground pt-1 text-center">
+                  <p className="font-medium">{d.tutor.nome}</p>
+                  <p className="text-xs">Tutor(a){tutorDoc ? ` · ${tutorDoc}` : ""}</p>
+                </div>
+              )}
+            </div>
+
+            <p className="mt-8 text-[11px] text-muted-foreground">
+              Emitido em {dateBR(d.emitido_em)} pelo ERP Ze Tech. Documento sem assinatura digital.
+              Campo para assinatura do médico-veterinário.
+              {cancelado
+                ? ` CANCELADO em ${dateBR(d.cancelado_em)}: ${d.cancelado_motivo ?? ""}.`
+                : ""}
+            </p>
+          </section>
+        ))}
       </div>
     </div>
   );

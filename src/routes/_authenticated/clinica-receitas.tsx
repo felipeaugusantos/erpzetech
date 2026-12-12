@@ -8,10 +8,17 @@ import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { SeletorPeriodo } from "@/components/app/SeletorPeriodo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useModulosCnae } from "@/lib/cnae";
-import { numeroDoDocumento } from "@/lib/documentos-clinica";
+import {
+  enderecoDoTutor,
+  numeroDoDocumento,
+  receitaControlada,
+  type DocumentoClinico,
+} from "@/lib/documentos-clinica";
 import { dateTimeBR } from "@/lib/format";
 import { periodoDoAtalho, type Periodo } from "@/lib/periodo";
 
@@ -38,6 +45,7 @@ type ItemReceita = {
   via?: string;
   duracao?: string;
   quantidade?: string;
+  controlado?: boolean;
 };
 type Receita = {
   id: string;
@@ -51,6 +59,9 @@ type Receita = {
   tutor: string | null;
   veterinario: string | null;
   itens: ItemReceita[];
+  controlado?: boolean;
+  registro_mapa?: string | null;
+  endereco_tutor?: DocumentoClinico["tutor"] | null;
 };
 
 function ReceitasModulo() {
@@ -62,6 +73,7 @@ function ReceitasModulo() {
 
 function Receitas() {
   const [periodo, setPeriodo] = useState<Periodo>(() => periodoDoAtalho("30d"));
+  const [soControlados, setSoControlados] = useState(false);
   const [filtro, setFiltro] = useState("");
   const valido = /^\d{4}-\d{2}-\d{2}$/.test(periodo.de) && /^\d{4}-\d{2}-\d{2}$/.test(periodo.ate);
 
@@ -80,7 +92,7 @@ function Receitas() {
 
   const visiveis = useMemo(() => {
     const t = filtro.trim().toLowerCase();
-    const todas = lista.data ?? [];
+    const todas = (lista.data ?? []).filter((r) => !soControlados || receitaControlada(r));
     if (!t) return todas;
     return todas.filter(
       (r) =>
@@ -88,7 +100,7 @@ function Receitas() {
         (r.tutor ?? "").toLowerCase().includes(t) ||
         r.itens.some((i) => i.medicamento.toLowerCase().includes(t)),
     );
-  }, [lista.data, filtro]);
+  }, [lista.data, filtro, soControlados]);
 
   return (
     <div className="space-y-4">
@@ -97,6 +109,25 @@ function Receitas() {
         description="Receitas emitidas, com os remédios e as doses, para acompanhar o tratamento de cada paciente."
       />
       <SeletorPeriodo periodo={periodo} aoMudar={setPeriodo} />
+      <div className="flex flex-wrap items-center gap-3">
+        <Switch
+          id="receitas-controlados"
+          checked={soControlados}
+          onCheckedChange={setSoControlados}
+        />
+        <Label htmlFor="receitas-controlados">Somente medicamentos controlados</Label>
+        {soControlados && (
+          <Button
+            variant="outline"
+            onClick={() => {
+              const ano = new Date().getFullYear();
+              setPeriodo({ de: `${ano}-01-01`, ate: `${ano}-12-31` });
+            }}
+          >
+            Ano atual
+          </Button>
+        )}
+      </div>
       <Input
         placeholder="Filtrar por pet, tutor ou remédio"
         value={filtro}
@@ -130,6 +161,11 @@ function Receitas() {
                     {r.tutor && (
                       <span className="font-normal text-muted-foreground"> · {r.tutor}</span>
                     )}
+                    {receitaControlada(r) && (
+                      <Badge variant="secondary" className="ml-2">
+                        Controlada · registro interno
+                      </Badge>
+                    )}
                     {r.situacao === "cancelado" && (
                       <Badge variant="destructive" className="ml-2">
                         Cancelada
@@ -141,6 +177,17 @@ function Receitas() {
                     {r.veterinario ? ` · ${r.veterinario}` : ""}
                   </p>
                 </div>
+                {receitaControlada(r) && (
+                  <div className="w-full break-words text-xs text-muted-foreground">
+                    {r.registro_mapa && <p>MAPA do veterinário: {r.registro_mapa}</p>}
+                    <p>
+                      Endereço do tutor:{" "}
+                      {r.endereco_tutor
+                        ? enderecoDoTutor(r.endereco_tutor)
+                        : "Não registrado nesta emissão"}
+                    </p>
+                  </div>
+                )}
                 <Button asChild size="sm" variant="outline">
                   <Link to="/clinica-documento" search={{ id: r.id }}>
                     <Printer className="size-4" /> Abrir / imprimir

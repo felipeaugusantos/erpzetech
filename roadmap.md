@@ -1,5 +1,10 @@
 # Roadmap
 
+## Receitas de medicamentos controlados
+- [x] Registro MAPA salvo no cadastro e na emissão; botão Medicamentos controlados e informações adicionais editáveis.
+- [x] Numeração anual compartilhada, contador permanente sem reutilizar excluídos, filtro de controlados e duas vias na impressão/PDF; notificação oficial separada.
+- [x] 17 testes passaram; emissão 00001/2026 pela tela, PDF e impressão A4 com duas páginas, histórico anual com endereço/MAPA, identidade preservada após mudar cadastros, celular sem transbordamento, cancelamento e sequência 1/2/3/4 sem reutilizar excluído, recusa sem endereço e por administração/visitantes. Receitas fictícias canceladas e clínica/acessos de teste desativados. Não publicado; registro interno não substitui SIPEAGRO/SNCR nem certifica validade.
+
 ## Identificação e número das receitas
 - [x] Nome do pet/tutor preservados; endereço do tutor na impressão e PDF; número com cinco dígitos.
 - [x] Endereço capturado na emissão e imutável; leitura conferida após alterar cadastro do tutor fictício. Receita emitida pela tela, número 00001/2026 e PDF baixado/examinado; computador e celular sem transbordamento; 12 testes passaram. Clínica de teste desativada e receita fictícia cancelada; nenhuma ficha real alterada. Controlados permanecem fora desta entrega; não publicado.
