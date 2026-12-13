@@ -18036,6 +18036,10 @@ export type Database = {
         }
         Returns: string
       }
+      _clinica_anexo_dono_ok: {
+        Args: { p_atend: string; p_exame: string; p_vet: string }
+        Returns: boolean
+      }
       _clinica_anexo_pode_enviar: {
         Args: { p_caminho: string }
         Returns: boolean
