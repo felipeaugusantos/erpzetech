@@ -1233,6 +1233,13 @@
       "when": 1797203751478,
       "tag": "0175_seguranca_suspensao_pets_filiais_anexos_erros",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1797206204994,
+      "tag": "0176_seguranca_exames_suspensao_comissao_propria",
+      "breakpoints": true
     }
   ]
 }

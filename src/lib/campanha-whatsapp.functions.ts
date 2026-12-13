@@ -24,6 +24,9 @@ export const campanhaEnviar = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const db = context.supabase;
+    const perfil = await db.from("profiles").select("ativo").eq("id", context.userId).maybeSingle();
+    if (perfil.error || !perfil.data || perfil.data.ativo === false)
+      throw new Error("Seu acesso está desativado.");
     await exigirAcessoTesteWhatsApp((papel) =>
       db.rpc("has_role", { _user_id: context.userId, _role: papel }),
     ).catch((e: Error) => {

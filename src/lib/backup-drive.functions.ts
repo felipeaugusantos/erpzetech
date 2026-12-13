@@ -99,7 +99,11 @@ export const iniciarBackupDrive = createServerFn({ method: "POST" })
     if (!host && url.hostname === "localhost") throw new Error("Endereço do app não reconhecido.");
     const returnUrl = new URL(
       "/api/public/oauth/backup-drive/return",
-      host ? `https://${host}` : url.origin,
+      host
+        ? `https://${host}`
+        : /^[a-z0-9-]+(\.[a-z0-9-]+)*\.lovable\.app$/i.test(url.hostname)
+          ? url.origin
+          : "https://erpzetech.lovable.app",
     );
     returnUrl.searchParams.set("nonce", nonce);
     const clientAPIKey = process.env["GOOGLE_DRIVE_APP_USER_CONNECTOR_CLIENT_API_KEY"];
