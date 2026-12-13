@@ -18986,6 +18986,10 @@ export type Database = {
         Args: { p_atendimento_id: string; p_castrado: boolean }
         Returns: Json
       }
+      clinica_pet_obito: {
+        Args: { p_data?: string; p_obito: boolean; p_pet_id: string }
+        Returns: undefined
+      }
       clinica_plantao: { Args: Record<PropertyKey, never>; Returns: Json }
       clinica_portal_acessos: { Args: { p_cliente_id?: string }; Returns: Json }
       clinica_portal_convite_criar: {

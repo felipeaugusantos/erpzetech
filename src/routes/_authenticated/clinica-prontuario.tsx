@@ -32,6 +32,7 @@ import { NovoPacienteDialog } from "@/components/app/NovoPacienteDialog";
 import { ModuloBloqueado } from "@/components/app/ModuloCnae";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { PacientesProntuario } from "@/components/app/PacientesProntuario";
+import { ObitoPaciente } from "@/components/app/ObitoPaciente";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,7 +85,12 @@ export const Route = createFileRoute("/_authenticated/clinica-prontuario")({
 
 type Paciente = { id: string; nome: string; especie: string; raca: string | null; tutor: string };
 type Ficha = {
-  pet: PetClinico & { id: string; observacoes: string | null };
+  pet: PetClinico & {
+    id: string;
+    observacoes: string | null;
+    obito?: boolean;
+    obito_em?: string | null;
+  };
   tutor: string;
   atendimentos: AtendimentoClinico[];
 };
@@ -343,6 +349,16 @@ function FichaDoPaciente({ petId }: { petId: string }) {
     <div className="grid gap-4">
       <AlertasConsultaPaciente petId={petId} />
       <div className="min-w-0 overflow-hidden border-y border-border">
+        {p.obito && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-2 bg-pet-obito px-4 py-2 text-sm font-semibold text-pet-obito-foreground"
+          >
+            Em memória
+            {p.obito_em && <span>· Óbito em {p.obito_em.split("-").reverse().join("/")}</span>}
+            <span className="font-normal opacity-80">· Histórico preservado para consulta</span>
+          </div>
+        )}
         {p.alergias && (
           <div
             role="alert"
@@ -415,6 +431,10 @@ function FichaDoPaciente({ petId }: { petId: string }) {
                 <Stethoscope /> Continuar atendimento
               </Link>
             </Button>
+          ) : p.obito ? (
+            <p className="flex items-center text-sm text-muted-foreground">
+              Paciente em memória · novos atendimentos bloqueados
+            </p>
           ) : (
             <Button size="sm" onClick={() => setIniciando(true)}>
               <Stethoscope /> Iniciar atendimento
@@ -445,6 +465,7 @@ function FichaDoPaciente({ petId }: { petId: string }) {
               <Printer /> Imprimir ficha
             </Link>
           </Button>
+          <ObitoPaciente petId={petId} petNome={p.nome} obito={Boolean(p.obito)} />
         </div>
         {abertoDeOutro && (
           <p className="px-4 pt-2 text-xs text-muted-foreground">

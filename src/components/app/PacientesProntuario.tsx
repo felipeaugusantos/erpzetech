@@ -25,6 +25,7 @@ type Paciente = {
   atendimentos: number;
   ultimo_atendimento: string;
   em_atendimento: boolean;
+  obito?: boolean;
   proxima_consulta: string | null;
 };
 type Lista = { total: number; pacientes: Paciente[] };
@@ -117,7 +118,12 @@ export function PacientesProntuario({ aoAbrir }: { aoAbrir: (id: string) => void
                 className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_2.25rem]"
               >
                 <div className="min-w-0">
-                  <h3 className="break-words font-semibold">{p.nome}</h3>
+                  <h3 className="break-words font-semibold">
+                    {p.nome}
+                    {p.obito && (
+                      <Badge className="ml-2 bg-pet-obito text-pet-obito-foreground">Em memória</Badge>
+                    )}
+                  </h3>
                   <p className="break-words text-xs text-muted-foreground">
                     {rotulo(ESPECIES, p.especie)}
                     {p.raca ? ` · ${p.raca}` : ""}
@@ -175,7 +181,12 @@ export function PacientesProntuario({ aoAbrir }: { aoAbrir: (id: string) => void
                   <PawPrint className="size-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="break-words font-semibold">{p.nome}</h3>
+                  <h3 className="break-words font-semibold">
+                    {p.nome}
+                    {p.obito && (
+                      <Badge className="ml-2 bg-pet-obito text-pet-obito-foreground">Em memória</Badge>
+                    )}
+                  </h3>
                   <p className="break-words text-xs text-muted-foreground">
                     {rotulo(ESPECIES, p.especie)}
                     {p.raca ? ` · ${p.raca}` : ""}
