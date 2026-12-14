@@ -1282,6 +1282,13 @@
       "when": 1797252127648,
       "tag": "0182_clinica_receita_assinada",
       "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1797253594749,
+      "tag": "0183_seguranca_os_suspensao",
+      "breakpoints": true
     }
   ]
 }
