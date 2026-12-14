@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/select";
 import { ramosModulo, ramosOutros } from "@/lib/ramo";
 import { contaParaExibir } from "@/lib/usuario-login";
+import { ConfigNumeroReceita } from "@/components/app/ConfigNumeroReceita";
 import { ConfigBoletosCnab } from "@/components/app/ConfigBoletosCnab";
 import { posicaoMenuEmpresa, type PosicaoMenu } from "@/lib/menu-posicao";
 
@@ -204,6 +205,7 @@ function Configuracoes() {
 
         {clinicaLiberada && (
           <TabsContent value="clinica" className="mt-4 space-y-4">
+            <ConfigNumeroReceita />
             <ConfigFichaProntuario />
             <ConfigImportacaoExame />
           </TabsContent>
@@ -431,7 +433,11 @@ function Configuracoes() {
         </TabsContent>
 
         <TabsContent value="boletos" className="mt-4">
-          <ConfigBoletosCnab podeEditar={!!session?.roles.some((r) => ["administrador", "gestor", "financeiro"].includes(r))} />
+          <ConfigBoletosCnab
+            podeEditar={
+              !!session?.roles.some((r) => ["administrador", "gestor", "financeiro"].includes(r))
+            }
+          />
         </TabsContent>
 
         <TabsContent value="perfil" className="mt-4">

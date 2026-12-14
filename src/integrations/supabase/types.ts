@@ -19053,6 +19053,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      clinica_receita_sequencia: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      clinica_receita_sequencia_definir: {
+        Args: { p_proximo: number }
+        Returns: Json
+      }
       clinica_receitas: {
         Args: { p_ate: string; p_de: string; p_pet_id?: string }
         Returns: Json
