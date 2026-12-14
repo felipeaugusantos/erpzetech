@@ -1247,6 +1247,13 @@
       "when": 1797213165041,
       "tag": "0177_seguranca_fiscal_papeis_restauracao",
       "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1797251197341,
+      "tag": "0178_seguranca_suspensao_pedidos_filial_cotacao_restauracao",
+      "breakpoints": true
     }
   ]
 }
