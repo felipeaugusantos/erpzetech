@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Pill, Printer } from "lucide-react";
+import { Download, FileText, Pill, Printer } from "lucide-react";
 
 import { ModuloBloqueado } from "@/components/app/ModuloCnae";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
@@ -76,6 +76,7 @@ function Receitas() {
   const [periodo, setPeriodo] = useState<Periodo>(() => periodoDoAtalho("30d"));
   const [soControlados, setSoControlados] = useState(false);
   const [filtro, setFiltro] = useState("");
+  const [relatorio, setRelatorio] = useState(false);
   const valido = /^\d{4}-\d{2}-\d{2}$/.test(periodo.de) && /^\d{4}-\d{2}-\d{2}$/.test(periodo.ate);
 
   const lista = useQuery({
@@ -103,6 +104,124 @@ function Receitas() {
     );
   }, [lista.data, filtro, soControlados]);
 
+  const relatorioLinhas = useMemo(
+    () =>
+      (lista.data ?? [])
+        .filter((r) => receitaControlada(r))
+        .sort((a, b) => a.ano - b.ano || a.numero - b.numero),
+    [lista.data],
+  );
+
+  function linhaRelatorio(r: Receita) {
+    return {
+      numero: numeroDoDocumento(r),
+      data: dateTimeBR(r.emitido_em),
+      pet: r.pet,
+      tutor: r.tutor ?? "",
+      endereco: r.endereco_tutor ? enderecoDoTutor(r.endereco_tutor) : "Não registrado",
+      medicamentos: r.itens
+        .map((i) => [i.medicamento, i.quantidade].filter(Boolean).join(" — "))
+        .join("; "),
+      veterinario: [r.veterinario, r.registro_mapa ? `MAPA ${r.registro_mapa}` : ""]
+        .filter(Boolean)
+        .join(" · "),
+      situacao: r.situacao === "cancelado" ? "Cancelada" : "Emitida",
+    };
+  }
+
+  function baixarPlanilha() {
+    const cab = [
+      "Número",
+      "Data",
+      "Pet",
+      "Tutor",
+      "Endereço do tutor",
+      "Medicamentos",
+      "Veterinário",
+      "Situação",
+    ];
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const linhas = relatorioLinhas.map((r) => Object.values(linhaRelatorio(r)).map(esc).join(";"));
+    const blob = new Blob(["\ufeff" + [cab.map(esc).join(";"), ...linhas].join("\r\n")], {
+      type: "text/csv;charset=utf-8",
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `relatorio-controlados-${periodo.de}-a-${periodo.ate}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  if (relatorio)
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <Button variant="outline" onClick={() => setRelatorio(false)}>
+            Voltar
+          </Button>
+          <Button onClick={() => window.print()}>
+            <Printer className="size-4" /> Imprimir
+          </Button>
+          <Button variant="outline" onClick={baixarPlanilha} disabled={!relatorioLinhas.length}>
+            <Download className="size-4" /> Baixar planilha
+          </Button>
+        </div>
+        <div>
+          <h1 className="font-display text-xl font-semibold">
+            Relatório de medicamentos controlados
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Período de {periodo.de.split("-").reverse().join("/")} a{" "}
+            {periodo.ate.split("-").reverse().join("/")} · {relatorioLinhas.length} receita(s) em
+            ordem numérica. A numeração recomeça em 00001 a cada ano.
+          </p>
+        </div>
+        {relatorioLinhas.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nenhuma receita controlada no período.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr className="border-b text-left">
+                  {[
+                    "Número",
+                    "Data",
+                    "Pet",
+                    "Tutor",
+                    "Endereço do tutor",
+                    "Medicamentos",
+                    "Veterinário",
+                    "Situação",
+                  ].map((h) => (
+                    <th key={h} className="p-1.5 font-semibold">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {relatorioLinhas.map((r) => {
+                  const l = linhaRelatorio(r);
+                  return (
+                    <tr key={r.id} className="border-b align-top break-inside-avoid">
+                      <td className="p-1.5 whitespace-nowrap font-medium">{l.numero}</td>
+                      <td className="p-1.5 whitespace-nowrap">{l.data}</td>
+                      <td className="p-1.5">{l.pet}</td>
+                      <td className="p-1.5">{l.tutor}</td>
+                      <td className="p-1.5">{l.endereco}</td>
+                      <td className="p-1.5">{l.medicamentos}</td>
+                      <td className="p-1.5">{l.veterinario}</td>
+                      <td className="p-1.5">{l.situacao}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    );
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -128,6 +247,9 @@ function Receitas() {
             Ano atual
           </Button>
         )}
+        <Button variant="outline" onClick={() => setRelatorio(true)} disabled={!valido}>
+          <FileText className="size-4" /> Relatório de controlados
+        </Button>
       </div>
       <Input
         placeholder="Filtrar por pet, tutor ou remédio"
