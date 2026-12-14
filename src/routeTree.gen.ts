@@ -50,6 +50,7 @@ import { Route as AuthenticatedClinicaExamesModelosRouteImport } from './routes/
 import { Route as AuthenticatedClinicaExecucoesRouteImport } from './routes/_authenticated/clinica-execucoes'
 import { Route as AuthenticatedClinicaFichaRouteImport } from './routes/_authenticated/clinica-ficha'
 import { Route as AuthenticatedClinicaFilaRouteImport } from './routes/_authenticated/clinica-fila'
+import { Route as AuthenticatedClinicaFiscalizacaoRouteImport } from './routes/_authenticated/clinica-fiscalizacao'
 import { Route as AuthenticatedClinicaInternacaoRouteImport } from './routes/_authenticated/clinica-internacao'
 import { Route as AuthenticatedClinicaInternacaoHistoricoRouteImport } from './routes/_authenticated/clinica-internacao-historico'
 import { Route as AuthenticatedClinicaLaudosRouteImport } from './routes/_authenticated/clinica-laudos'
@@ -473,6 +474,12 @@ const AuthenticatedClinicaFilaRoute =
   AuthenticatedClinicaFilaRouteImport.update({
     id: '/clinica-fila',
     path: '/clinica-fila',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedClinicaFiscalizacaoRoute =
+  AuthenticatedClinicaFiscalizacaoRouteImport.update({
+    id: '/clinica-fiscalizacao',
+    path: '/clinica-fiscalizacao',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedClinicaInternacaoRoute =
@@ -1623,6 +1630,7 @@ export interface FileRoutesByFullPath {
   '/clinica-execucoes': typeof AuthenticatedClinicaExecucoesRoute
   '/clinica-ficha': typeof AuthenticatedClinicaFichaRoute
   '/clinica-fila': typeof AuthenticatedClinicaFilaRoute
+  '/clinica-fiscalizacao': typeof AuthenticatedClinicaFiscalizacaoRoute
   '/clinica-internacao': typeof AuthenticatedClinicaInternacaoRoute
   '/clinica-internacao-historico': typeof AuthenticatedClinicaInternacaoHistoricoRoute
   '/clinica-laudos': typeof AuthenticatedClinicaLaudosRoute
@@ -1861,6 +1869,7 @@ export interface FileRoutesByTo {
   '/clinica-execucoes': typeof AuthenticatedClinicaExecucoesRoute
   '/clinica-ficha': typeof AuthenticatedClinicaFichaRoute
   '/clinica-fila': typeof AuthenticatedClinicaFilaRoute
+  '/clinica-fiscalizacao': typeof AuthenticatedClinicaFiscalizacaoRoute
   '/clinica-internacao': typeof AuthenticatedClinicaInternacaoRoute
   '/clinica-internacao-historico': typeof AuthenticatedClinicaInternacaoHistoricoRoute
   '/clinica-laudos': typeof AuthenticatedClinicaLaudosRoute
@@ -2101,6 +2110,7 @@ export interface FileRoutesById {
   '/_authenticated/clinica-execucoes': typeof AuthenticatedClinicaExecucoesRoute
   '/_authenticated/clinica-ficha': typeof AuthenticatedClinicaFichaRoute
   '/_authenticated/clinica-fila': typeof AuthenticatedClinicaFilaRoute
+  '/_authenticated/clinica-fiscalizacao': typeof AuthenticatedClinicaFiscalizacaoRoute
   '/_authenticated/clinica-internacao': typeof AuthenticatedClinicaInternacaoRoute
   '/_authenticated/clinica-internacao-historico': typeof AuthenticatedClinicaInternacaoHistoricoRoute
   '/_authenticated/clinica-laudos': typeof AuthenticatedClinicaLaudosRoute
@@ -2341,6 +2351,7 @@ export interface FileRouteTypes {
     | '/clinica-execucoes'
     | '/clinica-ficha'
     | '/clinica-fila'
+    | '/clinica-fiscalizacao'
     | '/clinica-internacao'
     | '/clinica-internacao-historico'
     | '/clinica-laudos'
@@ -2579,6 +2590,7 @@ export interface FileRouteTypes {
     | '/clinica-execucoes'
     | '/clinica-ficha'
     | '/clinica-fila'
+    | '/clinica-fiscalizacao'
     | '/clinica-internacao'
     | '/clinica-internacao-historico'
     | '/clinica-laudos'
@@ -2818,6 +2830,7 @@ export interface FileRouteTypes {
     | '/_authenticated/clinica-execucoes'
     | '/_authenticated/clinica-ficha'
     | '/_authenticated/clinica-fila'
+    | '/_authenticated/clinica-fiscalizacao'
     | '/_authenticated/clinica-internacao'
     | '/_authenticated/clinica-internacao-historico'
     | '/_authenticated/clinica-laudos'
@@ -3333,6 +3346,13 @@ declare module '@tanstack/react-router' {
       path: '/clinica-fila'
       fullPath: '/clinica-fila'
       preLoaderRoute: typeof AuthenticatedClinicaFilaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/clinica-fiscalizacao': {
+      id: '/_authenticated/clinica-fiscalizacao'
+      path: '/clinica-fiscalizacao'
+      fullPath: '/clinica-fiscalizacao'
+      preLoaderRoute: typeof AuthenticatedClinicaFiscalizacaoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/clinica-internacao': {
@@ -4742,6 +4762,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedClinicaExecucoesRoute: typeof AuthenticatedClinicaExecucoesRoute
   AuthenticatedClinicaFichaRoute: typeof AuthenticatedClinicaFichaRoute
   AuthenticatedClinicaFilaRoute: typeof AuthenticatedClinicaFilaRoute
+  AuthenticatedClinicaFiscalizacaoRoute: typeof AuthenticatedClinicaFiscalizacaoRoute
   AuthenticatedClinicaInternacaoRoute: typeof AuthenticatedClinicaInternacaoRoute
   AuthenticatedClinicaInternacaoHistoricoRoute: typeof AuthenticatedClinicaInternacaoHistoricoRoute
   AuthenticatedClinicaLaudosRoute: typeof AuthenticatedClinicaLaudosRoute
@@ -4956,6 +4977,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedClinicaExecucoesRoute: AuthenticatedClinicaExecucoesRoute,
   AuthenticatedClinicaFichaRoute: AuthenticatedClinicaFichaRoute,
   AuthenticatedClinicaFilaRoute: AuthenticatedClinicaFilaRoute,
+  AuthenticatedClinicaFiscalizacaoRoute: AuthenticatedClinicaFiscalizacaoRoute,
   AuthenticatedClinicaInternacaoRoute: AuthenticatedClinicaInternacaoRoute,
   AuthenticatedClinicaInternacaoHistoricoRoute:
     AuthenticatedClinicaInternacaoHistoricoRoute,

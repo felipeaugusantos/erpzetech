@@ -289,6 +289,7 @@ const groups: Group[] = [
       { label: "Prontuário", to: "/clinica-prontuario", icon: Stethoscope },
       { label: "Agenda de exames", to: "/clinica-agenda-exames", icon: CalendarClock },
       { label: "Receitas", to: "/clinica-receitas", icon: ClipboardList },
+      { label: "Fiscalização de controlados", to: "/clinica-fiscalizacao", icon: Scale },
       { label: "Internação", to: "/clinica-internacao", icon: BedDouble },
       { label: "Mapa de execuções", to: "/clinica-execucoes", icon: ClipboardList },
       { label: "Boxes de internação", to: "/clinica-boxes", icon: BedDouble },
@@ -698,7 +699,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 i.to === "/clinica-offline"
               )
                 return souVeterinario;
-              if (i.to === "/clinica-agenda-exames" || i.to === "/clinica-receitas")
+              if (
+                i.to === "/clinica-agenda-exames" ||
+                i.to === "/clinica-receitas" ||
+                i.to === "/clinica-fiscalizacao"
+              )
                 return souVeterinario;
               if (i.to === "/clinica-internacao" || i.to === "/clinica-execucoes")
                 return souVeterinario;
@@ -854,6 +859,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   { label: "Visão por veterinário", to: "/clinica-veterinarios", icon: Users },
                   { label: "Agenda de exames", to: "/clinica-agenda-exames", icon: CalendarClock },
                   { label: "Receitas", to: "/clinica-receitas", icon: ClipboardList },
+                  {
+                    label: "Fiscalização de controlados",
+                    to: "/clinica-fiscalizacao",
+                    icon: Scale,
+                  },
                   { label: "Boxes de internação", to: "/clinica-boxes", icon: BedDouble },
                   { label: "SNGPC", to: "/sngpc", icon: ClipboardList },
                   { label: "Exames", to: "/clinica-exames", icon: ClipboardList },
@@ -915,6 +925,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       "/clinica-veterinarios",
       "/clinica-agenda-exames",
       "/clinica-receitas",
+      "/clinica-fiscalizacao",
       "/sngpc",
     ];
     if (
