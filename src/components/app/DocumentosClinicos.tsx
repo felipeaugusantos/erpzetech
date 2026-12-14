@@ -284,7 +284,7 @@ export function DocumentosClinicos({
                       Cancelar
                     </Button>
                   )}
-                  {!d.controlado && (
+                  {(!d.controlado || d.situacao === "cancelado") && (
                     <Button
                       size="sm"
                       variant="ghost"

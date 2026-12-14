@@ -1261,6 +1261,20 @@
       "when": 1797251727805,
       "tag": "0179_clinica_proximo_numero_receita",
       "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1797251939019,
+      "tag": "0180_clinica_excluir_receita_controlada_cancelada",
+      "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "7",
+      "when": 1797251967320,
+      "tag": "0181_clinica_documento_guarda_controlado_cancelado",
+      "breakpoints": true
     }
   ]
 }
