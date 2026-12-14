@@ -5,6 +5,7 @@ import { Camera, PawPrint, Pencil, Plus, Search, Syringe, Trash2 } from "lucide-
 import { toast } from "sonner";
 
 import { DadosCadastroTutor } from "@/components/app/DadosCadastroTutor";
+import { CompletarTutor } from "@/components/app/CompletarTutor";
 import { ClienteCombobox } from "@/components/app/ClienteCombobox";
 import { RacaCombobox } from "@/components/app/RacaCombobox";
 import {
@@ -649,6 +650,7 @@ function Pets() {
                               .filter(Boolean)
                               .join(" · ") || "Endereço não informado"}
                           </p>
+                          {podeEditar && <CompletarTutor key={t.id} tutor={t} />}
                           <Button asChild variant="link" size="sm" className="h-auto p-0">
                             <Link to="/clientes" search={{ editar: form.cliente_id }}>
                               Editar cadastro do tutor em Clientes
