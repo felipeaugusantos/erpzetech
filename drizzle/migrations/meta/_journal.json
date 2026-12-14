@@ -1296,6 +1296,13 @@
       "when": 1797253984267,
       "tag": "0184_seguranca_os_suspensao_funcoes",
       "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "7",
+      "when": 1797260522728,
+      "tag": "0185_seguranca_fila_clinica_suspensao",
+      "breakpoints": true
     }
   ]
 }
