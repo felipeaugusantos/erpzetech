@@ -25,7 +25,7 @@ export function useImagemUrl(caminho: string | null | undefined) {
     }
     void supabase.storage
       .from(BUCKET)
-      .createSignedUrl(caminho, 3600)
+      .createSignedUrl(caminho, 60)
       .then(({ data }) => {
         if (ativo) setUrl(data?.signedUrl ?? null);
       });

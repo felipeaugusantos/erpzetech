@@ -62,17 +62,17 @@ export function FotosOrdem({
     queryKey: ["lava-fotos", ordemId],
     staleTime: 0,
     gcTime: 0,
-    refetchInterval: 50_000,
+    refetchInterval: 12_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("lr_fotos_da_ordem", { p_ordem_id: ordemId });
       if (error) throw error;
       const lista = (data ?? []) as unknown as Foto[];
       if (lista.length === 0) return [];
-      // links de 60 s (não revogáveis): a lista é renovada antes de expirar,
-      // então uma foto cancelada deixa de abrir em no máximo um minuto
+      // links de 15 s (não revogáveis): a lista é renovada antes de expirar,
+      // então uma foto cancelada deixa de abrir em poucos segundos
       const { data: links } = await supabase.storage.from(BUCKET).createSignedUrls(
         lista.map((f) => f.caminho),
-        60,
+        15,
       );
       return lista.map((f) => ({
         ...f,

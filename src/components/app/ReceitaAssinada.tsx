@@ -32,7 +32,7 @@ export function useReceitasAssinadas(ids: string[]) {
 }
 
 export async function abrirAssinada(caminho: string) {
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(caminho, 30);
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(caminho, 10);
   if (error || !data) {
     toast.error("Não foi possível abrir o arquivo assinado");
     return;

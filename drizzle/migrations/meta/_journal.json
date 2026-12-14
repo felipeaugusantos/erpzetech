@@ -1289,6 +1289,13 @@
       "when": 1797253594749,
       "tag": "0183_seguranca_os_suspensao",
       "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "7",
+      "when": 1797253984267,
+      "tag": "0184_seguranca_os_suspensao_funcoes",
+      "breakpoints": true
     }
   ]
 }

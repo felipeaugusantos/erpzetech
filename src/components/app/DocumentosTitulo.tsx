@@ -92,7 +92,7 @@ export function DocumentosTitulo({
     // Open synchronously to avoid browser pop-up blocking after signing.
     const janela = window.open("about:blank", "_blank");
     if (janela) janela.opener = null;
-    const r = await supabase.storage.from(bucket).createSignedUrl(`${prefixo}/${nome}`, 60);
+    const r = await supabase.storage.from(bucket).createSignedUrl(`${prefixo}/${nome}`, 10);
     if (r.error || !r.data?.signedUrl) {
       janela?.close();
       toast.error("Não foi possível abrir o documento.");

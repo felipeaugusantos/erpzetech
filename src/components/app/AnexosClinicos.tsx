@@ -163,7 +163,7 @@ export function AnexosClinicos({
         const caminho = (info as unknown as { caminho: string }).caminho;
         const { data: link, error: erroLink } = await supabase.storage
           .from(BUCKET)
-          .createSignedUrl(caminho, 20);
+          .createSignedUrl(caminho, 10);
         if (erroLink || !link) throw erroLink ?? new Error("Não foi possível gerar o link");
         if (janela) janela.location.href = link.signedUrl;
         else window.location.href = link.signedUrl;
