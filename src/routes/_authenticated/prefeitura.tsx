@@ -124,7 +124,7 @@ function Prefeitura() {
   const qc = useQueryClient();
   const { data: session } = useSessionData();
   const modulos = useModulosCnae();
-  const isAdmin = (session?.roles ?? []).some((r) => r === "administrador" || r === "gestor");
+  const isAdmin = (session?.roles ?? []).includes("administrador");
   const filiais = session?.filiais ?? [];
   const [filialId, setFilialId] = useState("");
   const [form, setForm] = useState<Form>(daConfig(null));

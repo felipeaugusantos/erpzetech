@@ -464,7 +464,9 @@ export const transmitirNfe = createServerFn({ method: "POST" })
           .in("ncm", ncmsDaNota);
         if (erroTrib) throw erroTrib;
         // ajustes vigentes do cliente (tabela própria; a linha da IBPT acima não é alterada)
-        const { data: ajustes, error: erroAjuste } = await (supabase as any)
+        // a leitura direta é restrita a papéis fiscais; a nota já foi autorizada acima, então lê pelo serviço
+        const { supabaseAdmin: admTrib } = await import("@/integrations/supabase/client.server");
+        const { data: ajustes, error: erroAjuste } = await (admTrib as any)
           .from("tributos_aprox_ajuste")
           .select(
             "ncm, aliq_nacional_federal, aliq_importado_federal, aliq_estadual, aliq_municipal, valido_ate, removido_em",

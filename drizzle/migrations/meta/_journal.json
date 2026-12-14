@@ -1240,6 +1240,13 @@
       "when": 1797206204994,
       "tag": "0176_seguranca_exames_suspensao_comissao_propria",
       "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1797213165041,
+      "tag": "0177_seguranca_fiscal_papeis_restauracao",
+      "breakpoints": true
     }
   ]
 }

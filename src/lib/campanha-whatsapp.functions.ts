@@ -86,6 +86,16 @@ export const campanhaEnviar = createServerFn({ method: "POST" })
     const c = cliente.data;
     if (!c || !c.ativo || c.deleted_at) throw new Error("Tutor não encontrado.");
     if (!c.aceita_mensagens) throw new Error("Este tutor não aceita receber mensagens.");
+    // só tutor com paciente já atendido na clínica: impede usar um cadastro recém-criado para mandar a qualquer número
+    const atendido = await db
+      .from("pet_atendimentos_clinicos")
+      .select("id, pets!inner(cliente_id)")
+      .eq("tenant_id", tenantId)
+      .eq("pets.cliente_id", data.clienteId)
+      .limit(1);
+    if (atendido.error) throw new Error("Não foi possível conferir o tutor.");
+    if (!atendido.data?.length)
+      throw new Error("Campanhas vão só para tutores com animal já atendido na clínica.");
     const numero = telefoneWhatsApp(c.whatsapp || c.telefone);
     if (!numero) throw new Error("Tutor sem WhatsApp válido.");
     const texto = textoCampanha(

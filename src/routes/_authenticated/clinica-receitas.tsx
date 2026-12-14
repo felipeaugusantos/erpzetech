@@ -140,7 +140,11 @@ function Receitas() {
       "Veterinário",
       "Situação",
     ];
-    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const esc = (v: string) => {
+      // neutraliza fórmula de planilha (=, +, -, @, tab, CR) com apóstrofo
+      const t = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+      return `"${t.replace(/"/g, '""')}"`;
+    };
     const linhas = relatorioLinhas.map((r) => Object.values(linhaRelatorio(r)).map(esc).join(";"));
     const blob = new Blob(["\ufeff" + [cab.map(esc).join(";"), ...linhas].join("\r\n")], {
       type: "text/csv;charset=utf-8",
