@@ -1275,6 +1275,13 @@
       "when": 1797251967320,
       "tag": "0181_clinica_documento_guarda_controlado_cancelado",
       "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1797252127648,
+      "tag": "0182_clinica_receita_assinada",
+      "breakpoints": true
     }
   ]
 }

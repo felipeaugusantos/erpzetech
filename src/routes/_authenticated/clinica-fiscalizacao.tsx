@@ -5,6 +5,7 @@ import { Download, Printer } from "lucide-react";
 
 import { ModuloBloqueado } from "@/components/app/ModuloCnae";
 import { PageHeader } from "@/components/app/PageHeader";
+import { useReceitasAssinadas } from "@/components/app/ReceitaAssinada";
 import { SeletorPeriodo } from "@/components/app/SeletorPeriodo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,6 +85,9 @@ function Fiscalizacao() {
       return (data ?? []) as unknown as Receita[];
     },
   });
+  const assinadas = useReceitasAssinadas(
+    (lista.data ?? []).filter((r) => receitaControlada(r)).map((r) => r.id),
+  );
 
   const tabelas = useMemo(() => {
     const t = filtro.trim().toLowerCase();
@@ -101,7 +105,9 @@ function Fiscalizacao() {
       r.endereco_tutor ? enderecoDoTutor(r.endereco_tutor) : "Não registrado";
     const vet = (r: Receita) =>
       [r.veterinario, r.registro_mapa ? `MAPA ${r.registro_mapa}` : ""].filter(Boolean).join(" · ");
-    const sit = (r: Receita) => (r.situacao === "cancelado" ? "Cancelada" : "Emitida");
+    const sit = (r: Receita) =>
+      (r.situacao === "cancelado" ? "Cancelada" : "Emitida") +
+      (assinadas.data?.has(r.id) ? " · assinada digitalmente" : "");
     const receitas = (lista: Receita[]): Tabela => ({
       cab: [
         "Número",
@@ -166,7 +172,7 @@ function Fiscalizacao() {
       magistrais: receitas(ctrl.filter((r) => r.modalidade_receita === "magistral")),
       livro,
     } as Record<string, Tabela>;
-  }, [lista.data, filtro]);
+  }, [lista.data, filtro, assinadas.data]);
 
   const titulos: Record<string, string> = {
     controladas: "Receitas controladas",

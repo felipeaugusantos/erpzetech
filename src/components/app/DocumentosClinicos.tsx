@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ReceitaAssinada, useReceitasAssinadas } from "@/components/app/ReceitaAssinada";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -83,7 +84,7 @@ const TITULO_PADRAO: Record<TipoDocumento, string> = {
 
 /**
  * Receita, atestado, termo de consentimento e solicitação de exames do paciente. Só o veterinário emite e lê.
- * Documento emitido não se altera: errou, cancela (com motivo) e emite outro. Sem assinatura digital: imprime e assina.
+ * Documento emitido não se altera: errou, cancela (com motivo) e emite outro. A receita pode receber o PDF assinado fora (gov.br ou certificado).
  */
 export function DocumentosClinicos({
   petId,
@@ -145,6 +146,9 @@ export function DocumentosClinicos({
       return (data ?? []) as unknown as ResumoDocumento[];
     },
   });
+  const assinadas = useReceitasAssinadas(
+    (lista.data ?? []).filter((d) => d.tipo === "receita").map((d) => d.id),
+  );
 
   /** Fechar por qualquer caminho (Voltar, Esc, fora da janela) apaga o motivo: o próximo cancelamento começa em branco. */
   function fecharCancelamento() {
@@ -266,6 +270,15 @@ export function DocumentosClinicos({
                     <Badge variant="destructive" className="ml-2">
                       Cancelado
                     </Badge>
+                  )}
+                  {d.tipo === "receita" && (
+                    <div className="mt-2">
+                      <ReceitaAssinada
+                        documento={d}
+                        assinada={assinadas.data?.get(d.id)}
+                        podeEnviar={!!d.pode_cancelar && d.situacao !== "cancelado"}
+                      />
+                    </div>
                   )}
                 </div>
                 <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2">

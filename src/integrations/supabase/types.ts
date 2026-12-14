@@ -12132,6 +12132,45 @@ export type Database = {
           },
         ]
       }
+      pet_documento_assinaturas: {
+        Row: {
+          caminho: string
+          created_at: string
+          documento_id: string
+          enviado_por: string
+          id: string
+          nome_arquivo: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          caminho: string
+          created_at?: string
+          documento_id: string
+          enviado_por: string
+          id?: string
+          nome_arquivo: string
+          tenant_id: string
+        }
+        Update: {
+          caminho?: string
+          created_at?: string
+          documento_id?: string
+          enviado_por?: string
+          id?: string
+          nome_arquivo?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_documento_assinaturas_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: true
+            referencedRelation: "pet_documentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pet_documento_modelos: {
         Row: {
           corpo: string
@@ -18045,6 +18084,14 @@ export type Database = {
         Returns: boolean
       }
       _clinica_anexo_pode_ler: { Args: { p_caminho: string }; Returns: boolean }
+      _clinica_assinada_pode_enviar: {
+        Args: { p_caminho: string }
+        Returns: boolean
+      }
+      _clinica_assinada_pode_ler: {
+        Args: { p_caminho: string }
+        Returns: boolean
+      }
       _clinica_atendimento_json: { Args: { p_id: string }; Returns: Json }
       _clinica_documento_json: { Args: { p_id: string }; Returns: Json }
       _clinica_exame_json: { Args: { p_id: string }; Returns: Json }
@@ -19041,6 +19088,10 @@ export type Database = {
         Args: { p_pet_id: string }
         Returns: Json
       }
+      clinica_receita_assinada_registrar: {
+        Args: { p_caminho: string; p_documento: string; p_nome: string }
+        Returns: undefined
+      }
       clinica_receita_modelo_excluir: {
         Args: { p_id: string }
         Returns: undefined
@@ -19064,6 +19115,15 @@ export type Database = {
       clinica_receitas: {
         Args: { p_ate: string; p_de: string; p_pet_id?: string }
         Returns: Json
+      }
+      clinica_receitas_assinadas: {
+        Args: { p_documentos: string[] }
+        Returns: {
+          caminho: string
+          created_at: string
+          documento_id: string
+          nome_arquivo: string
+        }[]
       }
       clinica_reforcos_pendentes: {
         Args: { p_atraso?: number; p_janela?: number }
