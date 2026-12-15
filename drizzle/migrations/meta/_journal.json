@@ -1303,6 +1303,13 @@
       "when": 1797260522728,
       "tag": "0185_seguranca_fila_clinica_suspensao",
       "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1797340278142,
+      "tag": "0186_pedido_cancelado_cancela_nfe_rascunho",
+      "breakpoints": true
     }
   ]
 }

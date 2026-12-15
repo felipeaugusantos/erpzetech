@@ -509,6 +509,8 @@ function PedidoDetalhe() {
       qc.invalidateQueries({ queryKey: ["pedido", id] });
       qc.invalidateQueries({ queryKey: ["pedidos"] });
       qc.invalidateQueries({ queryKey: ["estoque"] });
+      qc.invalidateQueries({ queryKey: ["nfe-do-pedido", id] });
+      qc.invalidateQueries({ queryKey: ["nfe"] });
     },
     onError: (e: Error) => toast.error("Não foi possível avançar", { description: e.message }),
   });
@@ -1372,8 +1374,8 @@ function PedidoDetalhe() {
             <DialogTitle>Cancelar pedido</DialogTitle>
             <DialogDescription>
               A reserva de estoque dos itens não entregues é liberada e as parcelas em aberto são
-              canceladas. Se já houve pagamento recebido ou NF-e autorizada, estorne o recebimento
-              ou cancele a nota antes.
+              canceladas. A nota fiscal ainda não autorizada é cancelada junto. Se já houve
+              pagamento recebido ou NF-e autorizada, estorne o recebimento ou cancele a nota antes.
             </DialogDescription>
           </DialogHeader>
           <div>
