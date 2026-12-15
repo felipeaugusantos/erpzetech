@@ -102,8 +102,7 @@ function BancoMovimentos() {
   const qc = useQueryClient();
   const { data: session } = useSessionData();
   const podeLancar =
-    session?.roles.some((r) => ["administrador", "gestor", "financeiro", "caixa"].includes(r)) ??
-    false;
+    session?.roles.some((r) => ["administrador", "gestor", "financeiro"].includes(r)) ?? false;
   const podeConciliar =
     session?.roles.some((r) => ["administrador", "gestor", "financeiro"].includes(r)) ?? false;
 

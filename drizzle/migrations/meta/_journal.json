@@ -1310,6 +1310,13 @@
       "when": 1797340278142,
       "tag": "0186_pedido_cancelado_cancela_nfe_rascunho",
       "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1797343699408,
+      "tag": "0187_seguranca_banco_lancamento_categorias_suspensao",
+      "breakpoints": true
     }
   ]
 }
