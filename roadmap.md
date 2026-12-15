@@ -1,5 +1,14 @@
 # Roadmap
 
+## Emissão de NF-e pelo ACBrMonitorPLUS (no lugar da API paga)
+Decidido em 15/12: o Monitor fica no computador de cada cliente, com o certificado da própria empresa. A API do ACBr continua como está até a troca ser validada.
+- [ ] Contratar a assinatura ACBr Pro e instalar o ACBrMonitorPLUS num computador de teste: depende do usuário (ainda não tem a assinatura). Sem o programa instalado não há como validar o arquivo da nota.
+- [ ] Escolha do emissor por empresa (API do ACBr ou Monitor no computador da empresa), mantendo a API como padrão.
+- [ ] Fila de notas a emitir por empresa e conector instalado no computador do cliente, que busca a nota, entrega ao Monitor e devolve chave, protocolo, XML e motivo de rejeição; acesso do conector por código próprio de cada empresa.
+- [ ] Arquivo da nota no formato do Monitor (venda, devolução, complementar e ajuste), validado em homologação com o programa real.
+- [ ] Cancelamento, carta de correção, inutilização, consulta de situação, PDF e XML pelo Monitor.
+- [ ] Guia de instalação para o cliente e aviso na tela quando o computador da empresa estiver desligado.
+
 ## Notas da versão 2026.12.12
 - [x] Incluir MAPA, controlados, receitas magistrais em três vias e histórico no aviso, preservando as notas de 10/12 e os limites de assinatura/receituário oficial. Publicação não realizada nesta tarefa; repetição do aviso não diagnosticada.
 
