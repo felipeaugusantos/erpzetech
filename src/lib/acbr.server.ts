@@ -83,7 +83,10 @@ export async function acbr<T = unknown>(
 }
 
 export function mensagemDeErro(json: unknown, status?: number): string {
-  const obj = (json ?? {}) as Record<string, unknown>;
+  const bruto = (json ?? {}) as Record<string, unknown>;
+  // O emissor costuma devolver o erro dentro de "error": { message, errors: [...] }.
+  const interno = bruto["error"];
+  const obj = interno && typeof interno === "object" ? (interno as Record<string, unknown>) : bruto;
   const partes: string[] = [];
   for (const chave of ["mensagem", "message", "detail", "erro", "error_description", "title"]) {
     const valor = obj[chave];
@@ -100,6 +103,9 @@ export function mensagemDeErro(json: unknown, status?: number): string {
         if (typeof m === "string") partes.push(m);
       }
     }
+    // A lista detalha cada campo; o resumo ("Validation failed: ...") só repetiria o mesmo.
+    const detalhadas = partes.filter((p) => !/^validation failed/i.test(p));
+    if (detalhadas.length > 0) partes.splice(0, partes.length, ...new Set(detalhadas));
   }
   if (partes.length === 0)
     partes.push(`O emissor fiscal recusou a requisição${status ? ` (${status})` : ""}.`);
@@ -198,6 +204,17 @@ export const CODIGO_UF: Record<string, number> = {
   SE: 28,
   TO: 17,
 };
+
+/**
+ * Inscrição estadual do emitente no formato aceito pela nota: só os números (2 a 14)
+ * ou a palavra ISENTO. Devolve null quando o cadastro não serve para emitir.
+ */
+export function ieDoEmitente(valor: unknown): string | null {
+  const texto = String(valor ?? "").trim();
+  if (/^isent[oa]$/i.test(texto)) return "ISENTO";
+  const numeros = texto.replace(/\D/g, "");
+  return /^\d{2,14}$/.test(numeros) ? numeros : null;
+}
 
 export function so(valor: unknown): string {
   return String(valor ?? "").replace(/\D/g, "");

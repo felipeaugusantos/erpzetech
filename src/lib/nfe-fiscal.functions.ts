@@ -193,7 +193,8 @@ export const transmitirNfe = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbr, codigoMunicipioPorCep, CODIGO_UF, so, num } = await import("./acbr.server");
+    const { acbr, codigoMunicipioPorCep, CODIGO_UF, ieDoEmitente, so, num } =
+      await import("./acbr.server");
 
     const nota = await carregarNota(supabase, data.nfeId, userId);
     if (nota.situacao === "autorizada") throw new Error("Esta nota já está autorizada pela Sefaz.");
@@ -241,7 +242,11 @@ export const transmitirNfe = createServerFn({ method: "POST" })
     const cnpjEmitente = limparDocumento(String(empresa.cnpj ?? ""));
     if (!cnpjAlfaValido(cnpjEmitente))
       throw new Error("CNPJ da empresa emitente inválido ou ausente.");
-    if (!empresa.inscricao_estadual) throw new Error("Inscrição estadual da empresa ausente.");
+    const ieEmitente = ieDoEmitente(empresa.inscricao_estadual);
+    if (!ieEmitente)
+      throw new Error(
+        "Inscrição estadual da empresa ausente ou inválida. Informe só os números (ou ISENTO) no cadastro da empresa.",
+      );
 
     // Código IBGE do emitente e do destinatário (busca pelo CEP quando faltar).
     let cMunEmit = empresa.codigo_municipio as string | null;
@@ -722,7 +727,7 @@ export const transmitirNfe = createServerFn({ method: "POST" })
         emit: {
           CNPJ: cnpjEmitente,
           xNome: String(empresa.razao_social ?? "").slice(0, 60),
-          IE: so(empresa.inscricao_estadual),
+          IE: ieEmitente,
           CRT: crtNota,
         },
         dest: {
