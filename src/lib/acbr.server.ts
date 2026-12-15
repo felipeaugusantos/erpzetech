@@ -106,27 +106,67 @@ export function mensagemDeErro(json: unknown, status?: number): string {
   return partes.join(" · ").slice(0, 900);
 }
 
-/** Código IBGE do município a partir do CEP (usado quando o cadastro não tem o código). */
+/**
+ * Código IBGE do município a partir do CEP (usado quando o cadastro não tem o código).
+ * A consulta de CEP do emissor fiscal depende do plano contratado e pode ser recusada;
+ * nesse caso valem as bases públicas de CEP, que trazem o mesmo código IBGE.
+ */
 export async function codigoMunicipioPorCep(
   ambiente: Ambiente,
   cep: string,
 ): Promise<{ codigo: string; municipio: string; uf: string } | null> {
   const limpo = (cep ?? "").replace(/\D/g, "");
   if (limpo.length !== 8) return null;
+  const valido = (codigo: unknown) => /^\d{7}$/.test(String(codigo ?? ""));
   try {
     const resposta = await acbr<{ codigo_ibge?: string | number; municipio?: string; uf?: string }>(
       ambiente,
       `/cep/${limpo}`,
     );
-    if (!resposta?.codigo_ibge) return null;
-    return {
-      codigo: String(resposta.codigo_ibge),
-      municipio: String(resposta.municipio ?? ""),
-      uf: String(resposta.uf ?? ""),
-    };
+    if (valido(resposta?.codigo_ibge)) {
+      return {
+        codigo: String(resposta.codigo_ibge),
+        municipio: String(resposta.municipio ?? ""),
+        uf: String(resposta.uf ?? ""),
+      };
+    }
   } catch {
-    return null;
+    // segue para as bases públicas
   }
+  const publica = async (url: string) => {
+    const resposta = await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!resposta.ok) return null;
+    return (await resposta.json()) as Record<string, unknown>;
+  };
+  try {
+    const j = await publica(`https://viacep.com.br/ws/${limpo}/json/`);
+    if (j && valido(j["ibge"])) {
+      return {
+        codigo: String(j["ibge"]),
+        municipio: String(j["localidade"] ?? ""),
+        uf: String(j["uf"] ?? ""),
+      };
+    }
+  } catch {
+    // segue para a próxima base
+  }
+  try {
+    const j = await publica(`https://brasilapi.com.br/api/cep/v2/${limpo}`);
+    const ibge = (j?.["ibge"] ?? {}) as Record<string, unknown>;
+    if (j && valido(ibge["city"])) {
+      return {
+        codigo: String(ibge["city"]),
+        municipio: String(j["city"] ?? ""),
+        uf: String(j["state"] ?? ""),
+      };
+    }
+  } catch {
+    // sem resposta de nenhuma base
+  }
+  return null;
 }
 
 export const CODIGO_UF: Record<string, number> = {
