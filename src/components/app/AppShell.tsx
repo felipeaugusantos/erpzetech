@@ -71,6 +71,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Send,
+  Megaphone,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -820,6 +821,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       { label: "Erros do sistema", to: "/ze-tech-erros", icon: Bug },
       { label: "Monitoramento", to: "/ze-tech-monitoramento", icon: Activity },
       { label: "Radar de legislação", to: "/ze-tech-radar", icon: Radar },
+      { label: "Propagandas do login", to: "/ze-tech-propagandas", icon: Megaphone },
       { label: "Relatório fiscal", to: "/ze-tech-relatorio-fiscal", icon: Percent },
       { label: "Base fiscal (NCM)", to: "/ze-tech-fiscal", icon: Scale },
       { label: "Assistência técnica", to: "/ze-tech-assistencia", icon: Wrench },

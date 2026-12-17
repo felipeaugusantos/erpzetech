@@ -7595,6 +7595,49 @@ export type Database = {
           },
         ]
       }
+      login_propagandas: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          criado_por: string | null
+          fim: string | null
+          id: string
+          imagem_caminho: string
+          inicio: string
+          link: string | null
+          ordem: number
+          titulo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          criado_por?: string | null
+          fim?: string | null
+          id?: string
+          imagem_caminho: string
+          inicio?: string
+          link?: string | null
+          ordem?: number
+          titulo: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          criado_por?: string | null
+          fim?: string | null
+          id?: string
+          imagem_caminho?: string
+          inicio?: string
+          link?: string | null
+          ordem?: number
+          titulo?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       lr_agenda_config: {
         Row: {
           conflito_box: boolean
