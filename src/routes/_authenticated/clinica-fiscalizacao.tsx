@@ -5,6 +5,7 @@ import { Download, Printer } from "lucide-react";
 
 import { ModuloBloqueado } from "@/components/app/ModuloCnae";
 import { PageHeader } from "@/components/app/PageHeader";
+import { PortaisOficiais } from "@/components/app/PortaisOficiais";
 import { useReceitasAssinadas } from "@/components/app/ReceitaAssinada";
 import { SeletorPeriodo } from "@/components/app/SeletorPeriodo";
 import { Button } from "@/components/ui/button";
@@ -199,10 +200,10 @@ function Fiscalizacao() {
       <div className="print:hidden space-y-4">
         <PageHeader
           title="Fiscalização de controlados"
-          description="Consulta somente leitura das receitas controladas, magistrais e do livro de medicamentos, para apresentar à fiscalização."
+          description="Consulta somente leitura das receitas controladas, magistrais e do livro de medicamentos, para apresentar à fiscalização, e atalhos para a legislação e os portais oficiais."
         />
-        <SeletorPeriodo periodo={periodo} aoMudar={setPeriodo} />
-        <div className="flex flex-wrap items-center gap-2">
+        {aba !== "portais" && <SeletorPeriodo periodo={periodo} aoMudar={setPeriodo} />}
+        <div className={aba === "portais" ? "hidden" : "flex flex-wrap items-center gap-2"}>
           <Input
             className="max-w-xs"
             placeholder="Buscar pet, tutor, medicamento ou número"
@@ -224,7 +225,11 @@ function Fiscalizacao() {
               {titulos[k]} ({tabelas[k]?.linhas.length ?? 0})
             </TabsTrigger>
           ))}
+          <TabsTrigger value="portais">Legislação &amp; Portais Oficiais</TabsTrigger>
         </TabsList>
+        <TabsContent value="portais">
+          <PortaisOficiais />
+        </TabsContent>
         {Object.keys(titulos).map((k) => {
           const tb = tabelas[k]!;
           return (
