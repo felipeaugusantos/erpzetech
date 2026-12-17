@@ -2,6 +2,9 @@
 
 ## Radar de legislação (MAPA e NF-e)
 - [x] Leitura diária (06h10 de Brasília) do portal da NF-e e das páginas de legislação de produtos veterinários do MAPA; base inicial de 281 publicações sem chamado; tela Radar de legislação na área da equipe. 6 testes; tela conferida.
+- [x] Avisos à equipe por WhatsApp e e-mail depois do chamado, com quadro de configuração e aviso de teste na tela do radar. 8 testes; tela conferida; e-mail de teste enviado.
+- [ ] Aviso por WhatsApp só sai depois de conectar o número da empresa da equipe no sistema (hoje desconectado e a empresa da equipe não está na lista de empresas liberadas para o WhatsApp) e de cadastrar os números que recebem: depende do usuário.
+- [ ] E-mail para outros endereços da equipe: depende de configurar um domínio de e-mail próprio; hoje vai só ao responsável pelo projeto.
 - [ ] Publicar: a rotina diária só roda no site publicado depois da publicação.
 - [ ] Abertura real de chamado na central ainda não exercitada (evitado para não criar chamado falso); conferir no primeiro caso real ou pelo botão Abrir chamado.
 - [ ] Diário Oficial da União: a busca do DOU mudou de endereço e não foi incluída; hoje o MAPA é acompanhado pela página de legislação do próprio ministério.

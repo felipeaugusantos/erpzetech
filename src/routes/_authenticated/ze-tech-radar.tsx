@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ExternalLink, EyeOff, Radar, RefreshCw, Ticket } from "lucide-react";
+import { BellRing, ExternalLink, EyeOff, Radar, RefreshCw, Send, Ticket } from "lucide-react";
 import { toast } from "sonner";
 
 import { dateBR, dateTimeBR, num } from "@/lib/format";
@@ -11,6 +11,8 @@ import {
   abrirChamadoRadar,
   consultarRadar,
   dispensarRadar,
+  salvarAvisosRadar,
+  testarAvisosRadar,
   verificarRadarAgora,
 } from "@/lib/radar-legislacao.functions";
 import { useSaasOperador } from "@/lib/saas";
@@ -19,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
   TableBody,
@@ -57,6 +60,121 @@ const SITUACOES: Record<string, string> = {
   dispensado: "Dispensado",
 };
 
+type Avisos = {
+  whatsappAtivo: boolean;
+  emailAtivo: boolean;
+  telefones: string[];
+  whatsappConectado: boolean;
+};
+type Canal = { situacao: string; erro: string | null };
+
+const mostrarNumero = (n: string) =>
+  n.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
+
+function resultadoDoCanal(nome: string, c: Canal) {
+  if (c.situacao === "enviado") toast.success(`${nome}: aviso de teste enviado.`);
+  else if (c.situacao === "desligado") toast.info(`${nome}: desligado, nada foi enviado.`);
+  else toast.error(`${nome}: ${c.erro ?? "o aviso não saiu."}`);
+}
+
+function AvisosDaEquipe({ avisos, aoSalvar }: { avisos: Avisos; aoSalvar: () => void }) {
+  const salvar = useServerFn(salvarAvisosRadar);
+  const testar = useServerFn(testarAvisosRadar);
+  const [whatsappAtivo, setWhatsappAtivo] = useState(avisos.whatsappAtivo);
+  const [emailAtivo, setEmailAtivo] = useState(avisos.emailAtivo);
+  const [telefones, setTelefones] = useState(avisos.telefones.map(mostrarNumero).join("\n"));
+  const salvos = avisos.telefones.join(",");
+  useEffect(() => {
+    setWhatsappAtivo(avisos.whatsappAtivo);
+    setEmailAtivo(avisos.emailAtivo);
+    setTelefones(avisos.telefones.map(mostrarNumero).join("\n"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recarrega só quando o que está salvo muda
+  }, [avisos.whatsappAtivo, avisos.emailAtivo, salvos]);
+
+  const gravar = useMutation({
+    mutationFn: () => salvar({ data: { whatsappAtivo, emailAtivo, telefones } }),
+    onSuccess: () => {
+      toast.success("Avisos salvos.");
+      aoSalvar();
+    },
+    onError: (e) =>
+      toast.error(
+        /Número inválido|no máximo/.test(e.message)
+          ? "Confira os números: use DDD e número, um por linha, no máximo 10."
+          : "Não foi possível salvar os avisos.",
+      ),
+  });
+  const teste = useMutation({
+    mutationFn: () => testar(),
+    onSuccess: (r) => {
+      resultadoDoCanal("WhatsApp", r.whatsapp);
+      resultadoDoCanal("E-mail", r.email);
+    },
+    onError: () => toast.error("Não foi possível enviar o aviso de teste."),
+  });
+
+  return (
+    <div className="panel mb-5 p-4">
+      <h2 className="flex items-center gap-2 text-sm font-semibold">
+        <BellRing className="size-4" /> Avisos à equipe
+      </h2>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Quando o chamado de uma publicação nova é aberto, a equipe recebe o título, o link oficial e
+        o número do chamado. Se o chamado não abrir, o aviso sai com o alerta.
+      </p>
+      <div className="mt-4 grid gap-5 md:grid-cols-2">
+        <div className="min-w-0 space-y-2">
+          <div className="flex items-center gap-2">
+            <Switch id="aviso-whatsapp" checked={whatsappAtivo} onCheckedChange={setWhatsappAtivo} />
+            <Label htmlFor="aviso-whatsapp">Avisar por WhatsApp</Label>
+          </div>
+          <Label htmlFor="aviso-telefones" className="text-xs text-muted-foreground">
+            Números que recebem (com DDD, um por linha)
+          </Label>
+          <Textarea
+            id="aviso-telefones"
+            rows={3}
+            value={telefones}
+            onChange={(e) => setTelefones(e.target.value)}
+            placeholder="(16) 90000-0000"
+          />
+          <p
+            className={`text-xs ${avisos.whatsappConectado ? "text-muted-foreground" : "text-destructive"}`}
+          >
+            {avisos.whatsappConectado
+              ? "O aviso sai pelo WhatsApp conectado da empresa da equipe."
+              : "O WhatsApp da empresa da equipe não está conectado no sistema. Enquanto não conectar, o aviso por WhatsApp não sai."}
+          </p>
+        </div>
+        <div className="min-w-0 space-y-2">
+          <div className="flex items-center gap-2">
+            <Switch id="aviso-email" checked={emailAtivo} onCheckedChange={setEmailAtivo} />
+            <Label htmlFor="aviso-email">Avisar por e-mail</Label>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            O e-mail vai para o responsável pelo projeto, no endereço que ele usa para entrar no
+            Lovable, como aviso simples enviado pelo Lovable. Para avisar outros endereços da equipe
+            é preciso configurar um domínio de e-mail próprio.
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button onClick={() => gravar.mutate()} disabled={gravar.isPending}>
+          {gravar.isPending ? "Salvando…" : "Salvar avisos"}
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => teste.mutate()}
+          disabled={teste.isPending || gravar.isPending}
+        >
+          <Send className="mr-1 size-4" />
+          {teste.isPending ? "Enviando…" : "Enviar aviso de teste"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function RadarZeTech() {
   const { data: operador, isLoading: carregandoAcesso } = useSaasOperador();
   const [mostrarBase, setMostrarBase] = useState(false);
@@ -81,6 +199,11 @@ function RadarZeTech() {
       toast.success(
         `Verificação concluída: ${novos} publicação(ões) nova(s), ${r.chamadosAbertos} chamado(s) aberto(s).`,
       );
+      for (const [nome, c] of [
+        ["WhatsApp", r.avisos?.whatsapp],
+        ["E-mail", r.avisos?.email],
+      ] as const)
+        if (c?.situacao === "falha") toast.warning(`Aviso por ${nome} não saiu: ${c.erro ?? ""}`);
       if (comErro > 0) toast.warning(`${comErro} fonte(s) não puderam ser lidas. Veja abaixo.`);
       void atualizar();
     },
@@ -182,6 +305,8 @@ function RadarZeTech() {
         </ul>
       </div>
 
+      {data?.avisos && <AvisosDaEquipe avisos={data.avisos} aoSalvar={() => void atualizar()} />}
+
       <div className="mb-3 flex items-center gap-2">
         <Switch id="radar-base" checked={mostrarBase} onCheckedChange={setMostrarBase} />
         <Label htmlFor="radar-base">Mostrar também o que já existia na primeira leitura</Label>
@@ -247,6 +372,19 @@ function RadarZeTech() {
                       </p>
                     )}
                     {i.erro && <p className="mt-1 max-w-xs text-xs text-destructive">{i.erro}</p>}
+                    {(i.aviso_whatsapp_em || i.aviso_email_em) && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Avisado por{" "}
+                        {[i.aviso_whatsapp_em && "WhatsApp", i.aviso_email_em && "e-mail"]
+                          .filter(Boolean)
+                          .join(" e ")}
+                      </p>
+                    )}
+                    {i.aviso_erro && !(i.aviso_whatsapp_em && i.aviso_email_em) && (
+                      <p className="mt-1 max-w-xs text-xs text-destructive">
+                        Aviso: {i.aviso_erro}
+                      </p>
+                    )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right">
                     {i.situacao !== "chamado_aberto" && (

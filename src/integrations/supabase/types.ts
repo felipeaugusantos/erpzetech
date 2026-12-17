@@ -15579,6 +15579,34 @@ export type Database = {
           },
         ]
       }
+      radar_legislacao_avisos: {
+        Row: {
+          email_ativo: boolean
+          id: boolean
+          telefones: string[]
+          updated_at: string
+          updated_by: string | null
+          whatsapp_ativo: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          email_ativo?: boolean
+          id?: boolean
+          telefones?: string[]
+          updated_at?: string
+          updated_by?: string | null
+          whatsapp_ativo?: boolean
+        }
+        Update: {
+          email_ativo?: boolean
+          id?: boolean
+          telefones?: string[]
+          updated_at?: string
+          updated_by?: string | null
+          whatsapp_ativo?: boolean
+        }
+        Relationships: []
+      }
       radar_legislacao_execucoes: {
         Row: {
           concluido_em: string | null
@@ -15607,6 +15635,9 @@ export type Database = {
       radar_legislacao_itens: {
         Row: {
           area: string
+          aviso_email_em: string | null
+          aviso_erro: string | null
+          aviso_whatsapp_em: string | null
           chamado_id: string | null
           chamado_numero: string | null
           chave: string
@@ -15625,6 +15656,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           area: string
+          aviso_email_em?: string | null
+          aviso_erro?: string | null
+          aviso_whatsapp_em?: string | null
           chamado_id?: string | null
           chamado_numero?: string | null
           chave: string
@@ -15642,6 +15676,9 @@ export type Database = {
         }
         Update: {
           area?: string
+          aviso_email_em?: string | null
+          aviso_erro?: string | null
+          aviso_whatsapp_em?: string | null
           chamado_id?: string | null
           chamado_numero?: string | null
           chave?: string

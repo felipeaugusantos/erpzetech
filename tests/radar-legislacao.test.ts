@@ -95,3 +95,29 @@ test("o chamado identifica a área, o documento oficial e não promete vigência
   assert.match(c.description, /Ajustes em Regras de Validação\./);
   assert.equal(c.priority, "normal");
 });
+
+test("aviso à equipe: números de WhatsApp aceitos, com o 55 acrescentado e sem repetir", async () => {
+  const { lerTelefonesDeAviso, telefoneDeAviso } = await import("../src/lib/radar-legislacao.ts");
+  assert.equal(telefoneDeAviso("(16) 98854-7561"), "5516988547561");
+  assert.equal(telefoneDeAviso("+55 16 98854-7561"), "5516988547561");
+  assert.equal(telefoneDeAviso("98854-7561"), null);
+  assert.deepEqual(lerTelefonesDeAviso("(16) 98854-7561\n5516988547561; 123, 1633334444"), {
+    validos: ["5516988547561", "551633334444"],
+    invalidos: ["123"],
+  });
+});
+
+test("aviso à equipe: leva título, link oficial e o chamado, e alerta quando o chamado não abriu", async () => {
+  const { montarAvisoRadar } = await import("../src/lib/radar-legislacao.ts");
+  const um = montarAvisoRadar([
+    { titulo: "Portaria X", url: "https://gov.br/x", area: "mapa", situacao: "chamado_aberto", chamadoNumero: "57" },
+  ]);
+  assert.equal(um.assunto, "Radar de legislação: 1 publicação nova (MAPA)");
+  assert.match(um.texto, /1\. \[MAPA\] Portaria X\nhttps:\/\/gov\.br\/x\nChamado nº 57 aberto na central\./);
+  const dois = montarAvisoRadar([
+    { titulo: "Portaria X", url: "https://gov.br/x", area: "mapa", situacao: "chamado_aberto", chamadoNumero: null },
+    { titulo: "NT 2027.001", url: "https://svrs/nt", area: "nfe", situacao: "falha", chamadoNumero: null },
+  ]);
+  assert.equal(dois.assunto, "Radar de legislação: 2 publicações novas");
+  assert.match(dois.texto, /2\. \[NF-e\] NT 2027\.001\nhttps:\/\/svrs\/nt\nATENÇÃO: o chamado não abriu/);
+});

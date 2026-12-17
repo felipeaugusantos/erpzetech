@@ -1338,6 +1338,13 @@
       "when": 1797519076326,
       "tag": "0190_seguranca_assinatura_conferencias_contador",
       "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1797520154191,
+      "tag": "0191_radar_legislacao_avisos",
+      "breakpoints": true
     }
   ]
 }

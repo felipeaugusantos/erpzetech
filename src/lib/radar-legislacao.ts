@@ -249,3 +249,72 @@ export function montarChamadoRadar(
     priority: "normal",
   };
 }
+
+// ============ avisos à equipe (WhatsApp e e-mail) ============
+
+/** Quantas publicações cabem em um aviso; o restante sai no aviso seguinte. */
+export const LIMITE_ITENS_POR_AVISO = 10;
+/** Publicação sem aviso há mais dias que isto não é mais avisada (evita disparo atrasado e repetição sem fim). */
+export const DIAS_PARA_AVISAR = 7;
+export const LIMITE_TELEFONES_AVISO = 10;
+
+/** Número de WhatsApp com DDI (só dígitos). Aceita o número brasileiro com DDD e acrescenta o 55. */
+export function telefoneDeAviso(bruto: string): string | null {
+  const d = bruto.replace(/\D/g, "");
+  if (d.length === 10 || d.length === 11) return `55${d}`;
+  if ((d.length === 12 || d.length === 13) && d.startsWith("55")) return d;
+  return null;
+}
+
+/** Lê a lista digitada (um número por linha, vírgula ou ponto e vírgula), sem repetir. */
+export function lerTelefonesDeAviso(texto: string): { validos: string[]; invalidos: string[] } {
+  const validos = new Set<string>();
+  const invalidos: string[] = [];
+  for (const parte of texto.split(/[\n,;]+/)) {
+    const p = parte.trim();
+    if (!p) continue;
+    const n = telefoneDeAviso(p);
+    if (n) validos.add(n);
+    else invalidos.push(p);
+  }
+  return { validos: [...validos], invalidos };
+}
+
+export type ItemAviso = {
+  titulo: string;
+  url: string;
+  area: string;
+  situacao: string;
+  chamadoNumero: string | null;
+};
+
+/** Texto do aviso à equipe: a publicação, o link oficial e o chamado (ou a falta dele). Sem interpretação da norma. */
+export function montarAvisoRadar(itens: ItemAviso[]): { assunto: string; texto: string } {
+  const n = itens.length;
+  const assunto =
+    n === 1
+      ? `Radar de legislação: 1 publicação nova (${ROTULO_AREA[itens[0]!.area as AreaRadar] ?? itens[0]!.area})`
+      : `Radar de legislação: ${n} publicações novas`;
+  const blocos = itens.map((i, k) => {
+    const chamado =
+      i.situacao === "chamado_aberto"
+        ? i.chamadoNumero
+          ? `Chamado nº ${i.chamadoNumero} aberto na central.`
+          : "Chamado aberto na central."
+        : "ATENÇÃO: o chamado não abriu na central. Abra pela tela Radar de legislação.";
+    return [
+      `${k + 1}. [${ROTULO_AREA[i.area as AreaRadar] ?? i.area}] ${i.titulo}`,
+      i.url,
+      chamado,
+    ].join("\n");
+  });
+  const texto = [
+    "Radar de legislação — ERP Ze Tech",
+    n === 1 ? "1 publicação oficial nova:" : `${n} publicações oficiais novas:`,
+    "",
+    blocos.join("\n\n"),
+    "",
+    "O radar só avisa que a publicação apareceu. Leia o documento oficial para avaliar o que muda no sistema.",
+  ].join("\n");
+  return { assunto, texto };
+}

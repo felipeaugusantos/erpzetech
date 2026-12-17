@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/lib/auth-sem-contador";
+import { LIMITE_TELEFONES_AVISO, lerTelefonesDeAviso } from "@/lib/radar-legislacao";
 
 // Painel do radar de legislação: só a equipe Ze Tech. As tabelas são exclusivas da chave de serviço,
 // então toda leitura e ação confere antes o acesso de operador da pessoa.
@@ -47,4 +48,42 @@ export const dispensarRadar = createServerFn({ method: "POST" })
     const { dispensarItem } = await import("@/lib/radar-legislacao.server");
     await dispensarItem(data.id);
     return { ok: true };
+  });
+
+export const salvarAvisosRadar = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        whatsappAtivo: z.boolean(),
+        emailAtivo: z.boolean(),
+        telefones: z.string().max(600),
+      })
+      .strict()
+      .transform((v, ctx) => {
+        const { validos, invalidos } = lerTelefonesDeAviso(v.telefones);
+        if (invalidos.length > 0)
+          ctx.addIssue({ code: "custom", message: `Número inválido: ${invalidos[0]}` });
+        if (validos.length > LIMITE_TELEFONES_AVISO)
+          ctx.addIssue({
+            code: "custom",
+            message: `Cadastre no máximo ${LIMITE_TELEFONES_AVISO} números.`,
+          });
+        return { whatsappAtivo: v.whatsappAtivo, emailAtivo: v.emailAtivo, telefones: validos };
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await exigirEquipe(context.supabase);
+    const { salvarConfigDosAvisos } = await import("@/lib/radar-legislacao.server");
+    await salvarConfigDosAvisos(data, context.userId);
+    return { ok: true };
+  });
+
+export const testarAvisosRadar = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await exigirEquipe(context.supabase);
+    const { enviarAvisoDeTeste } = await import("@/lib/radar-legislacao.server");
+    return enviarAvisoDeTeste();
   });

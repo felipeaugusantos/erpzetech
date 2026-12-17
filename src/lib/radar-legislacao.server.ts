@@ -4,11 +4,14 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { ADMIN_EQUIPE_ZE_TECH } from "./equipe-ze-tech";
 import {
   AVISO_MUITAS_NOVIDADES,
+  DIAS_PARA_AVISAR,
   FONTES_RADAR,
+  LIMITE_ITENS_POR_AVISO,
   LIMITE_CHAMADOS_POR_EXECUCAO,
   LIMITE_NOVIDADES_POR_FONTE,
   LIMITE_TENTATIVAS_CHAMADO,
   lerFonte,
+  montarAvisoRadar,
   montarChamadoRadar,
   separarNovidades,
   type FonteRadar,
@@ -29,10 +32,17 @@ export type ResumoFonte = {
   via: "direta" | "leitor" | null;
   erro: string | null;
 };
+export type ResultadoCanal = {
+  situacao: "enviado" | "desligado" | "nada" | "falha";
+  itens: number;
+  erro: string | null;
+};
+export type ResultadoAvisos = { whatsapp: ResultadoCanal; email: ResultadoCanal };
 export type ResumoExecucao = {
   fontes: ResumoFonte[];
   chamadosAbertos: number;
   chamadosComFalha: number;
+  avisos?: ResultadoAvisos;
 };
 
 async function baixarDireto(url: string): Promise<string> {
@@ -298,6 +308,7 @@ export async function rodarRadar(origem: "agendada" | "manual"): Promise<ResumoE
     console.error("[radar] chamados", e);
     resumo.chamadosComFalha = -1;
   }
+  resumo.avisos = await enviarAvisosPendentes();
   if (execucao.data)
     await supabaseAdmin
       .from("radar_legislacao_execucoes")
@@ -318,7 +329,10 @@ export async function abrirChamadoDoItem(
   if (error || !data) throw new Error("Publicação não encontrada.");
   if (data.situacao === "chamado_aberto") return { ok: true, erro: null };
   const ok = await abrirChamado(data, await identidadeDoRadar());
-  if (ok) return { ok, erro: null };
+  if (ok) {
+    await enviarAvisosPendentes();
+    return { ok, erro: null };
+  }
   const depois = await supabaseAdmin
     .from("radar_legislacao_itens")
     .select("erro")
@@ -340,13 +354,13 @@ export async function painelDoRadar(mostrarBase: boolean) {
   let consulta = supabaseAdmin
     .from("radar_legislacao_itens")
     .select(
-      "id, fonte, area, titulo, resumo, url, publicado_em, situacao, chamado_numero, erro, tentativas, created_at",
+      "id, fonte, area, titulo, resumo, url, publicado_em, situacao, chamado_numero, erro, tentativas, created_at, aviso_whatsapp_em, aviso_email_em, aviso_erro",
     )
     .order("created_at", { ascending: false })
     .order("id")
     .limit(300);
   if (!mostrarBase) consulta = consulta.neq("situacao", "base");
-  const [itens, base, execucoes] = await Promise.all([
+  const [itens, base, execucoes, avisos] = await Promise.all([
     consulta,
     supabaseAdmin
       .from("radar_legislacao_itens")
@@ -357,10 +371,12 @@ export async function painelDoRadar(mostrarBase: boolean) {
       .select("id, origem, iniciado_em, concluido_em, resumo")
       .order("iniciado_em", { ascending: false })
       .limit(1),
+    configDosAvisos(),
   ]);
   if (itens.error || execucoes.error) throw new Error("Não foi possível consultar o radar.");
   const ultima = execucoes.data?.[0] ?? null;
   return {
+    avisos,
     itens: itens.data ?? [],
     totalBase: base.count ?? 0,
     ultima: ultima
@@ -371,5 +387,199 @@ export async function painelDoRadar(mostrarBase: boolean) {
           resumo: ultima.resumo as unknown as ResumoExecucao | Record<string, never>,
         }
       : null,
+  };
+}
+
+// ============ avisos à equipe (WhatsApp e e-mail) ============
+
+export type ConfigAvisos = {
+  whatsappAtivo: boolean;
+  emailAtivo: boolean;
+  telefones: string[];
+  /** o número da empresa da equipe Ze Tech está conectado no sistema (é por ele que o aviso sai) */
+  whatsappConectado: boolean;
+};
+
+const WHATSAPP_DESCONECTADO =
+  "O WhatsApp da empresa da equipe Ze Tech não está conectado no sistema. Conecte o número em WhatsApp para os avisos saírem.";
+
+async function instanciaDaEquipe(): Promise<{ instancia: string; conectada: boolean } | null> {
+  const perfil = await supabaseAdmin
+    .from("profiles")
+    .select("tenant_id")
+    .eq("id", ADMIN_EQUIPE_ZE_TECH)
+    .maybeSingle();
+  if (!perfil.data?.tenant_id) return null;
+  const wa = await supabaseAdmin
+    .from("wa_config")
+    .select("instancia, estado")
+    .eq("tenant_id", perfil.data.tenant_id)
+    .maybeSingle();
+  if (!wa.data?.instancia) return null;
+  return { instancia: wa.data.instancia, conectada: wa.data.estado === "conectada" };
+}
+
+export async function configDosAvisos(): Promise<ConfigAvisos> {
+  const [cfg, inst] = await Promise.all([
+    supabaseAdmin
+      .from("radar_legislacao_avisos")
+      .select("whatsapp_ativo, email_ativo, telefones")
+      .maybeSingle(),
+    instanciaDaEquipe(),
+  ]);
+  if (cfg.error) throw new Error("Não foi possível ler a configuração dos avisos.");
+  return {
+    whatsappAtivo: cfg.data?.whatsapp_ativo ?? true,
+    emailAtivo: cfg.data?.email_ativo ?? true,
+    telefones: cfg.data?.telefones ?? [],
+    whatsappConectado: inst?.conectada ?? false,
+  };
+}
+
+export async function salvarConfigDosAvisos(
+  dados: { whatsappAtivo: boolean; emailAtivo: boolean; telefones: string[] },
+  userId: string,
+): Promise<void> {
+  const { error } = await supabaseAdmin.from("radar_legislacao_avisos").upsert({
+    id: true,
+    whatsapp_ativo: dados.whatsappAtivo,
+    email_ativo: dados.emailAtivo,
+    telefones: dados.telefones,
+    updated_at: new Date().toISOString(),
+    updated_by: userId,
+  });
+  if (error) throw new Error("Não foi possível salvar a configuração dos avisos.");
+}
+
+/** Envia o texto a cada número pelo WhatsApp da equipe. Vale como enviado quando ao menos um número recebeu. */
+async function enviarPorWhatsApp(texto: string, telefones: string[]): Promise<string | null> {
+  if (telefones.length === 0) return "Nenhum número de WhatsApp cadastrado para receber o aviso.";
+  const inst = await instanciaDaEquipe();
+  if (!inst?.conectada) return WHATSAPP_DESCONECTADO;
+  const { configEvolution } = await import("./whatsapp.server");
+  const { enviarTexto } = await import("./whatsapp-evolution");
+  let cfg;
+  try {
+    cfg = configEvolution();
+  } catch (e) {
+    return (e as Error).message;
+  }
+  let entregues = 0;
+  let ultimo = "";
+  for (const numero of telefones) {
+    try {
+      await enviarTexto(cfg, inst.instancia, numero, texto);
+      entregues++;
+    } catch (e) {
+      ultimo = (e as Error).message;
+      console.error(`[radar] aviso por WhatsApp não saiu: ${ultimo}`);
+    }
+  }
+  return entregues > 0 ? null : `O WhatsApp recusou o envio (${ultimo}).`;
+}
+
+/** E-mail ao responsável pelo projeto (único destinatário possível sem domínio de e-mail próprio). */
+async function enviarPorEmail(assunto: string, texto: string, chave: string): Promise<string | null> {
+  const { notifyOwner } = await import("@lovable.dev/email-js");
+  const r = await notifyOwner(
+    { subject: assunto, text: texto },
+    { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: chave },
+  );
+  console.log("owner notification", JSON.stringify(r));
+  return r.sent ? null : `O e-mail não saiu (${r.message ?? r.reason ?? "motivo não informado"}).`;
+}
+
+type Canal = "whatsapp" | "email";
+const COLUNA_AVISO = { whatsapp: "aviso_whatsapp_em", email: "aviso_email_em" } as const;
+const ROTULO_CANAL = { whatsapp: "WhatsApp", email: "E-mail" } as const;
+
+async function avisarPeloCanal(canal: Canal, cfg: ConfigAvisos): Promise<ResultadoCanal> {
+  if (!(canal === "whatsapp" ? cfg.whatsappAtivo : cfg.emailAtivo))
+    return { situacao: "desligado", itens: 0, erro: null };
+  const desde = new Date(Date.now() - DIAS_PARA_AVISAR * 86400000).toISOString();
+  const { data, error } = await supabaseAdmin
+    .from("radar_legislacao_itens")
+    .select("id, titulo, url, area, situacao, chamado_numero")
+    .or(
+      `situacao.eq.chamado_aberto,and(situacao.eq.falha,tentativas.gte.${LIMITE_TENTATIVAS_CHAMADO})`,
+    )
+    .is(COLUNA_AVISO[canal], null)
+    .gte("updated_at", desde)
+    .order("created_at")
+    .order("id")
+    .limit(LIMITE_ITENS_POR_AVISO);
+  if (error) return { situacao: "falha", itens: 0, erro: error.message };
+  if (!data || data.length === 0) return { situacao: "nada", itens: 0, erro: null };
+  const ids = data.map((l) => l.id);
+  const { assunto, texto } = montarAvisoRadar(
+    data.map((l) => ({
+      titulo: l.titulo,
+      url: l.url,
+      area: l.area,
+      situacao: l.situacao,
+      chamadoNumero: l.chamado_numero,
+    })),
+  );
+  let erro: string | null;
+  try {
+    erro =
+      canal === "whatsapp"
+        ? await enviarPorWhatsApp(texto, cfg.telefones)
+        : // a chave repete enquanto o lote for o mesmo: uma nova tentativa não manda o e-mail duas vezes
+          await enviarPorEmail(assunto, texto, `radar-${ids[0]}-${ids.length}-${ids[ids.length - 1]}`);
+  } catch (e) {
+    erro = (e as Error).message;
+  }
+  const gravar = erro
+    ? { aviso_erro: `${ROTULO_CANAL[canal]}: ${erro}` }
+    : canal === "whatsapp"
+      ? { aviso_whatsapp_em: new Date().toISOString() }
+      : { aviso_email_em: new Date().toISOString() };
+  const marca = await supabaseAdmin.from("radar_legislacao_itens").update(gravar).in("id", ids);
+  if (marca.error) console.error("[radar] não gravou o resultado do aviso", marca.error.message);
+  return erro
+    ? { situacao: "falha", itens: ids.length, erro }
+    : { situacao: "enviado", itens: ids.length, erro: null };
+}
+
+/** Avisa a equipe das publicações com chamado aberto (ou cujo chamado não abriu) que ainda não foram avisadas. */
+export async function enviarAvisosPendentes(): Promise<ResultadoAvisos> {
+  const falha = (e: unknown): ResultadoCanal => ({
+    situacao: "falha",
+    itens: 0,
+    erro: (e as Error).message,
+  });
+  try {
+    const cfg = await configDosAvisos();
+    return {
+      whatsapp: await avisarPeloCanal("whatsapp", cfg).catch(falha),
+      email: await avisarPeloCanal("email", cfg).catch(falha),
+    };
+  } catch (e) {
+    console.error("[radar] avisos", e);
+    return { whatsapp: falha(e), email: falha(e) };
+  }
+}
+
+/** Aviso de teste pelos dois canais ligados, para a equipe conferir que chega. */
+export async function enviarAvisoDeTeste(): Promise<ResultadoAvisos> {
+  const cfg = await configDosAvisos();
+  const texto =
+    "Radar de legislação — ERP Ze Tech\nEste é um aviso de teste. Quando o MAPA ou o portal da NF-e publicar algo novo, o aviso chega por aqui.";
+  const canal = async (ativo: boolean, enviar: () => Promise<string | null>) => {
+    if (!ativo) return { situacao: "desligado", itens: 0, erro: null } as ResultadoCanal;
+    let erro: string | null;
+    try {
+      erro = await enviar();
+    } catch (e) {
+      erro = (e as Error).message;
+    }
+    return { situacao: erro ? "falha" : "enviado", itens: 0, erro } as ResultadoCanal;
+  };
+  return {
+    whatsapp: await canal(cfg.whatsappAtivo, () => enviarPorWhatsApp(texto, cfg.telefones)),
+    email: await canal(cfg.emailAtivo, () =>
+      enviarPorEmail("Radar de legislação: aviso de teste", texto, `radar-teste-${Date.now()}`),
+    ),
   };
 }
