@@ -15560,6 +15560,86 @@ export type Database = {
           },
         ]
       }
+      radar_legislacao_execucoes: {
+        Row: {
+          concluido_em: string | null
+          id: string
+          iniciado_em: string
+          origem: string
+          resumo: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          concluido_em?: string | null
+          id?: string
+          iniciado_em?: string
+          origem?: string
+          resumo?: NonNullable<Json>
+        }
+        Update: {
+          concluido_em?: string | null
+          id?: string
+          iniciado_em?: string
+          origem?: string
+          resumo?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      radar_legislacao_itens: {
+        Row: {
+          area: string
+          chamado_id: string | null
+          chamado_numero: string | null
+          chave: string
+          created_at: string
+          erro: string | null
+          fonte: string
+          id: string
+          publicado_em: string | null
+          resumo: string | null
+          situacao: string
+          tentativas: number
+          titulo: string
+          updated_at: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          area: string
+          chamado_id?: string | null
+          chamado_numero?: string | null
+          chave: string
+          created_at?: string
+          erro?: string | null
+          fonte: string
+          id?: string
+          publicado_em?: string | null
+          resumo?: string | null
+          situacao?: string
+          tentativas?: number
+          titulo: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          area?: string
+          chamado_id?: string | null
+          chamado_numero?: string | null
+          chave?: string
+          created_at?: string
+          erro?: string | null
+          fonte?: string
+          id?: string
+          publicado_em?: string | null
+          resumo?: string | null
+          situacao?: string
+          tentativas?: number
+          titulo?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
       restaurante_chamados: {
         Row: {
           atendido_em: string | null

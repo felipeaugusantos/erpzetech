@@ -215,6 +215,7 @@ import { Route as AuthenticatedZeTechLojasRouteImport } from './routes/_authenti
 import { Route as AuthenticatedZeTechMonitoramentoRouteImport } from './routes/_authenticated/ze-tech-monitoramento'
 import { Route as AuthenticatedZeTechNotasRouteImport } from './routes/_authenticated/ze-tech-notas'
 import { Route as AuthenticatedZeTechPlanosRouteImport } from './routes/_authenticated/ze-tech-planos'
+import { Route as AuthenticatedZeTechRadarRouteImport } from './routes/_authenticated/ze-tech-radar'
 import { Route as AuthenticatedZeTechRelatorioFiscalRouteImport } from './routes/_authenticated/ze-tech-relatorio-fiscal'
 import { Route as AuthenticatedZeTechRelatoriosRouteImport } from './routes/_authenticated/ze-tech-relatorios'
 import { Route as AuthenticatedZeTechRestauracaoRouteImport } from './routes/_authenticated/ze-tech-restauracao'
@@ -241,6 +242,7 @@ import { Route as PortalExameIdRouteImport } from './routes/portal.exame.$id'
 import { Route as PortalReceitaIdRouteImport } from './routes/portal.receita.$id'
 import { Route as ApiPublicHooksBackupClientesRouteImport } from './routes/api.public.hooks.backup-clientes'
 import { Route as ApiPublicHooksCobrancaDiariaRouteImport } from './routes/api.public.hooks.cobranca-diaria'
+import { Route as ApiPublicHooksRadarLegislacaoRouteImport } from './routes/api.public.hooks.radar-legislacao'
 import { Route as ApiPublicHooksWhatsappDespacharRouteImport } from './routes/api.public.hooks.whatsapp-despachar'
 import { Route as ApiPublicShopeeRetornoRouteImport } from './routes/api.public.shopee.retorno'
 import { Route as ApiPublicTvMonitoramentoRouteImport } from './routes/api.public.tv.monitoramento'
@@ -1408,6 +1410,12 @@ const AuthenticatedZeTechPlanosRoute =
     path: '/ze-tech-planos',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedZeTechRadarRoute =
+  AuthenticatedZeTechRadarRouteImport.update({
+    id: '/ze-tech-radar',
+    path: '/ze-tech-radar',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedZeTechRelatorioFiscalRoute =
   AuthenticatedZeTechRelatorioFiscalRouteImport.update({
     id: '/ze-tech-relatorio-fiscal',
@@ -1551,6 +1559,12 @@ const ApiPublicHooksCobrancaDiariaRoute =
   ApiPublicHooksCobrancaDiariaRouteImport.update({
     id: '/api/public/hooks/cobranca-diaria',
     path: '/api/public/hooks/cobranca-diaria',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksRadarLegislacaoRoute =
+  ApiPublicHooksRadarLegislacaoRouteImport.update({
+    id: '/api/public/hooks/radar-legislacao',
+    path: '/api/public/hooks/radar-legislacao',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicHooksWhatsappDespacharRoute =
@@ -1795,6 +1809,7 @@ export interface FileRoutesByFullPath {
   '/ze-tech-monitoramento': typeof AuthenticatedZeTechMonitoramentoRoute
   '/ze-tech-notas': typeof AuthenticatedZeTechNotasRoute
   '/ze-tech-planos': typeof AuthenticatedZeTechPlanosRoute
+  '/ze-tech-radar': typeof AuthenticatedZeTechRadarRoute
   '/ze-tech-relatorio-fiscal': typeof AuthenticatedZeTechRelatorioFiscalRoute
   '/ze-tech-relatorios': typeof AuthenticatedZeTechRelatoriosRoute
   '/ze-tech-restauracao': typeof AuthenticatedZeTechRestauracaoRoute
@@ -1821,6 +1836,7 @@ export interface FileRoutesByFullPath {
   '/pedidos/': typeof AuthenticatedPedidosIndexRoute
   '/api/public/hooks/backup-clientes': typeof ApiPublicHooksBackupClientesRoute
   '/api/public/hooks/cobranca-diaria': typeof ApiPublicHooksCobrancaDiariaRoute
+  '/api/public/hooks/radar-legislacao': typeof ApiPublicHooksRadarLegislacaoRoute
   '/api/public/hooks/whatsapp-despachar': typeof ApiPublicHooksWhatsappDespacharRoute
   '/api/public/shopee/retorno': typeof ApiPublicShopeeRetornoRoute
   '/api/public/tv/monitoramento': typeof ApiPublicTvMonitoramentoRoute
@@ -2034,6 +2050,7 @@ export interface FileRoutesByTo {
   '/ze-tech-monitoramento': typeof AuthenticatedZeTechMonitoramentoRoute
   '/ze-tech-notas': typeof AuthenticatedZeTechNotasRoute
   '/ze-tech-planos': typeof AuthenticatedZeTechPlanosRoute
+  '/ze-tech-radar': typeof AuthenticatedZeTechRadarRoute
   '/ze-tech-relatorio-fiscal': typeof AuthenticatedZeTechRelatorioFiscalRoute
   '/ze-tech-relatorios': typeof AuthenticatedZeTechRelatoriosRoute
   '/ze-tech-restauracao': typeof AuthenticatedZeTechRestauracaoRoute
@@ -2060,6 +2077,7 @@ export interface FileRoutesByTo {
   '/pedidos': typeof AuthenticatedPedidosIndexRoute
   '/api/public/hooks/backup-clientes': typeof ApiPublicHooksBackupClientesRoute
   '/api/public/hooks/cobranca-diaria': typeof ApiPublicHooksCobrancaDiariaRoute
+  '/api/public/hooks/radar-legislacao': typeof ApiPublicHooksRadarLegislacaoRoute
   '/api/public/hooks/whatsapp-despachar': typeof ApiPublicHooksWhatsappDespacharRoute
   '/api/public/shopee/retorno': typeof ApiPublicShopeeRetornoRoute
   '/api/public/tv/monitoramento': typeof ApiPublicTvMonitoramentoRoute
@@ -2275,6 +2293,7 @@ export interface FileRoutesById {
   '/_authenticated/ze-tech-monitoramento': typeof AuthenticatedZeTechMonitoramentoRoute
   '/_authenticated/ze-tech-notas': typeof AuthenticatedZeTechNotasRoute
   '/_authenticated/ze-tech-planos': typeof AuthenticatedZeTechPlanosRoute
+  '/_authenticated/ze-tech-radar': typeof AuthenticatedZeTechRadarRoute
   '/_authenticated/ze-tech-relatorio-fiscal': typeof AuthenticatedZeTechRelatorioFiscalRoute
   '/_authenticated/ze-tech-relatorios': typeof AuthenticatedZeTechRelatoriosRoute
   '/_authenticated/ze-tech-restauracao': typeof AuthenticatedZeTechRestauracaoRoute
@@ -2301,6 +2320,7 @@ export interface FileRoutesById {
   '/_authenticated/pedidos/': typeof AuthenticatedPedidosIndexRoute
   '/api/public/hooks/backup-clientes': typeof ApiPublicHooksBackupClientesRoute
   '/api/public/hooks/cobranca-diaria': typeof ApiPublicHooksCobrancaDiariaRoute
+  '/api/public/hooks/radar-legislacao': typeof ApiPublicHooksRadarLegislacaoRoute
   '/api/public/hooks/whatsapp-despachar': typeof ApiPublicHooksWhatsappDespacharRoute
   '/api/public/shopee/retorno': typeof ApiPublicShopeeRetornoRoute
   '/api/public/tv/monitoramento': typeof ApiPublicTvMonitoramentoRoute
@@ -2516,6 +2536,7 @@ export interface FileRouteTypes {
     | '/ze-tech-monitoramento'
     | '/ze-tech-notas'
     | '/ze-tech-planos'
+    | '/ze-tech-radar'
     | '/ze-tech-relatorio-fiscal'
     | '/ze-tech-relatorios'
     | '/ze-tech-restauracao'
@@ -2542,6 +2563,7 @@ export interface FileRouteTypes {
     | '/pedidos/'
     | '/api/public/hooks/backup-clientes'
     | '/api/public/hooks/cobranca-diaria'
+    | '/api/public/hooks/radar-legislacao'
     | '/api/public/hooks/whatsapp-despachar'
     | '/api/public/shopee/retorno'
     | '/api/public/tv/monitoramento'
@@ -2755,6 +2777,7 @@ export interface FileRouteTypes {
     | '/ze-tech-monitoramento'
     | '/ze-tech-notas'
     | '/ze-tech-planos'
+    | '/ze-tech-radar'
     | '/ze-tech-relatorio-fiscal'
     | '/ze-tech-relatorios'
     | '/ze-tech-restauracao'
@@ -2781,6 +2804,7 @@ export interface FileRouteTypes {
     | '/pedidos'
     | '/api/public/hooks/backup-clientes'
     | '/api/public/hooks/cobranca-diaria'
+    | '/api/public/hooks/radar-legislacao'
     | '/api/public/hooks/whatsapp-despachar'
     | '/api/public/shopee/retorno'
     | '/api/public/tv/monitoramento'
@@ -2995,6 +3019,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ze-tech-monitoramento'
     | '/_authenticated/ze-tech-notas'
     | '/_authenticated/ze-tech-planos'
+    | '/_authenticated/ze-tech-radar'
     | '/_authenticated/ze-tech-relatorio-fiscal'
     | '/_authenticated/ze-tech-relatorios'
     | '/_authenticated/ze-tech-restauracao'
@@ -3021,6 +3046,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pedidos/'
     | '/api/public/hooks/backup-clientes'
     | '/api/public/hooks/cobranca-diaria'
+    | '/api/public/hooks/radar-legislacao'
     | '/api/public/hooks/whatsapp-despachar'
     | '/api/public/shopee/retorno'
     | '/api/public/tv/monitoramento'
@@ -3051,6 +3077,7 @@ export interface RootRouteChildren {
   PortalReceitaIdRoute: typeof PortalReceitaIdRoute
   ApiPublicHooksBackupClientesRoute: typeof ApiPublicHooksBackupClientesRoute
   ApiPublicHooksCobrancaDiariaRoute: typeof ApiPublicHooksCobrancaDiariaRoute
+  ApiPublicHooksRadarLegislacaoRoute: typeof ApiPublicHooksRadarLegislacaoRoute
   ApiPublicHooksWhatsappDespacharRoute: typeof ApiPublicHooksWhatsappDespacharRoute
   ApiPublicShopeeRetornoRoute: typeof ApiPublicShopeeRetornoRoute
   ApiPublicTvMonitoramentoRoute: typeof ApiPublicTvMonitoramentoRoute
@@ -4503,6 +4530,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedZeTechPlanosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/ze-tech-radar': {
+      id: '/_authenticated/ze-tech-radar'
+      path: '/ze-tech-radar'
+      fullPath: '/ze-tech-radar'
+      preLoaderRoute: typeof AuthenticatedZeTechRadarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/ze-tech-relatorio-fiscal': {
       id: '/_authenticated/ze-tech-relatorio-fiscal'
       path: '/ze-tech-relatorio-fiscal'
@@ -4683,6 +4717,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/hooks/cobranca-diaria'
       fullPath: '/api/public/hooks/cobranca-diaria'
       preLoaderRoute: typeof ApiPublicHooksCobrancaDiariaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/radar-legislacao': {
+      id: '/api/public/hooks/radar-legislacao'
+      path: '/api/public/hooks/radar-legislacao'
+      fullPath: '/api/public/hooks/radar-legislacao'
+      preLoaderRoute: typeof ApiPublicHooksRadarLegislacaoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/whatsapp-despachar': {
@@ -4927,6 +4968,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedZeTechMonitoramentoRoute: typeof AuthenticatedZeTechMonitoramentoRoute
   AuthenticatedZeTechNotasRoute: typeof AuthenticatedZeTechNotasRoute
   AuthenticatedZeTechPlanosRoute: typeof AuthenticatedZeTechPlanosRoute
+  AuthenticatedZeTechRadarRoute: typeof AuthenticatedZeTechRadarRoute
   AuthenticatedZeTechRelatorioFiscalRoute: typeof AuthenticatedZeTechRelatorioFiscalRoute
   AuthenticatedZeTechRelatoriosRoute: typeof AuthenticatedZeTechRelatoriosRoute
   AuthenticatedZeTechRestauracaoRoute: typeof AuthenticatedZeTechRestauracaoRoute
@@ -5148,6 +5190,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedZeTechMonitoramentoRoute: AuthenticatedZeTechMonitoramentoRoute,
   AuthenticatedZeTechNotasRoute: AuthenticatedZeTechNotasRoute,
   AuthenticatedZeTechPlanosRoute: AuthenticatedZeTechPlanosRoute,
+  AuthenticatedZeTechRadarRoute: AuthenticatedZeTechRadarRoute,
   AuthenticatedZeTechRelatorioFiscalRoute:
     AuthenticatedZeTechRelatorioFiscalRoute,
   AuthenticatedZeTechRelatoriosRoute: AuthenticatedZeTechRelatoriosRoute,
@@ -5191,6 +5234,7 @@ const rootRouteChildren: RootRouteChildren = {
   PortalReceitaIdRoute: PortalReceitaIdRoute,
   ApiPublicHooksBackupClientesRoute: ApiPublicHooksBackupClientesRoute,
   ApiPublicHooksCobrancaDiariaRoute: ApiPublicHooksCobrancaDiariaRoute,
+  ApiPublicHooksRadarLegislacaoRoute: ApiPublicHooksRadarLegislacaoRoute,
   ApiPublicHooksWhatsappDespacharRoute: ApiPublicHooksWhatsappDespacharRoute,
   ApiPublicShopeeRetornoRoute: ApiPublicShopeeRetornoRoute,
   ApiPublicTvMonitoramentoRoute: ApiPublicTvMonitoramentoRoute,

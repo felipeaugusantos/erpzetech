@@ -1,5 +1,11 @@
 # Roadmap
 
+## Radar de legislação (MAPA e NF-e)
+- [x] Leitura diária (06h10 de Brasília) do portal da NF-e e das páginas de legislação de produtos veterinários do MAPA; base inicial de 281 publicações sem chamado; tela Radar de legislação na área da equipe. 6 testes; tela conferida.
+- [ ] Publicar: a rotina diária só roda no site publicado depois da publicação.
+- [ ] Abertura real de chamado na central ainda não exercitada (evitado para não criar chamado falso); conferir no primeiro caso real ou pelo botão Abrir chamado.
+- [ ] Diário Oficial da União: a busca do DOU mudou de endereço e não foi incluída; hoje o MAPA é acompanhado pela página de legislação do próprio ministério.
+
 ## Emissão de NF-e pelo ACBrMonitorPLUS (no lugar da API paga)
 Decidido em 15/12: o Monitor fica no computador de cada cliente, com o certificado da própria empresa. A API do ACBr continua como está até a troca ser validada.
 - [ ] Contratar a assinatura ACBr Pro e instalar o ACBrMonitorPLUS num computador de teste: depende do usuário (ainda não tem a assinatura). Sem o programa instalado não há como validar o arquivo da nota.
