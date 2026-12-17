@@ -3,7 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileCheck2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { conferirReceitaAssinada } from "@/lib/receita-assinada.functions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -51,6 +53,7 @@ export function ReceitaAssinada({
 }) {
   const qc = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
+  const conferir = useServerFn(conferirReceitaAssinada);
   const enviar = useMutation({
     mutationFn: async (f: File) => {
       if (f.type !== "application/pdf") throw new Error("Envie o PDF assinado");
@@ -62,6 +65,9 @@ export function ReceitaAssinada({
         .from(BUCKET)
         .upload(caminho, f, { contentType: "application/pdf" });
       if (up.error) throw new Error("Não foi possível enviar o arquivo");
+      const conf = await conferir({ data: { caminho } });
+      if (!conf.assinado)
+        throw new Error("Este PDF não tem assinatura digital. Assine o arquivo e envie de novo.");
       const { error } = await supabase.rpc("clinica_receita_assinada_registrar", {
         p_documento: documento.id,
         p_caminho: caminho,

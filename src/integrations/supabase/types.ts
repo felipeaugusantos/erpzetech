@@ -12132,6 +12132,25 @@ export type Database = {
           },
         ]
       }
+      pet_documento_assinatura_conferencias: {
+        Row: {
+          caminho: string
+          conferido_por: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          caminho: string
+          conferido_por: string
+          created_at?: string
+        }
+        Update: {
+          caminho?: string
+          conferido_por?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       pet_documento_assinaturas: {
         Row: {
           caminho: string

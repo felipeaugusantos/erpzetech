@@ -1324,6 +1324,20 @@
       "when": 1797518426797,
       "tag": "0188_radar_legislacao",
       "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1797519010377,
+      "tag": "0189_seguranca_perfil_compras_cotacao_assinatura",
+      "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1797519076326,
+      "tag": "0190_seguranca_assinatura_conferencias_contador",
+      "breakpoints": true
     }
   ]
 }
