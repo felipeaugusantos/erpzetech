@@ -1,0 +1,30 @@
+[Unit]
+Description=Servico de envio a Sefaz (EZRA)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=sefaz
+Group=sefaz
+WorkingDirectory=/opt/sefaz-relay/app/servicos/sefaz-relay
+# O arquivo de ambiente é lido pelo systemd antes de largar os privilégios: pode ser root:root, modo 600.
+EnvironmentFile=/etc/sefaz-relay.env
+ExecStart=/usr/bin/node --openssl-legacy-provider --experimental-strip-types servidor.ts
+Restart=always
+RestartSec=3
+
+# Endurecimento: o serviço só precisa ler o código e abrir conexões de saída.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target
