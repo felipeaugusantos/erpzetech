@@ -18,6 +18,17 @@ Decidido em 15/12: o Monitor fica no computador de cada cliente, com o certifica
 - [ ] Cancelamento, carta de correção, inutilização, consulta de situação, PDF e XML pelo Monitor.
 - [ ] Guia de instalação para o cliente e aviso na tela quando o computador da empresa estiver desligado.
 
+## Emissão de NF-e sem custo (assinatura no sistema + serviço de envio externo)
+Decidido em 19/12: o ACBr Pro é pago e o Cloudflare do Lovable não envia certificado de cliente; o sistema assina o XML e um serviço fora do Lovable fala com a Sefaz por TLS mútuo (`servicos/sefaz-relay`).
+- [x] Assinatura XMLDSig só com `node-forge`, conferida por fora (`scripts/poc-nfe-assinatura`)
+- [x] TLS mútuo com a Sefaz-SP de homologação provado: status do serviço, `cStat 107`
+- [x] Serviço de envio e cliente (`src/lib/sefaz-relay.server.ts`), 7 testes; não publicado
+- [ ] Publicar o serviço (VPS ou máquina própria, HTTPS na frente) e cadastrar `SEFAZ_RELAY_URL` e `SEFAZ_RELAY_TOKEN`: depende do usuário
+- [ ] Guardar o A1 de cada empresa criptografado
+- [ ] Gerar o XML da NF-e, assinar, enviar e tratar recibo/protocolo; validar com nota autorizada em homologação
+- [ ] Cancelamento, carta de correção, inutilização e consulta pelo serviço; demais UFs; NFC-e
+- [ ] Escolha do emissor por empresa (ACBr ou serviço próprio)
+
 ## Notas da versão 2026.12.12
 - [x] Incluir MAPA, controlados, receitas magistrais em três vias e histórico no aviso, preservando as notas de 10/12 e os limites de assinatura/receituário oficial. Publicação não realizada nesta tarefa; repetição do aviso não diagnosticada.
 
