@@ -5195,6 +5195,64 @@ export type Database = {
           },
         ]
       }
+      fiscal_certificados: {
+        Row: {
+          atualizado_em: string
+          chave_versao: number
+          cnpj: string
+          criado_em: string
+          criado_por: string | null
+          fiscal_config_id: string
+          id: string
+          pfx_cifrado: string
+          senha_cifrada: string
+          tenant_id: string
+          validade: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          chave_versao: number
+          cnpj: string
+          criado_em?: string
+          criado_por?: string | null
+          fiscal_config_id: string
+          id?: string
+          pfx_cifrado: string
+          senha_cifrada: string
+          tenant_id: string
+          validade?: string | null
+        }
+        Update: {
+          atualizado_em?: string
+          chave_versao?: number
+          cnpj?: string
+          criado_em?: string
+          criado_por?: string | null
+          fiscal_config_id?: string
+          id?: string
+          pfx_cifrado?: string
+          senha_cifrada?: string
+          tenant_id?: string
+          validade?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiscal_certificados_fiscal_config_id_fkey"
+            columns: ["fiscal_config_id"]
+            isOneToOne: true
+            referencedRelation: "fiscal_config"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fiscal_certificados_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fiscal_config: {
         Row: {
           aliquota_cofins: number
