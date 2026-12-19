@@ -57,6 +57,8 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+      - name: Testes do emissor próprio (ACBrLibNFe)
+        run: npm ci --prefix emissor && npm test --prefix emissor
       - name: Testes de componentes (Vitest)
         run: npm run test:componentes
 

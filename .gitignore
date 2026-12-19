@@ -34,3 +34,7 @@ dist-ssr
 # Python (scripts de geração de tabelas)
 __pycache__/
 *.pyc
+
+# Emissor próprio: dados, certificados e XMLs ficam só no servidor
+emissor/dados/
+emissor/certificados/
