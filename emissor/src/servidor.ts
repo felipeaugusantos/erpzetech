@@ -5,12 +5,15 @@
 import { timingSafeEqual } from "node:crypto";
 import { type IncomingMessage, type Server, type ServerResponse, createServer } from "node:http";
 import { chaveValida, cnpjDaChave } from "./chave.ts";
+import type { CofreCertificados } from "./cofre.ts";
 import type { Ambiente, MotorFiscal, Resultado } from "./motor.ts";
 import { payloadParaXml } from "./xml.ts";
 
 export type OpcoesServidor = {
   motor: MotorFiscal;
   token: string;
+  /** Cofre dos certificados; sem ele as rotas /empresas/<cnpj>/certificado ficam desligadas. */
+  cofre?: CofreCertificados | null;
   /** Ambientes que este emissor aceita. Em produção real só entra "producao" quando você decidir. */
   ambientesPermitidos: Ambiente[];
   registrar?: (evento: string, detalhe: Record<string, unknown>) => void;
@@ -118,6 +121,29 @@ export function criarServidor(o: OpcoesServidor): Server {
           if (autorizado) o.guardar?.(nota.chave, "procNFe.xml", autorizado);
         }
         return resposta(res, 200, paraFormatoAcbrApi(r));
+      }
+
+      const certRota = /^\/empresas\/([0-9A-Z]{14})\/certificado$/.exec(url.pathname);
+      if (certRota) {
+        const cnpj = certRota[1] as string;
+        if (!o.cofre)
+          return resposta(res, 501, { erro: "Cofre de certificados não configurado no emissor." });
+        if (req.method === "GET") return resposta(res, 200, { instalado: o.cofre.existe(cnpj) });
+        if (req.method === "DELETE") {
+          registrar("certificado-removido", { cnpj });
+          return resposta(res, 200, { removido: o.cofre.remover(cnpj) });
+        }
+        if (req.method === "PUT") {
+          const c = (await lerCorpo(req)) as { certificado?: unknown; password?: unknown };
+          const base64 = typeof c.certificado === "string" ? c.certificado : "";
+          const senha = typeof c.password === "string" ? c.password : "";
+          if (!base64 || !senha)
+            return resposta(res, 400, { erro: "Informe o certificado (base64) e a senha." });
+          // a mensagem de erro do cofre nunca repete certificado nem senha
+          o.cofre.guardar(cnpj, Buffer.from(base64, "base64"), senha);
+          registrar("certificado-instalado", { cnpj });
+          return resposta(res, 200, { instalado: true });
+        }
       }
 
       if (req.method === "POST" && url.pathname === "/nfe/inutilizacoes") {

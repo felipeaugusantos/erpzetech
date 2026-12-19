@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { BibliotecaAcbr, type FuncoesAcbr } from "../src/biblioteca-acbr.ts";
+import { PastaCertificados } from "../src/cofre.ts";
 import { MotorAcbrLib } from "../src/motor-acbrlib.ts";
 import { interpretarResposta } from "../src/resposta.ts";
 import { payloadParaXml } from "../src/xml.ts";
@@ -144,7 +145,7 @@ test(
     Object.assign(lib, { configGravada });
     const motor = new MotorAcbrLib({
       biblioteca: lib,
-      pastaCertificados: certs,
+      certificados: new PastaCertificados(certs),
       arquivoConfig: join(pasta, "ACBrLib.ini"),
     });
     assert.equal(lib.nome(), "ACBrLibNFe-Falsa");
@@ -201,7 +202,7 @@ test("sem certificado instalado a emissão recusa antes de qualquer envio", asyn
   });
   const motor = new MotorAcbrLib({
     biblioteca: lib,
-    pastaCertificados: pasta,
+    certificados: new PastaCertificados(pasta),
     arquivoConfig: join(pasta, "x.ini"),
   });
   await assert.rejects(
@@ -209,4 +210,54 @@ test("sem certificado instalado a emissão recusa antes de qualquer envio", asyn
     /Certificado A1 do CNPJ 11222333000181 não está instalado/,
   );
   assert.equal(enviou, false);
+});
+
+test("depois de cada operação o caminho e a senha do certificado saem da configuração da biblioteca", async () => {
+  const pasta = mkdtempSync(join(tmpdir(), "emissor-limpa-"));
+  writeFileSync(join(pasta, "11222333000181.pfx"), "x");
+  writeFileSync(join(pasta, "11222333000181.senha"), "senha-x");
+  const gravados: string[] = [];
+  const nada = () => 0;
+  const resposta =
+    (t: string) =>
+    (...a: unknown[]) => {
+      Buffer.from(t).copy(a[a.length - 2] as Buffer);
+      (a[a.length - 1] as number[])[0] = Buffer.byteLength(t);
+      return 0;
+    };
+  const lib = BibliotecaAcbr.deFuncoes({
+    inicializar: nada,
+    finalizar: nada,
+    nome: nada,
+    carregarXml: nada,
+    assinar: nada,
+    validar: nada,
+    consultar: nada,
+    cancelar: nada,
+    enviarEvento: nada,
+    inutilizar: nada,
+    obterXml: nada,
+    imprimirPdf: nada,
+    limparLista: nada,
+    limparListaEventos: nada,
+    carregarEventoIni: nada,
+    ultimoRetorno: nada,
+    configGravarValor: (...a: unknown[]) => {
+      gravados.push(`${a[1]}=${a[2]}`);
+      return 0;
+    },
+    statusServico: resposta('{"Status":{"CStat":107}}'),
+    enviar: nada,
+  });
+  const motor = new MotorAcbrLib({
+    biblioteca: lib,
+    certificados: new PastaCertificados(pasta),
+    arquivoConfig: join(pasta, "x.ini"),
+    pastaXml: pasta,
+    pastaPdf: pasta,
+  });
+  await motor.statusServico("11222333000181", "SP", "homologacao");
+  const ultimos = gravados.slice(-2);
+  assert.deepEqual(ultimos, ["ArquivoPFX=", "Senha="]);
+  assert.ok(gravados.some((g) => g.startsWith("Senha=senha-x")));
 });

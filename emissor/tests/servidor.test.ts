@@ -8,6 +8,11 @@ type Retorno = Record<string, unknown> & {
 };
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { CofreCertificados } from "../src/cofre.ts";
+import { gerarPfx } from "./pfx.ts";
 import { MotorSimulado } from "../src/motor-simulado.ts";
 import { criarServidor } from "../src/servidor.ts";
 import { payloadAmostra } from "./amostra.ts";
@@ -15,7 +20,14 @@ import { payloadAmostra } from "./amostra.ts";
 const motor = new MotorSimulado();
 const guardados: string[] = [];
 const eventos = new Map<string, unknown>();
+const baseCofre = mkdtempSync(join(tmpdir(), "emissor-srv-cofre-"));
+const cofre = new CofreCertificados({
+  pasta: join(baseCofre, "cofre"),
+  pastaTemporaria: join(baseCofre, "tmp"),
+  chaveHex: "c".repeat(64),
+});
 const servidor = criarServidor({
+  cofre,
   motor,
   token: "segredo-de-teste",
   ambientesPermitidos: ["homologacao"],
@@ -198,3 +210,36 @@ test("XML autorizado e DANFE saem só de nota autorizada, e o XML é guardado na
   assert.equal(pdf.headers.get("content-type"), "application/pdf");
   assert.match(Buffer.from(await pdf.arrayBuffer()).toString(), /^%PDF/);
 });
+
+test(
+  "certificado: instala, consulta e remove; senha errada recusa sem vazar",
+  { skip: gerarPfx("x") === null && "openssl ausente" },
+  async () => {
+    const pfx = gerarPfx("senha-do-teste") as Buffer;
+    const rota = `${base}/empresas/11222333000181/certificado`;
+    assert.deepEqual(await (await fetch(rota, { headers: cab })).json(), { instalado: false });
+    const ruim = await fetch(rota, {
+      method: "PUT",
+      headers: cab,
+      body: JSON.stringify({ certificado: pfx.toString("base64"), password: "errada-secreta" }),
+    });
+    assert.equal(ruim.status, 422);
+    const textoRuim = await ruim.text();
+    assert.equal(textoRuim.includes("errada-secreta"), false);
+    const ok = await fetch(rota, {
+      method: "PUT",
+      headers: cab,
+      body: JSON.stringify({ certificado: pfx.toString("base64"), password: "senha-do-teste" }),
+    });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(await (await fetch(rota, { headers: cab })).json(), { instalado: true });
+    assert.equal(
+      (await fetch(rota, { method: "PUT", headers: cab, body: JSON.stringify({}) })).status,
+      400,
+    );
+    assert.equal((await fetch(rota, { method: "DELETE" })).status, 401);
+    assert.deepEqual(await (await fetch(rota, { method: "DELETE", headers: cab })).json(), {
+      removido: true,
+    });
+  },
+);

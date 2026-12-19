@@ -5,7 +5,8 @@ assina, valida e transmite **direto à SEFAZ** pela ACBrLibNFe. Sem créditos po
 
 **Etapa 1: emitir, consultar, cancelar e ver o status da SEFAZ, só em homologação.**
 **Etapa 2: DANFE (PDF) e XML autorizado, carta de correção e inutilização de numeração.**
-Certificado seguro e notas recebidas (distribuição) são da etapa 3.
+**Etapa 3 (certificado): cofre criptografado dos certificados A1 por CNPJ.**
+Notas recebidas (distribuição DF-e e manifestação) **ainda não foram migradas** e seguem na ACBr API (etapa 4).
 
 ## O que está testado e o que NÃO está
 
@@ -27,14 +28,21 @@ em `ORDEM` de `src/xml.ts`: `NFE_Validar` aponta o campo fora de ordem e o ajust
 1. Baixe a ACBrLibNFe Linux (64 bits) no portal do ACBr Pro e as dependências indicadas no manual
    (OpenSSL, libxml2, libxslt). Guarde em uma pasta só sua, por exemplo `/opt/acbrlib`.
 2. `cd emissor && npm ci`.
-3. Pasta de certificados (modo 700), um par por CNPJ: `<cnpj>.pfx` e `<cnpj>.senha` (modo 600). Para a
-   homologação use o certificado A1 de teste do cliente. **Nunca** coloque certificado no Git.
+3. Certificados: o cliente envia o A1 pela tela de configuração fiscal do ERP e ele vai direto para o **cofre**
+   do emissor (`dados/cofre/<cnpj>.cert`, AES-256-GCM, preso ao CNPJ). Gere a chave mestra uma vez, guarde-a
+   fora do servidor (gerenciador de senhas) e coloque-a só no ambiente do serviço:
+   `openssl rand -hex 32` → `EMISSOR_CHAVE_CERTIFICADOS`. **Sem essa chave os certificados ficam ilegíveis**:
+   faça cópia dela. Aponte `EMISSOR_TMP` para tmpfs (ex.: `/dev/shm/emissor`, modo 700): o `.pfx` em claro só
+   existe durante cada operação e é apagado em seguida. Modo antigo, só para desenvolvimento: sem a chave mestra,
+   `EMISSOR_CERTIFICADOS` aponta uma pasta com `<cnpj>.pfx` e `<cnpj>.senha`. **Nunca** coloque certificado no Git.
 4. Variáveis de ambiente:
 
 | Variável | Para quê |
 |---|---|
 | `ACBRLIB_CAMINHO` | caminho do `.so` (ex.: `/opt/acbrlib/libacbrnfe64.so`) |
-| `EMISSOR_CERTIFICADOS` | pasta com os `.pfx` e `.senha` |
+| `EMISSOR_CHAVE_CERTIFICADOS` | 64 caracteres hexadecimais: chave mestra do cofre (obrigatória em produção) |
+| `EMISSOR_TMP` | pasta temporária do `.pfx` em uso (tmpfs) |
+| `EMISSOR_CERTIFICADOS` | só no modo de desenvolvimento (sem cofre) |
 | `EMISSOR_TOKEN` | segredo longo; o ERP manda em `Authorization: Bearer` |
 | `EMISSOR_DADOS` | pasta de dados (padrão `./dados`): `ACBrLib.ini`, `emissor.log`, `xml/` |
 | `EMISSOR_AMBIENTES` | `homologacao` (padrão). Só acrescente `producao` quando decidir virar |
@@ -64,3 +72,12 @@ Cada nota grava `provider = 'emissor'` e consultar/cancelar seguem o motor que a
   `NFE_Inutilizar`, `NFE_ImprimirPDF` e os nomes de arquivo `<chave>-nfe.xml` / `<chave>-nfe.pdf`. Se o DANFE
   sair vazio, confira `DANFE.PathPDF` e o tipo de impressão configurado.
 - A ACBrLib não é reentrante: as operações entram numa fila e rodam uma por vez.
+
+## Certificado: o que o emissor garante e o que não garante
+
+- Garante: certificado e senha criptografados em disco; arquivo trocado de CNPJ ou adulterado não abre; senha e
+  conteúdo nunca vão para log nem para mensagem de erro; o caminho e a senha saem da configuração da biblioteca
+  ao fim de cada operação; PFX corrompido ou com senha errada é recusado antes de guardar.
+- Não garante: proteção contra quem tem acesso de administrador (root) ao servidor com o serviço rodando, pois a
+  chave mestra está no ambiente do processo. Restrinja o acesso SSH e o usuário do serviço.
+- A conferência do CNPJ dentro do certificado é feita pelo ERP (`conferirCertificado`) antes do envio.

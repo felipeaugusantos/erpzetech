@@ -42,17 +42,34 @@ export const importarCertificadoDigital = createServerFn({ method: "POST" })
       throw new Error("Cadastre o CNPJ da empresa emitente antes de importar.");
     const { conferirCertificado } = await import("./certificado-digital.server");
     const controle = conferirCertificado(data.nome, data.arquivo, data.senha, cnpj);
-    const { acbr } = await import("./acbr.server");
-    try {
-      await acbr("producao", `/empresas/${cnpj}/certificado`, {
-        method: "PUT",
-        body: { certificado: data.arquivo, password: data.senha },
-      });
-    } catch {
-      // Never propagate provider payloads: they can contain certificate/password values.
-      throw new Error(
-        "O emissor fiscal não confirmou a importação. Confira a conexão e se a empresa está cadastrada no emissor.",
-      );
+    const { acbr, emissor, emissorProprioAtivo } = await import("./acbr.server");
+    const emissorConfigurado = Boolean(process.env["EMISSOR_URL"] && process.env["EMISSOR_TOKEN"]);
+    // Com o emissor próprio já valendo em produção a ACBr API não é mais usada: o certificado vai só para o cofre dele.
+    if (!emissorProprioAtivo("producao")) {
+      try {
+        await acbr("producao", `/empresas/${cnpj}/certificado`, {
+          method: "PUT",
+          body: { certificado: data.arquivo, password: data.senha },
+        });
+      } catch {
+        // Never propagate provider payloads: they can contain certificate/password values.
+        throw new Error(
+          "O emissor fiscal não confirmou a importação. Confira a conexão e se a empresa está cadastrada no emissor.",
+        );
+      }
+    }
+    if (emissorConfigurado) {
+      try {
+        await emissor("homologacao", `/empresas/${cnpj}/certificado`, {
+          method: "PUT",
+          body: { certificado: data.arquivo, password: data.senha },
+        });
+      } catch {
+        // Idem: a resposta do emissor não é repassada, para não arriscar eco de certificado ou senha.
+        throw new Error(
+          "O emissor próprio não confirmou a importação do certificado. Confira a conexão e a chave do cofre do emissor.",
+        );
+      }
     }
     const { error } = await supabase
       .from("fiscal_config")

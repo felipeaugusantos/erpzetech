@@ -10,6 +10,7 @@ import {
 import { join } from "node:path";
 import { BibliotecaAcbr } from "./biblioteca-acbr.ts";
 import type { Ambiente } from "./motor.ts";
+import { CofreCertificados, PastaCertificados } from "./cofre.ts";
 import { MotorAcbrLib } from "./motor-acbrlib.ts";
 import { criarServidor } from "./servidor.ts";
 
@@ -31,9 +32,23 @@ for (const sub of ["xml", "xml-lib", "pdf", "eventos"])
 const copiaXml = process.env["EMISSOR_COPIA_XML"];
 if (copiaXml) mkdirSync(copiaXml, { recursive: true, mode: 0o700 });
 const biblioteca = await BibliotecaAcbr.carregar(obrigatoria("ACBRLIB_CAMINHO"));
+const chaveCofre = process.env["EMISSOR_CHAVE_CERTIFICADOS"];
+const cofre = chaveCofre
+  ? new CofreCertificados({
+      pasta: join(dados, "cofre"),
+      // use tmpfs (ex.: /dev/shm/emissor): o .pfx em claro só existe durante cada operação
+      pastaTemporaria: process.env["EMISSOR_TMP"] ?? join(dados, "tmp"),
+      chaveHex: chaveCofre,
+    })
+  : null;
+if (!cofre) {
+  console.warn(
+    "AVISO: EMISSOR_CHAVE_CERTIFICADOS ausente: usando certificados em claro de EMISSOR_CERTIFICADOS (só para desenvolvimento).",
+  );
+}
 const motor = new MotorAcbrLib({
   biblioteca,
-  pastaCertificados: obrigatoria("EMISSOR_CERTIFICADOS"),
+  certificados: cofre ?? new PastaCertificados(obrigatoria("EMISSOR_CERTIFICADOS")),
   arquivoConfig: join(dados, "ACBrLib.ini"),
   pastaXml: join(dados, "xml-lib"),
   pastaPdf: join(dados, "pdf"),
@@ -42,6 +57,7 @@ const motor = new MotorAcbrLib({
 const servidor = criarServidor({
   motor,
   token: obrigatoria("EMISSOR_TOKEN"),
+  cofre,
   ambientesPermitidos: ambientes,
   registrar: (evento, detalhe) =>
     appendFileSync(

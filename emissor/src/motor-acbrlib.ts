@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BibliotecaAcbr } from "./biblioteca-acbr.ts";
+import type { ProvedorCertificado } from "./cofre.ts";
 import { cnpjDaChave } from "./chave.ts";
 import {
   type Ambiente,
@@ -34,8 +35,8 @@ function dataHoraEvento(): string {
 
 export type OpcoesAcbrLib = {
   biblioteca: BibliotecaAcbr;
-  /** Pasta com `<cnpj>.pfx` e `<cnpj>.senha` (só leitura do dono do processo). */
-  pastaCertificados: string;
+  /** De onde vem o certificado A1 de cada CNPJ (cofre criptografado em produção). */
+  certificados: ProvedorCertificado;
   arquivoConfig: string;
   /** Pastas onde a biblioteca grava o XML autorizado e o DANFE (as mesmas de CONFIG.pastaXml e pastaPdf). */
   pastaXml: string;
@@ -58,7 +59,8 @@ export class MotorAcbrLib implements MotorFiscal {
     return proximo;
   }
 
-  private preparar(cnpj: string, uf: string, ambiente: Ambiente): void {
+  /** Configura biblioteca, certificado, UF e ambiente e roda `trabalho` enquanto o certificado está disponível. */
+  private comCertificado<T>(cnpj: string, uf: string, ambiente: Ambiente, trabalho: () => T): T {
     const lib = this.o.biblioteca;
     if (!this.iniciado) {
       lib.inicializar(this.o.arquivoConfig);
@@ -68,15 +70,19 @@ export class MotorAcbrLib implements MotorFiscal {
       lib.config(CONFIG.pastaPdf[0], CONFIG.pastaPdf[1], this.o.pastaPdf);
       this.iniciado = true;
     }
-    const pfx = join(this.o.pastaCertificados, `${cnpj}.pfx`);
-    const arquivoSenha = join(this.o.pastaCertificados, `${cnpj}.senha`);
-    if (!existsSync(pfx) || !existsSync(arquivoSenha)) {
-      throw new Error(`Certificado A1 do CNPJ ${cnpj} não está instalado no emissor.`);
-    }
-    lib.config(CONFIG.arquivoPfx[0], CONFIG.arquivoPfx[1], pfx);
-    lib.config(CONFIG.senhaPfx[0], CONFIG.senhaPfx[1], readFileSync(arquivoSenha, "utf8").trim());
-    lib.config(CONFIG.uf[0], CONFIG.uf[1], uf);
-    lib.config(CONFIG.ambiente[0], CONFIG.ambiente[1], ambiente === "producao" ? "0" : "1");
+    return this.o.certificados.usar(cnpj, (pfx, senha) => {
+      lib.config(CONFIG.arquivoPfx[0], CONFIG.arquivoPfx[1], pfx);
+      lib.config(CONFIG.senhaPfx[0], CONFIG.senhaPfx[1], senha);
+      lib.config(CONFIG.uf[0], CONFIG.uf[1], uf);
+      lib.config(CONFIG.ambiente[0], CONFIG.ambiente[1], ambiente === "producao" ? "0" : "1");
+      try {
+        return trabalho();
+      } finally {
+        // não deixa caminho e senha do certificado na configuração da biblioteca depois da operação
+        lib.config(CONFIG.arquivoPfx[0], CONFIG.arquivoPfx[1], "");
+        lib.config(CONFIG.senhaPfx[0], CONFIG.senhaPfx[1], "");
+      }
+    });
   }
 
   private ufDaChave(chave: string): string {
@@ -101,19 +107,20 @@ export class MotorAcbrLib implements MotorFiscal {
     return this.serie(() => {
       const lib = this.o.biblioteca;
       const cnpj = cnpjDaChave(nota.chave);
-      this.preparar(cnpj, this.ufDaChave(nota.chave), nota.ambiente);
-      lib.carregarXml(nota.xml);
-      lib.assinar();
-      lib.validar(); // recusa aqui, sem ir à SEFAZ, quando o XML foge do schema
-      const bruto = lib.enviar("1");
-      return this.resultado(bruto, nota.chave);
+      return this.comCertificado(cnpj, this.ufDaChave(nota.chave), nota.ambiente, () => {
+        lib.carregarXml(nota.xml);
+        lib.assinar();
+        lib.validar(); // recusa aqui, sem ir à SEFAZ, quando o XML foge do schema
+        return this.resultado(lib.enviar("1"), nota.chave);
+      });
     });
   }
 
   consultar(chave: string, ambiente: Ambiente): Promise<Resultado> {
     return this.serie(() => {
-      this.preparar(cnpjDaChave(chave), this.ufDaChave(chave), ambiente);
-      return this.resultado(this.o.biblioteca.consultar(chave), chave);
+      return this.comCertificado(cnpjDaChave(chave), this.ufDaChave(chave), ambiente, () =>
+        this.resultado(this.o.biblioteca.consultar(chave), chave),
+      );
     });
   }
 
@@ -125,8 +132,9 @@ export class MotorAcbrLib implements MotorFiscal {
   ): Promise<Resultado> {
     return this.serie(() => {
       const cnpj = cnpjDaChave(chave);
-      this.preparar(cnpj, this.ufDaChave(chave), ambiente);
-      return this.resultado(this.o.biblioteca.cancelar(chave, justificativa, cnpj), chave);
+      return this.comCertificado(cnpj, this.ufDaChave(chave), ambiente, () =>
+        this.resultado(this.o.biblioteca.cancelar(chave, justificativa, cnpj), chave),
+      );
     });
   }
 
@@ -138,7 +146,6 @@ export class MotorAcbrLib implements MotorFiscal {
   ): Promise<Resultado> {
     return this.serie(() => {
       const cnpj = cnpjDaChave(chave);
-      this.preparar(cnpj, this.ufDaChave(chave), ambiente);
       // Uma linha só: quebra de linha no texto quebraria o INI.
       const texto = correcao.replace(/[\r\n]+/g, " ").trim();
       const ini = [
@@ -154,7 +161,11 @@ export class MotorAcbrLib implements MotorFiscal {
         "versaoEvento=1.00",
         `detEvento.xCorrecao=${texto}`,
       ].join("\n");
-      const r = interpretarEvento(this.o.biblioteca.enviarEvento(1, ini));
+      const r = interpretarEvento(
+        this.comCertificado(cnpj, this.ufDaChave(chave), ambiente, () =>
+          this.o.biblioteca.enviarEvento(1, ini),
+        ),
+      );
       return {
         status: statusDoEvento(r.cStat),
         chave,
@@ -167,15 +178,16 @@ export class MotorAcbrLib implements MotorFiscal {
 
   inutilizar(p: PedidoInutilizacao): Promise<Resultado> {
     return this.serie(() => {
-      this.preparar(p.cnpj, p.uf, p.ambiente);
-      const bruto = this.o.biblioteca.inutilizar(
-        p.cnpj,
-        p.justificativa,
-        p.ano,
-        p.modelo,
-        p.serie,
-        p.numeroInicial,
-        p.numeroFinal,
+      const bruto = this.comCertificado(p.cnpj, p.uf, p.ambiente, () =>
+        this.o.biblioteca.inutilizar(
+          p.cnpj,
+          p.justificativa,
+          p.ano,
+          p.modelo,
+          p.serie,
+          p.numeroInicial,
+          p.numeroFinal,
+        ),
       );
       const r = interpretarEvento(bruto);
       return {
@@ -193,16 +205,17 @@ export class MotorAcbrLib implements MotorFiscal {
   }
 
   danfePdf(chave: string, ambiente: Ambiente): Promise<Buffer | null> {
-    return this.serie(async () => {
+    return this.serie(() => {
       const destino = join(this.o.pastaPdf, `${chave}-nfe.pdf`);
       if (existsSync(destino)) return readFileSync(destino);
-      const xml = await this.xmlAutorizadoSemFila(chave);
+      const xml = this.xmlAutorizadoSemFila(chave);
       if (!xml) return null;
-      this.preparar(cnpjDaChave(chave), this.ufDaChave(chave), ambiente);
-      this.o.biblioteca.limparLista();
-      this.o.biblioteca.carregarXml(xml);
-      this.o.biblioteca.imprimirPdf();
-      return existsSync(destino) ? readFileSync(destino) : null;
+      return this.comCertificado(cnpjDaChave(chave), this.ufDaChave(chave), ambiente, () => {
+        this.o.biblioteca.limparLista();
+        this.o.biblioteca.carregarXml(xml);
+        this.o.biblioteca.imprimirPdf();
+        return existsSync(destino) ? readFileSync(destino) : null;
+      });
     });
   }
 
@@ -216,8 +229,10 @@ export class MotorAcbrLib implements MotorFiscal {
 
   statusServico(cnpj: string, uf: string, ambiente: Ambiente) {
     return this.serie(() => {
-      this.preparar(cnpj, uf, ambiente);
-      const r = interpretarResposta(this.o.biblioteca.statusServico(), "");
+      const bruto = this.comCertificado(cnpj, uf, ambiente, () =>
+        this.o.biblioteca.statusServico(),
+      );
+      const r = interpretarResposta(bruto, "");
       return { codigo_status: r.cStat, motivo: r.xMotivo };
     });
   }
