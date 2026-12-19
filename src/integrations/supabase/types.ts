@@ -7653,6 +7653,36 @@ export type Database = {
           },
         ]
       }
+      login_propaganda_contagens: {
+        Row: {
+          cliques: number
+          dia: string
+          exibicoes: number
+          propaganda_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cliques?: number
+          dia: string
+          exibicoes?: number
+          propaganda_id: string
+        }
+        Update: {
+          cliques?: number
+          dia?: string
+          exibicoes?: number
+          propaganda_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "login_propaganda_contagens_propaganda_id_fkey"
+            columns: ["propaganda_id"]
+            isOneToOne: false
+            referencedRelation: "login_propagandas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       login_propagandas: {
         Row: {
           ativo: boolean
@@ -20395,6 +20425,18 @@ export type Database = {
         Returns: Json
       }
       locacao_plano_salvar: { Args: { p_dados: Json }; Returns: string }
+      login_propaganda_registrar: {
+        Args: { p_id: string; p_tipo: string }
+        Returns: boolean
+      }
+      login_propaganda_totais: {
+        Args: { p_ate: string; p_de: string }
+        Returns: {
+          cliques: number
+          exibicoes: number
+          propaganda_id: string
+        }[]
+      }
       lr_agenda_chegada: { Args: { p_id: string }; Returns: Json }
       lr_agenda_config_salvar: {
         Args: {

@@ -1352,6 +1352,13 @@
       "when": 1797539330238,
       "tag": "0192_login_propagandas",
       "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1797709584496,
+      "tag": "0193_login_propaganda_contagens",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { propagandasNoAr, situacaoDaPropaganda } from "../src/lib/propagandas-login.ts";
+import { primeiroDiaDoMes, propagandasNoAr, situacaoDaPropaganda, taxaDeCliques } from "../src/lib/propagandas-login.ts";
 
 test("anúncio só fica no ar entre a data de início e a de fim, contando as duas", () => {
   const p = { ativo: true, inicio: "2026-12-10", fim: "2026-12-20" };
@@ -25,4 +25,14 @@ test("rodízio traz só os anúncios no ar, na ordem cadastrada", () => {
     { ...base, id: "off", ordem: 0, ativo: false },
   ];
   assert.deepEqual(propagandasNoAr(lista, "2026-12-17").map((p) => p.id), ["a", "b", "c"]);
+});
+
+test("taxa de cliques é cliques a cada 100 exibições; sem exibição não há taxa", () => {
+  assert.equal(taxaDeCliques(200, 5), 2.5);
+  assert.equal(taxaDeCliques(3, 1), 33.3);
+  assert.equal(taxaDeCliques(0, 0), null);
+});
+
+test("o período padrão da contagem começa no primeiro dia do mês", () => {
+  assert.equal(primeiroDiaDoMes("2026-12-19"), "2026-12-01");
 });

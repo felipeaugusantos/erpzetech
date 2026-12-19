@@ -41,3 +41,16 @@ export function propagandasNoAr<T extends PeriodoPropaganda & { ordem: number; c
 /** Endereço da imagem do anúncio no ar; o sufixo troca quando a imagem é substituída. */
 export const enderecoDaImagem = (id: string, caminho: string) =>
   `/api/public/propaganda-login/${id}?v=${caminho.slice(0, 8)}`;
+
+/** Tipos de contagem do anúncio: cada vez que aparece na tela de login e cada clique no link. */
+export const TIPOS_DE_CONTAGEM = ["exibicao", "clique"] as const;
+export type TipoDeContagem = (typeof TIPOS_DE_CONTAGEM)[number];
+
+/** Cliques a cada 100 exibições, com uma casa; sem exibição no período não há taxa. */
+export function taxaDeCliques(exibicoes: number, cliques: number): number | null {
+  if (exibicoes <= 0) return null;
+  return Math.round((cliques / exibicoes) * 1000) / 10;
+}
+
+/** Primeiro dia do mês da data informada (AAAA-MM-DD). */
+export const primeiroDiaDoMes = (dia: string) => `${dia.slice(0, 7)}-01`;

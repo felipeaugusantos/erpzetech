@@ -1,11 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MessageCircle, Pause, Play } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { SEGUNDOS_POR_PROPAGANDA, enderecoDaImagem } from "@/lib/propagandas-login";
+import {
+  SEGUNDOS_POR_PROPAGANDA,
+  enderecoDaImagem,
+  type TipoDeContagem,
+} from "@/lib/propagandas-login";
 
 type Propaganda = { id: string; titulo: string; link: string | null; imagem_caminho: string };
+
+/** Avisa o servidor de uma exibição ou de um clique; falha aqui nunca atrapalha o login. */
+function contar(id: string, tipo: TipoDeContagem) {
+  void fetch(`/api/public/propaganda-login/${id}`, {
+    method: "POST",
+    keepalive: true,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ tipo }),
+  }).catch(() => undefined);
+}
 
 /**
  * Espaço de destaque da tela de login. Mostra, em rodízio, as propagandas que a equipe Ze Tech
@@ -56,6 +70,21 @@ function Rodizio({ propagandas }: { propagandas: Propaganda[] }) {
   }, [rodando, total]);
 
   const atual = propagandas[indice % total];
+  const idAtual = atual?.id;
+  // Cada anúncio conta uma exibição por abertura da tela, e só com a aba à vista: o rodízio
+  // voltando ao mesmo anúncio não conta de novo.
+  const contadas = useRef(new Set<string>());
+  useEffect(() => {
+    if (!idAtual) return;
+    const registrar = () => {
+      if (document.visibilityState !== "visible" || contadas.current.has(idAtual)) return;
+      contadas.current.add(idAtual);
+      contar(idAtual, "exibicao");
+    };
+    registrar();
+    document.addEventListener("visibilitychange", registrar);
+    return () => document.removeEventListener("visibilitychange", registrar);
+  }, [idAtual]);
   if (!atual) return <BannerPadrao />;
   const imagem = (
     <img
@@ -74,6 +103,8 @@ function Rodizio({ propagandas }: { propagandas: Propaganda[] }) {
           href={atual.link}
           target="_blank"
           rel="noopener noreferrer sponsored"
+          onClick={() => contar(atual.id, "clique")}
+          onAuxClick={(e) => e.button === 1 && contar(atual.id, "clique")}
           className="absolute inset-0"
         >
           {imagem}

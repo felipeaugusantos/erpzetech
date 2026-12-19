@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ExternalLink, ImageUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import {
   TAMANHO_MAXIMO_IMAGEM,
   TIPOS_DE_IMAGEM,
   situacaoDaPropaganda,
+  taxaDeCliques,
   type SituacaoPropaganda,
 } from "@/lib/propagandas-login";
 import {
@@ -77,6 +78,14 @@ type Item = {
   ativo: boolean;
   ordem: number;
   miniatura: string | null;
+  exibicoes: number;
+  cliques: number;
+};
+
+const inteiro = (n: number) => n.toLocaleString("pt-BR");
+const taxa = (exibicoes: number, cliques: number) => {
+  const t = taxaDeCliques(exibicoes, cliques);
+  return t === null ? "—" : `${t.toLocaleString("pt-BR", { minimumFractionDigits: 1 })}%`;
 };
 
 const COR_SITUACAO: Record<SituacaoPropaganda, "default" | "secondary" | "outline"> = {
@@ -282,15 +291,18 @@ function PropagandasZeTech() {
   const ligar = useServerFn(ligarPropagandaLogin);
   const excluir = useServerFn(excluirPropagandaLogin);
   const [aberto, setAberto] = useState<{ item: Item | null } | null>(null);
+  // Período da contagem; sem escolha, o servidor usa do primeiro dia do mês até hoje.
+  const [periodo, setPeriodo] = useState<{ de: string; ate: string } | null>(null);
   const atualizar = () => {
     void qc.invalidateQueries({ queryKey: ["ze-tech-propagandas"] });
     void qc.invalidateQueries({ queryKey: ["login-propagandas"] });
   };
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["ze-tech-propagandas"],
+    queryKey: ["ze-tech-propagandas", periodo?.de ?? "", periodo?.ate ?? ""],
     enabled: operador === true,
-    queryFn: () => consultar(),
+    placeholderData: keepPreviousData,
+    queryFn: () => consultar(periodo ? { data: periodo } : undefined),
   });
   const alternar = useMutation({
     mutationFn: (v: { id: string; ativo: boolean }) => ligar({ data: v }),
@@ -320,6 +332,15 @@ function PropagandasZeTech() {
 
   const itens: Item[] = data?.itens ?? [];
   const hoje = data?.hoje ?? "";
+  const de = periodo?.de ?? data?.de ?? "";
+  const ate = periodo?.ate ?? data?.ate ?? "";
+  const mudarPeriodo = (novoDe: string, novoAte: string) => {
+    if (!novoDe || !novoAte) return;
+    if (novoAte < novoDe) toast.error("A data final não pode ser antes da inicial.");
+    else setPeriodo({ de: novoDe, ate: novoAte });
+  };
+  const totalExibicoes = itens.reduce((s, i) => s + i.exibicoes, 0);
+  const totalCliques = itens.reduce((s, i) => s + i.cliques, 0);
   const noAr = itens.filter((i) => situacaoDaPropaganda(i, hoje) === "no_ar").length;
 
   return (
@@ -342,6 +363,56 @@ function PropagandasZeTech() {
             : `${noAr} propaganda(s) no ar hoje.`}
       </p>
 
+      {itens.length > 0 && (
+        <section aria-labelledby="prop-resultado" className="panel mb-4 space-y-4 p-4">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 id="prop-resultado" className="font-semibold">
+                Resultado dos anúncios
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Exibição: cada vez que o anúncio aparece para alguém que abriu a tela de login.
+                Clique: cada vez que alguém abre o link do anúncio.
+              </p>
+            </div>
+            <div className="flex items-end gap-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="prop-de">De</Label>
+                <Input
+                  id="prop-de"
+                  type="date"
+                  value={de}
+                  max={ate}
+                  onChange={(e) => mudarPeriodo(e.target.value, ate)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="prop-ate">Até</Label>
+                <Input
+                  id="prop-ate"
+                  type="date"
+                  value={ate}
+                  min={de}
+                  onChange={(e) => mudarPeriodo(de, e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+          <dl className="grid gap-3 sm:grid-cols-3">
+            {[
+              ["Exibições no período", inteiro(totalExibicoes)],
+              ["Cliques no período", inteiro(totalCliques)],
+              ["Taxa de cliques", taxa(totalExibicoes, totalCliques)],
+            ].map(([rotulo, valor]) => (
+              <div key={rotulo} className="rounded-md border p-3">
+                <dt className="text-xs text-muted-foreground">{rotulo}</dt>
+                <dd className="text-2xl font-semibold tabular-nums">{valor}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       {isError ? (
         <EmptyState
           title="Não foi possível carregar as propagandas."
@@ -361,6 +432,9 @@ function PropagandasZeTech() {
                 <TableHead>Período</TableHead>
                 <TableHead>Ordem</TableHead>
                 <TableHead>Situação</TableHead>
+                <TableHead className="text-right">Exibições</TableHead>
+                <TableHead className="text-right">Cliques</TableHead>
+                <TableHead className="text-right">Taxa de cliques</TableHead>
                 <TableHead>Ligada</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
@@ -404,6 +478,15 @@ function PropagandasZeTech() {
                     <TableCell>
                       <Badge variant={COR_SITUACAO[situacao]}>{ROTULO_SITUACAO[situacao]}</Badge>
                     </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {inteiro(i.exibicoes)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {i.link ? inteiro(i.cliques) : "sem link"}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {i.link ? taxa(i.exibicoes, i.cliques) : "—"}
+                    </TableCell>
                     <TableCell>
                       <Switch
                         checked={i.ativo}
@@ -428,7 +511,11 @@ function PropagandasZeTech() {
                           aria-label={`Excluir ${i.titulo}`}
                           disabled={remover.isPending}
                           onClick={() => {
-                            if (window.confirm(`Excluir a propaganda "${i.titulo}"?`))
+                            if (
+                              window.confirm(
+                                `Excluir a propaganda "${i.titulo}"? A contagem de exibições e cliques dela é apagada junto. Para guardar os números, desligue em vez de excluir.`,
+                              )
+                            )
                               remover.mutate(i.id);
                           }}
                         >

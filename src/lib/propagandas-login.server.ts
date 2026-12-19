@@ -2,7 +2,7 @@
 // a função conferir que quem chama é da equipe Ze Tech. A imagem fica em área privada de arquivos.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isoBrasilia } from "./fuso";
-import { BALDE_PROPAGANDAS } from "./propagandas-login";
+import { BALDE_PROPAGANDAS, primeiroDiaDoMes, type TipoDeContagem } from "./propagandas-login";
 
 const COLUNAS = "id, titulo, link, imagem_caminho, inicio, fim, ativo, ordem, created_at";
 
@@ -17,7 +17,22 @@ export type DadosPropaganda = {
   ordem: number;
 };
 
-export async function listarPropagandas() {
+/** Soma uma exibição ou um clique no dia; o banco ignora anúncio fora do ar. */
+export async function registrarContagem(id: string, tipo: TipoDeContagem) {
+  const { error } = await supabaseAdmin.rpc("login_propaganda_registrar", {
+    p_id: id,
+    p_tipo: tipo,
+  });
+  if (error) console.error("[propagandas] contagem não registrada", id, tipo, error.message);
+}
+
+export async function listarPropagandas(periodo?: { de: string; ate: string }) {
+  const hoje = isoBrasilia();
+  // Sem período escolhido: do primeiro dia do mês até hoje.
+  const de = periodo?.de ?? primeiroDiaDoMes(hoje);
+  const ate = periodo?.ate ?? hoje;
+  const totais = await supabaseAdmin.rpc("login_propaganda_totais", { p_de: de, p_ate: ate });
+  if (totais.error) throw new Error("Não foi possível ler a contagem das propagandas.");
   const { data, error } = await supabaseAdmin
     .from("login_propagandas")
     .select(COLUNAS)
@@ -32,11 +47,18 @@ export async function listarPropagandas() {
           .data ?? [])
       : [];
   return {
-    hoje: isoBrasilia(),
-    itens: linhas.map((l) => ({
-      ...l,
-      miniatura: assinadas.find((a) => a.path === l.imagem_caminho)?.signedUrl ?? null,
-    })),
+    hoje,
+    de,
+    ate,
+    itens: linhas.map((l) => {
+      const total = (totais.data ?? []).find((t) => t.propaganda_id === l.id);
+      return {
+        ...l,
+        exibicoes: Number(total?.exibicoes ?? 0),
+        cliques: Number(total?.cliques ?? 0),
+        miniatura: assinadas.find((a) => a.path === l.imagem_caminho)?.signedUrl ?? null,
+      };
+    }),
   };
 }
 

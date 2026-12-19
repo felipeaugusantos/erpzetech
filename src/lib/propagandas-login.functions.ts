@@ -36,10 +36,18 @@ const propaganda = z
 
 export const consultarPropagandas = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((d: unknown) =>
+    z
+      .object({ de: dia, ate: dia })
+      .strict()
+      .refine((v) => v.ate >= v.de)
+      .optional()
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
     await exigirEquipe(context.supabase);
     const { listarPropagandas } = await import("@/lib/propagandas-login.server");
-    return listarPropagandas();
+    return listarPropagandas(data);
   });
 
 export const salvarPropagandaLogin = createServerFn({ method: "POST" })
