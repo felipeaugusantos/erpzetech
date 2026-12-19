@@ -6,7 +6,8 @@ assina, valida e transmite **direto à SEFAZ** pela ACBrLibNFe. Sem créditos po
 **Etapa 1: emitir, consultar, cancelar e ver o status da SEFAZ, só em homologação.**
 **Etapa 2: DANFE (PDF) e XML autorizado, carta de correção e inutilização de numeração.**
 **Etapa 3 (certificado): cofre criptografado dos certificados A1 por CNPJ.**
-Notas recebidas (distribuição DF-e e manifestação) **ainda não foram migradas** e seguem na ACBr API (etapa 4).
+**Etapa 4: notas recebidas** (distribuição DF-e por NSU, manifestação do destinatário, busca e ciência
+automáticas), com o histórico guardado no próprio emissor.
 
 ## O que está testado e o que NÃO está
 
@@ -81,3 +82,25 @@ Cada nota grava `provider = 'emissor'` e consultar/cancelar seguem o motor que a
 - Não garante: proteção contra quem tem acesso de administrador (root) ao servidor com o serviço rodando, pois a
   chave mestra está no ambiente do processo. Restrinja o acesso SSH e o usuário do serviço.
 - A conferência do CNPJ dentro do certificado é feita pelo ERP (`conferirCertificado`) antes do envio.
+
+## Notas recebidas (etapa 4)
+
+- O ERP chama as mesmas rotas que chamava na ACBr API (`/distribuicao/nfe`, `/documentos`,
+  `/notas-sem-manifestacao`, `/manifestacoes`, `/empresas/<cnpj>/distnfe`); quando o emissor próprio vale para o
+  ambiente, o ERP passa também a `uf` da empresa.
+- Histórico em `dados/distribuicao/<cnpj>-<ambiente>/`: `estado.json` (último NSU), `docs.json` (índice das
+  notas, com as manifestações), `consultas.json` (últimas 50), `manifestacoes.json`, `config.json`.
+  **Faça cópia desta pasta**: o NSU perdido obriga a recomeçar do zero e a SEFAZ só devolve os últimos 90 dias.
+- A espera da SEFAZ é obedecida no emissor, mesmo que o ERP peça: depois de "sem documentos novos" (137), de
+  alcançar o último NSU ou do 656 (consumo indevido), nada é consultado por 1 hora; erro de rede, 15 minutos.
+- Busca automática: o emissor roda uma verificação a cada 15 minutos e consulta as empresas cuja configuração
+  liga a busca, respeitando o intervalo escolhido (1 a 24 h). Para isso precisa da UF de cada empresa:
+  `EMISSOR_UF_EMPRESAS="11222333000181=SP,99888777000166=PR"`. A ciência automática (210210) só roda se estiver
+  ligada na configuração, no máximo 20 notas por rodada; confirmação, desconhecimento e operação não realizada
+  são sempre manuais.
+- **Não confirmados com a biblioteca real:** `NFE_DistribuicaoDFePorUltNSU` (assinatura e o formato JSON dos
+  grupos `resNFe`/`procNFe`/`resEvento`) e a manifestação pelo mesmo `NFE_EnviarEvento` com `cOrgao=91`. A
+  leitura da resposta ignora maiúsculas, mas, se a sua versão nomear os campos de outro jeito, o ajuste é
+  `interpretarDistribuicao` em `src/resposta.ts`.
+- Em homologação quase não há notas recebidas: o teste de verdade da distribuição é em produção, com o CNPJ de
+  um cliente, e por isso a ordem recomendada é virar primeiro a emissão e só depois as notas recebidas.

@@ -13,6 +13,26 @@ export type Resultado = {
   xml?: string | null;
 };
 
+export type DocumentoDistribuido = {
+  chave: string;
+  nsu: number | null;
+  emitente_cpf_cnpj: string;
+  emitente_nome_razao_social: string;
+  data_emissao: string | null;
+  valor_nfe: number;
+  tipo_nfe: number | null;
+  /** true: só o resumo (resNFe); false: nota completa (procNFe). */
+  resumo: boolean;
+};
+
+export type ResultadoDistribuicao = {
+  cStat: number | null;
+  motivo: string | null;
+  ultNSU: number | null;
+  maxNSU: number | null;
+  documentos: DocumentoDistribuido[];
+};
+
 export interface MotorFiscal {
   enviar(nota: NotaMontada): Promise<Resultado>;
   consultar(chave: string, ambiente: Ambiente): Promise<Resultado>;

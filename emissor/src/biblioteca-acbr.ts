@@ -26,6 +26,7 @@ export type FuncoesAcbr = {
   obterXml: Funcao;
   imprimirPdf: Funcao;
   limparLista: Funcao;
+  distribuicaoPorUltNsu: Funcao;
   limparListaEventos: Funcao;
   carregarEventoIni: Funcao;
   ultimoRetorno: Funcao;
@@ -75,6 +76,9 @@ export class BibliotecaAcbr {
       obterXml: fn("int NFE_ObterXml(int indice, _Out_ uint8_t *resposta, _Inout_ int *tamanho)"),
       imprimirPdf: fn("int NFE_ImprimirPDF()"),
       limparLista: fn("int NFE_LimparLista()"),
+      distribuicaoPorUltNsu: fn(
+        "int NFE_DistribuicaoDFePorUltNSU(int cUFAutor, const char *cnpjCpf, const char *ultNsu, _Out_ uint8_t *resposta, _Inout_ int *tamanho)",
+      ),
       limparListaEventos: fn("int NFE_LimparListaEventos()"),
       carregarEventoIni: fn("int NFE_CarregarEventoINI(const char *eArquivoOuIni)"),
       ultimoRetorno: fn("int NFE_UltimoRetorno(_Out_ uint8_t *resposta, _Inout_ int *tamanho)"),
@@ -167,6 +171,9 @@ export class BibliotecaAcbr {
   }
   obterXml(indice = 0): string {
     return this.comResposta(this.f.obterXml, indice);
+  }
+  distribuicaoPorUltNsu(cUFAutor: number, cnpj: string, ultNsu: number): string {
+    return this.comResposta(this.f.distribuicaoPorUltNsu, cUFAutor, cnpj, String(ultNsu));
   }
   /** Gera o DANFE no `DANFE.PathPDF` configurado; quem chama lê o arquivo. */
   imprimirPdf(): void {

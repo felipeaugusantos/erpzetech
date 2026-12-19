@@ -11,6 +11,8 @@ import { join } from "node:path";
 import { BibliotecaAcbr } from "./biblioteca-acbr.ts";
 import type { Ambiente } from "./motor.ts";
 import { CofreCertificados, PastaCertificados } from "./cofre.ts";
+import { iniciarAgendador } from "./agendador.ts";
+import { Distribuicao } from "./distribuicao.ts";
 import { MotorAcbrLib } from "./motor-acbrlib.ts";
 import { criarServidor } from "./servidor.ts";
 
@@ -54,7 +56,23 @@ const motor = new MotorAcbrLib({
   pastaPdf: join(dados, "pdf"),
 });
 
+const distribuicao = new Distribuicao({ pasta: join(dados, "distribuicao"), motor });
+// UF de cada empresa para a busca automática: EMISSOR_UF_EMPRESAS="11222333000181=SP,99888777000166=PR"
+const ufs = new Map(
+  (process.env["EMISSOR_UF_EMPRESAS"] ?? "")
+    .split(",")
+    .map((x) => x.split("=").map((y) => y.trim()))
+    .filter((p): p is [string, string] => p.length === 2 && Boolean(p[0]) && Boolean(p[1])),
+);
+const registrarLog = (evento: string, detalhe: Record<string, unknown>) =>
+  appendFileSync(
+    join(dados, "emissor.log"),
+    `${new Date().toISOString()} ${evento} ${JSON.stringify(detalhe)}\n`,
+  );
+iniciarAgendador(distribuicao, (cnpj) => ufs.get(cnpj) ?? null, registrarLog);
+
 const servidor = criarServidor({
+  distribuicao,
   motor,
   token: obrigatoria("EMISSOR_TOKEN"),
   cofre,

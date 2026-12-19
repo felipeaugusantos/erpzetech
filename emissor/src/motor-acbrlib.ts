@@ -11,7 +11,7 @@ import {
   UF_POR_CODIGO,
   statusDoCodigo,
 } from "./motor.ts";
-import { interpretarEvento, interpretarResposta } from "./resposta.ts";
+import { interpretarDistribuicao, interpretarEvento, interpretarResposta } from "./resposta.ts";
 import { type NotaMontada, dataHoraNfe } from "./xml.ts";
 
 /**
@@ -31,6 +31,12 @@ export const CONFIG = {
 
 function dataHoraEvento(): string {
   return dataHoraNfe(new Date());
+}
+
+function codigoDaUf(uf: string): number {
+  const achado = Object.entries(UF_POR_CODIGO).find(([, sigla]) => sigla === uf.toUpperCase());
+  if (!achado) throw new Error(`UF desconhecida: ${uf}`);
+  return Number(achado[0]);
 }
 
 export type OpcoesAcbrLib = {
@@ -225,6 +231,66 @@ export class MotorAcbrLib implements MotorFiscal {
       if (existsSync(caminho)) return readFileSync(caminho, "utf8");
     }
     return null;
+  }
+
+  distribuicao(
+    cnpj: string,
+    uf: string,
+    ambiente: Ambiente,
+    ultNsu: number,
+  ): Promise<ResultadoDistribuicao> {
+    return this.serie(() => {
+      const bruto = this.comCertificado(cnpj, uf, ambiente, () =>
+        this.o.biblioteca.distribuicaoPorUltNsu(codigoDaUf(uf), cnpj, ultNsu),
+      );
+      const r = interpretarDistribuicao(bruto);
+      return {
+        cStat: r.cStat,
+        motivo: r.xMotivo,
+        ultNSU: r.ultNSU,
+        maxNSU: r.maxNSU,
+        documentos: r.documentos,
+      };
+    });
+  }
+
+  manifestar(
+    cnpj: string,
+    uf: string,
+    ambiente: Ambiente,
+    chave: string,
+    tipo: string,
+    justificativa: string | null,
+  ): Promise<Resultado> {
+    return this.serie(() => {
+      if (!["210200", "210210", "210220", "210240"].includes(tipo))
+        throw new Error("Tipo de manifestação inválido.");
+      const ini = [
+        "[EVENTO]",
+        "idLote=1",
+        "[EVENTO001]",
+        `chNFe=${chave}`,
+        "cOrgao=91", // Ambiente Nacional
+        `CNPJ=${cnpj}`,
+        `dhEvento=${dataHoraEvento()}`,
+        `tpEvento=${tipo}`,
+        "nSeqEvento=1",
+        "versaoEvento=1.00",
+        ...(justificativa
+          ? [`detEvento.xJust=${justificativa.replace(/[\r\n]+/g, " ").trim()}`]
+          : []),
+      ].join("\n");
+      const r = interpretarEvento(
+        this.comCertificado(cnpj, uf, ambiente, () => this.o.biblioteca.enviarEvento(1, ini)),
+      );
+      return {
+        status: statusDoEvento(r.cStat),
+        chave,
+        codigo_status: r.cStat,
+        motivo: r.xMotivo,
+        protocolo: r.nProt,
+      };
+    });
   }
 
   statusServico(cnpj: string, uf: string, ambiente: Ambiente) {

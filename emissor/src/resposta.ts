@@ -83,3 +83,75 @@ export function interpretarEvento(bruto: string): Encontrado {
     chNFe: texto(campo(doEvento, "chNFe")),
   };
 }
+
+export type DocumentoLido = {
+  chave: string;
+  nsu: number | null;
+  emitente_cpf_cnpj: string;
+  emitente_nome_razao_social: string;
+  data_emissao: string | null;
+  valor_nfe: number;
+  tipo_nfe: number | null;
+  resumo: boolean;
+};
+
+export type DistribuicaoLida = {
+  cStat: number | null;
+  xMotivo: string | null;
+  ultNSU: number | null;
+  maxNSU: number | null;
+  documentos: DocumentoLido[];
+};
+
+/**
+ * Lê a resposta da distribuição: o cStat do lote (138 localizado, 137 nenhum, 656 consumo indevido), os NSU e os
+ * documentos. Documento = grupo que tem chNFe e não é evento; "resNFe" é só resumo, "procNFe" é a nota completa.
+ * Os nomes dos grupos e campos variam entre versões da ACBrLib: a leitura ignora maiúsculas.
+ */
+export function interpretarDistribuicao(bruto: string): DistribuicaoLida {
+  let raiz: unknown;
+  try {
+    raiz = JSON.parse(bruto);
+  } catch {
+    throw new Error(`Resposta da ACBrLib não está em JSON: ${bruto.slice(0, 200)}`);
+  }
+  const lote: Qualquer[] = [];
+  busca(raiz, lote);
+  const cabecalho =
+    lote.find((n) => campo(n, "cStat") !== undefined && campo(n, "ultNSU") !== undefined) ??
+    lote.find((n) => campo(n, "cStat") !== undefined);
+  const documentos: DocumentoLido[] = [];
+  const vistos = new Set<string>();
+  const percorre = (no: unknown, nomeDoGrupo: string): void => {
+    if (Array.isArray(no)) {
+      for (const x of no) percorre(x, nomeDoGrupo);
+      return;
+    }
+    if (!no || typeof no !== "object") return;
+    const o = no as Qualquer;
+    const nome = nomeDoGrupo.toLowerCase();
+    const chave = texto(campo(o, "chNFe"));
+    if (chave && /^[0-9A-Z]{44}$/.test(chave) && !nome.includes("evento") && !vistos.has(chave)) {
+      vistos.add(chave);
+      documentos.push({
+        chave,
+        nsu: numero(campo(o, "NSU")),
+        emitente_cpf_cnpj: texto(campo(o, "CNPJCPF")) ?? texto(campo(o, "CNPJ")) ?? "",
+        emitente_nome_razao_social: texto(campo(o, "xNome")) ?? "",
+        data_emissao: texto(campo(o, "dhEmi")),
+        valor_nfe: numero(campo(o, "vNF")) ?? 0,
+        tipo_nfe: numero(campo(o, "tpNF")),
+        resumo: !nome.includes("procnfe"),
+      });
+    }
+    for (const [k, v] of Object.entries(o)) percorre(v, k);
+  };
+  percorre(raiz, "");
+  return {
+    cStat: cabecalho ? numero(campo(cabecalho, "cStat")) : null,
+    xMotivo: cabecalho ? texto(campo(cabecalho, "xMotivo")) : null,
+    ultNSU: cabecalho ? numero(campo(cabecalho, "ultNSU")) : null,
+    maxNSU: cabecalho ? numero(campo(cabecalho, "maxNSU")) : null,
+    documentos,
+  };
+}

@@ -6,6 +6,7 @@ import { timingSafeEqual } from "node:crypto";
 import { type IncomingMessage, type Server, type ServerResponse, createServer } from "node:http";
 import { chaveValida, cnpjDaChave } from "./chave.ts";
 import type { CofreCertificados } from "./cofre.ts";
+import type { Distribuicao } from "./distribuicao.ts";
 import type { Ambiente, MotorFiscal, Resultado } from "./motor.ts";
 import { payloadParaXml } from "./xml.ts";
 
@@ -14,6 +15,9 @@ export type OpcoesServidor = {
   token: string;
   /** Cofre dos certificados; sem ele as rotas /empresas/<cnpj>/certificado ficam desligadas. */
   cofre?: CofreCertificados | null;
+  /** Notas recebidas (distribuição DF-e e manifestação); sem ele as rotas /distribuicao ficam desligadas. */
+  distribuicao?: Distribuicao | null;
+  /** UF da empresa, usada pela busca automática (o ERP manda `uf` nas buscas manuais). */
   /** Ambientes que este emissor aceita. Em produção real só entra "producao" quando você decidir. */
   ambientesPermitidos: Ambiente[];
   registrar?: (evento: string, detalhe: Record<string, unknown>) => void;
@@ -121,6 +125,106 @@ export function criarServidor(o: OpcoesServidor): Server {
           if (autorizado) o.guardar?.(nota.chave, "procNFe.xml", autorizado);
         }
         return resposta(res, 200, paraFormatoAcbrApi(r));
+      }
+
+      if (
+        url.pathname.startsWith("/distribuicao/") ||
+        /^\/empresas\/[0-9A-Z]{14}\/distnfe$/.test(url.pathname)
+      ) {
+        if (!o.distribuicao)
+          return resposta(res, 501, { erro: "Notas recebidas não configuradas no emissor." });
+        const d = o.distribuicao;
+        const corpo =
+          req.method === "GET" ? {} : ((await lerCorpo(req)) as Record<string, unknown>);
+        const q = url.searchParams;
+        const ambiente = ambienteDe(corpo["ambiente"] ?? q.get("ambiente"));
+        exigirAmbiente(ambiente);
+        const cnpjDe = (v: unknown) => {
+          const c = String(v ?? "").toUpperCase();
+          if (!/^[0-9A-Z]{12}\d{2}$/.test(c))
+            throw Object.assign(new Error("CNPJ inválido."), { http: 400 });
+          return c;
+        };
+        const ufDe = (v: unknown) => {
+          const uf = String(v ?? "").toUpperCase();
+          if (!/^[A-Z]{2}$/.test(uf))
+            throw Object.assign(new Error("Informe a UF da empresa (uf)."), { http: 400 });
+          return uf;
+        };
+
+        const cfg = /^\/empresas\/([0-9A-Z]{14})\/distnfe$/.exec(url.pathname);
+        if (cfg) {
+          const cnpj = cnpjDe(cfg[1]);
+          if (req.method === "GET") return resposta(res, 200, d.config(cnpj, ambiente));
+          if (req.method === "PUT")
+            return resposta(res, 200, d.salvarConfig(cnpj, ambiente, corpo as never));
+        }
+
+        if (req.method === "GET" && url.pathname === "/distribuicao/nfe") {
+          const cnpj = cnpjDe(q.get("cpf_cnpj"));
+          const top = Math.min(50, Math.max(1, Number(q.get("$top") ?? 10) || 10));
+          return resposta(res, 200, { data: d.consultas(cnpj, ambiente, top) });
+        }
+        if (req.method === "POST" && url.pathname === "/distribuicao/nfe") {
+          const consulta = await d.buscar(cnpjDe(corpo["cpf_cnpj"]), ufDe(corpo["uf"]), ambiente);
+          registrar("distribuicao", { status: consulta.status, novos: consulta.documentos.length });
+          return resposta(res, 200, consulta);
+        }
+        if (
+          req.method === "GET" &&
+          (url.pathname === "/distribuicao/nfe/documentos" ||
+            url.pathname === "/distribuicao/nfe/notas-sem-manifestacao")
+        ) {
+          const cnpj = cnpjDe(q.get("cpf_cnpj"));
+          const top = Math.min(100, Math.max(1, Number(q.get("$top") ?? 25) || 25));
+          const skip = Math.max(0, Number(q.get("$skip") ?? 0) || 0);
+          return resposta(
+            res,
+            200,
+            d.listar(cnpj, ambiente, {
+              semConclusiva: url.pathname.endsWith("notas-sem-manifestacao"),
+              top,
+              skip,
+            }),
+          );
+        }
+        if (req.method === "POST" && url.pathname === "/distribuicao/nfe/manifestacoes") {
+          const chave = String(corpo["chave_acesso"] ?? "");
+          const tipo = String(corpo["tipo_evento"] ?? "");
+          const justificativa = corpo["justificativa"]
+            ? String(corpo["justificativa"]).trim()
+            : null;
+          if (!chaveValida(chave)) return resposta(res, 400, { erro: "Chave de acesso inválida." });
+          if (!["210200", "210210", "210220", "210240"].includes(tipo)) {
+            return resposta(res, 400, { erro: "Tipo de manifestação inválido." });
+          }
+          if (["210220", "210240"].includes(tipo) && (justificativa?.length ?? 0) < 15) {
+            return resposta(res, 400, {
+              erro: "A justificativa precisa ter de 15 a 255 caracteres.",
+            });
+          }
+          const r = await d.manifestar(
+            cnpjDe(corpo["cpf_cnpj"]),
+            ufDe(corpo["uf"]),
+            ambiente,
+            chave,
+            tipo,
+            justificativa,
+          );
+          registrar("manifestacao", { chave, tipo, status: r.status });
+          return resposta(res, 200, r);
+        }
+        const porId = /^\/distribuicao\/nfe\/(manifestacoes\/)?([0-9a-f-]{36})$/.exec(url.pathname);
+        if (req.method === "GET" && porId) {
+          for (const par of d.pares().filter((p) => p.ambiente === ambiente)) {
+            const achado = porId[1]
+              ? d.manifestacao(par.cnpj, ambiente, porId[2] as string)
+              : d.consulta(par.cnpj, ambiente, porId[2] as string);
+            if (achado) return resposta(res, 200, achado);
+          }
+          return resposta(res, 404, { erro: "Não encontrado." });
+        }
+        return resposta(res, 404, { erro: "Rota não encontrada." });
       }
 
       const certRota = /^\/empresas\/([0-9A-Z]{14})\/certificado$/.exec(url.pathname);

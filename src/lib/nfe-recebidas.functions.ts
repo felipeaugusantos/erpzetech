@@ -40,7 +40,7 @@ async function empresasDaPessoa(supabase: any, userId: string) {
   const escopo = await exigirPapelFiscal(supabase, userId);
   let q = supabase
     .from("empresas")
-    .select("id, cnpj, razao_social, nome_fantasia")
+    .select("id, cnpj, razao_social, nome_fantasia, estado")
     .eq("tenant_id", escopo.tenantId);
   if (escopo.empresaId) q = q.eq("id", escopo.empresaId);
   const { data, error } = await q;
@@ -51,13 +51,24 @@ async function empresasDaPessoa(supabase: any, userId: string) {
 
 const nomeAmbiente = (v: unknown) => ambienteDe(v);
 
+/** UF da empresa pelo CNPJ: o emissor próprio precisa dela para consultar a distribuição e manifestar. */
+function ufDaEmpresa(empresas: { cnpj?: unknown; estado?: unknown }[], cnpj: string): string {
+  const achada = empresas.find((e) => cnpjsNormalizados([String(e.cnpj ?? "")])[0] === cnpj);
+  return String(achada?.estado ?? "").toUpperCase();
+}
+
 /** Empresas com CNPJ e a configuração de busca/ciência automáticas de cada uma. */
 export const painelNotasRecebidas = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { ambiente?: string }) => ({ ambiente: nomeAmbiente(input?.ambiente) }))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbr } = await import("./acbr.server");
+    const { motorDaNota, emissorProprioAtivo } = await import("./acbr.server");
+    const acbr = <T = unknown>(
+      ambiente: "homologacao" | "producao",
+      caminho: string,
+      init?: { method?: string; body?: unknown },
+    ) => motorDaNota<T>(ambiente, null)(ambiente, caminho, init);
     const { empresas } = await empresasDaPessoa(supabase, userId);
     const lista = await Promise.all(
       empresas.map(async (e) => {
@@ -97,7 +108,12 @@ export const salvarConfigNotasRecebidas = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbr } = await import("./acbr.server");
+    const { motorDaNota, emissorProprioAtivo } = await import("./acbr.server");
+    const acbr = <T = unknown>(
+      ambiente: "homologacao" | "producao",
+      caminho: string,
+      init?: { method?: string; body?: unknown },
+    ) => motorDaNota<T>(ambiente, null)(ambiente, caminho, init);
     await exigirPapel(
       supabase,
       userId,
@@ -129,7 +145,12 @@ export const listarNotasRecebidas = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbr } = await import("./acbr.server");
+    const { motorDaNota, emissorProprioAtivo } = await import("./acbr.server");
+    const acbr = <T = unknown>(
+      ambiente: "homologacao" | "producao",
+      caminho: string,
+      init?: { method?: string; body?: unknown },
+    ) => motorDaNota<T>(ambiente, null)(ambiente, caminho, init);
     const { empresas } = await empresasDaPessoa(supabase, userId);
     const cnpj = exigirCnpjPermitido(
       data.cnpj,
@@ -170,7 +191,12 @@ export const buscarNotasRecebidas = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbr } = await import("./acbr.server");
+    const { motorDaNota, emissorProprioAtivo } = await import("./acbr.server");
+    const acbr = <T = unknown>(
+      ambiente: "homologacao" | "producao",
+      caminho: string,
+      init?: { method?: string; body?: unknown },
+    ) => motorDaNota<T>(ambiente, null)(ambiente, caminho, init);
     const { empresas } = await empresasDaPessoa(supabase, userId);
     const cnpj = exigirCnpjPermitido(
       data.cnpj,
@@ -186,7 +212,9 @@ export const buscarNotasRecebidas = createServerFn({ method: "POST" })
     const r = pedido
       ? await acbr<ConsultaDistribuicao>(data.ambiente, "/distribuicao/nfe", {
           method: "POST",
-          body: pedido,
+          body: emissorProprioAtivo(data.ambiente)
+            ? { ...pedido, uf: ufDaEmpresa(empresas, cnpj) }
+            : pedido,
         })
       : await acbr<ConsultaDistribuicao>(
           data.ambiente,
@@ -209,7 +237,12 @@ export const historicoConsultasRecebidas = createServerFn({ method: "POST" })
       data.cnpj,
       empresas.map((e) => String(e.cnpj)),
     );
-    const { acbr } = await import("./acbr.server");
+    const { motorDaNota, emissorProprioAtivo } = await import("./acbr.server");
+    const acbr = <T = unknown>(
+      ambiente: "homologacao" | "producao",
+      caminho: string,
+      init?: { method?: string; body?: unknown },
+    ) => motorDaNota<T>(ambiente, null)(ambiente, caminho, init);
     const r = await acbr<{ data?: ConsultaDistribuicao[] }>(
       data.ambiente,
       `/distribuicao/nfe?${new URLSearchParams({ cpf_cnpj: cnpj, ambiente: data.ambiente, $top: "10" })}`,
@@ -251,7 +284,12 @@ export const manifestarNota = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbr } = await import("./acbr.server");
+    const { motorDaNota, emissorProprioAtivo } = await import("./acbr.server");
+    const acbr = <T = unknown>(
+      ambiente: "homologacao" | "producao",
+      caminho: string,
+      init?: { method?: string; body?: unknown },
+    ) => motorDaNota<T>(ambiente, null)(ambiente, caminho, init);
     await exigirPapel(
       supabase,
       userId,
@@ -271,6 +309,7 @@ export const manifestarNota = createServerFn({ method: "POST" })
         ambiente: data.ambiente,
         chave_acesso: data.pedido.chave,
         tipo_evento: data.pedido.tipo,
+        ...(emissorProprioAtivo(data.ambiente) ? { uf: ufDaEmpresa(empresas, cnpj) } : {}),
         ...(data.pedido.justificativa ? { justificativa: data.pedido.justificativa } : {}),
       },
     });
@@ -309,7 +348,12 @@ export const historicoManifestacoes = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbr } = await import("./acbr.server");
+    const { motorDaNota, emissorProprioAtivo } = await import("./acbr.server");
+    const acbr = <T = unknown>(
+      ambiente: "homologacao" | "producao",
+      caminho: string,
+      init?: { method?: string; body?: unknown },
+    ) => motorDaNota<T>(ambiente, null)(ambiente, caminho, init);
     const { tenantId, empresas } = await empresasDaPessoa(supabase, userId);
     const cnpjs = cnpjsNormalizados(empresas.map((e) => String(e.cnpj)));
     if (cnpjs.length === 0) return [];

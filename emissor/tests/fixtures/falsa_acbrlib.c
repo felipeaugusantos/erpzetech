@@ -55,3 +55,5 @@ int NFE_Inutilizar(const char *cnpj, const char *just, int ano, int modelo, int 
 int NFE_ObterXml(int idx, char *resp, int *tam) { return devolve(xml, resp, tam); }
 int NFE_ImprimirPDF() { return 0; }
 int FALSA_UltimoIni(char *resp, int *tam) { return devolve(ultimo_ini, resp, tam); }
+int NFE_DistribuicaoDFePorUltNSU(int uf, const char *cnpj, const char *ult, char *resp, int *tam) {
+  return devolve("{\"Retorno\":{\"CStat\":137,\"XMotivo\":\"Nenhum documento localizado\",\"UltNSU\":0,\"MaxNSU\":0}}", resp, tam); }

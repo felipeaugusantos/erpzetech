@@ -1,5 +1,11 @@
 /** Motor de mentira para testes e para ensaiar a integração sem certificado nem SEFAZ. */
-import type { Ambiente, MotorFiscal, PedidoInutilizacao, Resultado } from "./motor.ts";
+import type {
+  Ambiente,
+  MotorFiscal,
+  PedidoInutilizacao,
+  Resultado,
+  ResultadoDistribuicao,
+} from "./motor.ts";
 import type { NotaMontada } from "./xml.ts";
 
 export class MotorSimulado implements MotorFiscal {
@@ -84,6 +90,45 @@ export class MotorSimulado implements MotorFiscal {
     return this.notas.get(chave)?.status === "autorizado"
       ? Buffer.from(`%PDF-1.4 simulado ${chave}`)
       : null;
+  }
+
+  /** Respostas da distribuição, na ordem em que serão pedidas. */
+  respostasDistribuicao: ResultadoDistribuicao[] = [];
+  pedidosDistribuicao: number[] = [];
+
+  async distribuicao(
+    _c: string,
+    _u: string,
+    _a: Ambiente,
+    ultNsu: number,
+  ): Promise<ResultadoDistribuicao> {
+    this.pedidosDistribuicao.push(ultNsu);
+    return (
+      this.respostasDistribuicao.shift() ?? {
+        cStat: 137,
+        motivo: "Nenhum documento localizado",
+        ultNSU: ultNsu,
+        maxNSU: ultNsu,
+        documentos: [],
+      }
+    );
+  }
+
+  async manifestar(
+    _c: string,
+    _u: string,
+    _a: Ambiente,
+    chave: string,
+    tipo: string,
+  ): Promise<Resultado> {
+    this.chamadas.push(`manifestar:${chave}:${tipo}`);
+    return {
+      status: "registrado",
+      chave,
+      codigo_status: 135,
+      motivo: "Evento registrado (simulado)",
+      protocolo: "891000000000001",
+    };
   }
 
   async statusServico(): Promise<{ codigo_status: number | null; motivo: string | null }> {
