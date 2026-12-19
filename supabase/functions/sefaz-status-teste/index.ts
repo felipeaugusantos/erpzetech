@@ -4,6 +4,7 @@
 // Segredo necessário: SEFAZ_TESTE_TOKEN (cabeçalho x-teste-token).
 // deno-lint-ignore-file no-explicit-any
 import forgeLib from "npm:node-forge@1.3.1";
+import { autoridadesSefaz } from "./icp-brasil.ts";
 
 const forge: any = forgeLib;
 
@@ -90,7 +91,7 @@ Deno.serve(async (req) => {
       erro: "Deno.createHttpClient não existe neste ambiente.",
     });
   }
-  const ca = dados.ca ? { caCerts: [dados.ca] } : {};
+  const ca = { caCerts: autoridadesSefaz(dados.ca) };
   // O nome das opções mudou entre versões do Deno: tenta o atual e depois o antigo.
   const variantes: [string, Record<string, unknown>][] = [
     ["cert/key", { cert: pems.cert, key: pems.key, ...ca }],
