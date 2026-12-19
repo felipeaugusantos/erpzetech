@@ -9,6 +9,7 @@ ver `scripts/poc-nfe-assinatura/`). Os testes automáticos cobrem o serviço sem
 publicado nem ligado à emissão**, e só `SP / homologacao / status` foi conferido de verdade.
 
 ## Como funciona
+
 `POST /v1/sefaz` com `Authorization: Bearer <SEFAZ_RELAY_TOKEN>` e JSON
 `{ uf, ambiente, servico, xml, pfx (base64), senha }`. Resposta: `{ httpStatus, cStat, xMotivo, corpo }`.
 `GET /saude` responde `{ ok: true }`.
@@ -21,11 +22,13 @@ publicado nem ligado à emissão**, e só `SP / homologacao / status` foi confer
 - O serviço **não assina** nada: o sistema assina o XML antes de enviar.
 
 ## Colocar no ar (VPS ou máquina sua, Node 22.18 ou mais novo)
+
 ```bash
 export SEFAZ_RELAY_TOKEN="$(openssl rand -hex 32)"   # guarde: o sistema usa o mesmo valor
 export SEFAZ_CA_FILE=/caminho/cadeia-icp-brasil.pem  # cadeia que valida os servidores da Sefaz
 node --openssl-legacy-provider --experimental-strip-types servicos/sefaz-relay/servidor.ts
 ```
+
 - `--openssl-legacy-provider`: muitos A1 usam criptografia antiga (RC2/3DES) que o OpenSSL 3 recusa.
 - `SEFAZ_INSEGURO=1` no lugar de `SEFAZ_CA_FILE` pula a validação do servidor e **só vale em homologação** (o
   serviço ignora a opção em produção). Prefira informar a cadeia.
@@ -37,8 +40,9 @@ No Lovable, cadastre os segredos `SEFAZ_RELAY_URL` (endereço HTTPS do serviço)
 `src/lib/sefaz-relay.server.ts` (`enviarSefaz`).
 
 ## O que falta para emitir de verdade
+
 1. Guardar o A1 de cada empresa de forma criptografada (hoje o sistema não guarda o certificado: só metadados).
-2. Ligar o gerador de XML (`src/lib/nfe-xml-emissao.ts`, já pronto e validado no XSD) à emissão: hoje `transmitirNfe` ainda envia o JSON ao ACBr.
+2. (feito) O gerador de XML está ligado à emissão por empresa; ver `docs/emissor-proprio.md`.
 3. Tratar lote/recibo (`autorizacao` e `retautorizacao`), contingência, cancelamento e demais eventos.
 4. Confirmar em homologação os endereços de cada serviço e incluir as demais UFs.
 5. Provar o fluxo completo (assinatura no Lovable, envio por aqui) com uma nota de homologação autorizada.

@@ -107,11 +107,13 @@ function numero(chave: string, n: number): string {
 
 /** Texto como a Sefaz aceita: sem quebra de linha, sem espaços nas pontas e sem espaços repetidos. */
 function texto(s: string): string {
-  // eslint-disable-next-line no-control-regex
-  return s
-    .replace(/[\u0000-\u001f\u007f]+/g, " ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
+  return (
+    s
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u001f\u007f]+/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim()
+  );
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -166,6 +168,31 @@ export type NotaMontada = {
   dhEmi: string;
 };
 
+/**
+ * O sistema nomeia o grupo de ICMS pelo código (ICMSSN103, ICMS41…), mas o leiaute 4.00 agrupa vários códigos
+ * numa mesma tag: CSOSN 102, 103, 300 e 400 usam ICMSSN102; CST 40, 41 e 50 usam ICMS40. O código segue no
+ * campo CSOSN/CST, só a tag muda.
+ */
+const GRUPO_ICMS: Record<string, string> = {
+  ICMSSN103: "ICMSSN102",
+  ICMSSN300: "ICMSSN102",
+  ICMSSN400: "ICMSSN102",
+  ICMS41: "ICMS40",
+  ICMS50: "ICMS40",
+};
+
+function normalizarItens(det: Valor): Valor {
+  if (!Array.isArray(det)) return det;
+  return det.map((item) => {
+    const imposto = (item as Obj | null)?.["imposto"] as Obj | undefined;
+    const icms = imposto?.["ICMS"] as Obj | undefined;
+    if (!item || !imposto || !icms) return item;
+    const novo: Obj = {};
+    for (const [k, v] of Object.entries(icms)) novo[GRUPO_ICMS[k] ?? k] = v;
+    return { ...(item as Obj), imposto: { ...imposto, ICMS: novo } };
+  });
+}
+
 /** Monta o `infNFe` e a chave a partir do objeto do sistema. `cNF` e `agora` são injetáveis para teste. */
 export function montarInfNfe(
   infNFe: Obj,
@@ -209,7 +236,11 @@ export function montarInfNfe(
 
   const { versao: _versao, ...sem } = infNFe;
   void _versao;
-  const interno = elemento("infNFe", { ...sem, ide, emit }, "infNFe");
+  const interno = elemento(
+    "infNFe",
+    { ...sem, ide, emit, det: normalizarItens(sem["det"]) },
+    "infNFe",
+  );
   if (!interno) throw new Error("Nota sem conteúdo.");
   return {
     chave,

@@ -14,6 +14,7 @@ import {
 } from "../src/lib/ibs-cbs.ts";
 import { abrirPfx, assinarInfNfe } from "../src/lib/nfe-assinatura.ts";
 import { ideDevolucao } from "../src/lib/nfe-devolucao.ts";
+import { montarNfeProc } from "../src/lib/nfe-emissao-propria.server.ts";
 import {
   chaveDeAcesso,
   dataHoraNfe,
@@ -319,6 +320,150 @@ test(
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
+    }
+  },
+);
+
+test(
+  "nfeProc (nota autorizada + protocolo) valida contra o schema oficial procNFe 4.00",
+  { skip: !XSD || !existsSync(XSD) || !temXmllint },
+  () => {
+    const emitente = abrirPfx(certificadoDeTeste(), "senha123");
+    const n = montarInfNfe(notaDoSistema(), EMITENTE, { cNF: "00001234" });
+    const nfe = nfeComAssinatura(n.infNFe, assinarInfNfe(n.infNFe, emitente));
+    const prot =
+      `<protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><verAplic>SP_NFE_PL_009_V4</verAplic><chNFe>${n.chave}</chNFe>` +
+      `<dhRecbto>2026-12-19T12:31:00-03:00</dhRecbto><nProt>135260000000001</nProt><digVal>AAAAAAAAAAAAAAAAAAAAAAAAAAA=</digVal>` +
+      `<cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo></infProt></protNFe>`;
+    const dir = mkdtempSync(join(tmpdir(), "nfe-"));
+    try {
+      const arq = join(dir, "proc.xml");
+      writeFileSync(arq, montarNfeProc(nfe, prot));
+      const r = spawnSync(
+        "xmllint",
+        ["--noout", "--schema", join(XSD ?? "", "procNFe_v4.00.xsd"), arq],
+        {
+          encoding: "utf8",
+        },
+      );
+      assert.equal(r.status, 0, r.stderr);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "todas as variações que o sistema monta (ICMS, PIS/COFINS, DIFAL, complementar, responsável técnico) validam no schema",
+  { skip: !XSD || !existsSync(XSD) || !temXmllint },
+  () => {
+    const emitente = abrirPfx(certificadoDeTeste(), "senha123");
+    const icms: Record<string, Obj> = {
+      SN101: { ICMSSN101: { orig: 0, CSOSN: "101", pCredSN: 0, vCredICMSSN: 0 } },
+      SN102: { ICMSSN102: { orig: 0, CSOSN: "102" } },
+      SN103: { ICMSSN103: { orig: 0, CSOSN: "103" } },
+      SN300: { ICMSSN300: { orig: 0, CSOSN: "300" } },
+      SN400: { ICMSSN400: { orig: 0, CSOSN: "400" } },
+      SN500: { ICMSSN500: { orig: 0, CSOSN: "500", vBCSTRet: 100, pST: 18, vICMSSTRet: 18 } },
+      SN900: { ICMSSN900: { orig: 0, CSOSN: "900", modBC: 3, vBC: 100, pICMS: 18, vICMS: 18 } },
+      C00: { ICMS00: { orig: 0, CST: "00", modBC: 3, vBC: 100, pICMS: 18, vICMS: 18 } },
+      C40: { ICMS40: { orig: 0, CST: "40" } },
+      C41: { ICMS41: { orig: 0, CST: "41" } },
+      C50: { ICMS50: { orig: 0, CST: "50" } },
+      C51: { ICMS51: { orig: 0, CST: "51" } },
+      C60: { ICMS60: { orig: 0, CST: "60", vBCSTRet: 100, pST: 18, vICMSSTRet: 18 } },
+    };
+    const pisCofins = [
+      ["01", 100, 0.65],
+      ["49", 100, 1.65],
+      ["07", 0, 0],
+    ] as const;
+    const casos: [string, (n: Obj) => void][] = [];
+    for (const [nome, grupo] of Object.entries(icms)) {
+      casos.push([
+        `ICMS ${nome}`,
+        (n) => ((((n["det"] as Obj[])[0] as Obj)["imposto"] as Obj)["ICMS"] = grupo),
+      ]);
+    }
+    for (const [cst, base, aliq] of pisCofins) {
+      casos.push([
+        `PIS/COFINS ${cst}`,
+        (n) => {
+          const imp = ((n["det"] as Obj[])[0] as Obj)["imposto"] as Obj;
+          imp["PIS"] = grupoPisCofins("PIS", { cst, base, aliquota: aliq }).grupo as Obj;
+          imp["COFINS"] = grupoPisCofins("COFINS", { cst, base, aliquota: aliq }).grupo as Obj;
+        },
+      ]);
+    }
+    casos.push([
+      "DIFAL interestadual",
+      (n) => {
+        (n["ide"] as Obj)["idDest"] = 2;
+        const imp = ((n["det"] as Obj[])[0] as Obj)["imposto"] as Obj;
+        imp["ICMSUFDest"] = {
+          vBCUFDest: 100,
+          vBCFCPUFDest: 100,
+          pFCPUFDest: 2,
+          pICMSUFDest: 18,
+          pICMSInter: 12,
+          pICMSInterPart: 100,
+          vFCPUFDest: 2,
+          vICMSUFDest: 6,
+          vICMSUFRemet: 0,
+        };
+        imp["vTotTrib"] = 12.34;
+      },
+    ]);
+    casos.push([
+      "complementar (item só de valor, uma nota referenciada)",
+      (n) => {
+        Object.assign(n["ide"] as Obj, {
+          finNFe: 2,
+          tpNF: 1,
+          indPres: 0,
+          NFref: [{ refNFe: "35261211222333000181550010000000011000000019" }],
+        });
+        Object.assign(((n["det"] as Obj[])[0] as Obj)["prod"] as Obj, {
+          qCom: 0,
+          vUnCom: 0,
+          qTrib: 0,
+          vUnTrib: 0,
+          vProd: 25.5,
+        });
+      },
+    ]);
+    casos.push([
+      "responsável técnico e informações adicionais",
+      (n) => {
+        n["infRespTec"] = {
+          CNPJ: "11222333000181",
+          xContato: "Suporte",
+          email: "a@b.com",
+          fone: "1133334444",
+        };
+      },
+    ]);
+
+    const dir = mkdtempSync(join(tmpdir(), "nfe-"));
+    try {
+      for (const [nome, ajusta] of casos) {
+        const nota = notaDoSistema();
+        ajusta(nota);
+        const n = montarInfNfe(nota, EMITENTE, { cNF: "00001234" });
+        const lote = loteEnviNfe(nfeComAssinatura(n.infNFe, assinarInfNfe(n.infNFe, emitente)), 1);
+        const arq = join(dir, "v.xml");
+        writeFileSync(arq, `<?xml version="1.0" encoding="UTF-8"?>${lote}`);
+        const r = spawnSync(
+          "xmllint",
+          ["--noout", "--schema", join(XSD ?? "", "enviNFe_v4.00.xsd"), arq],
+          {
+            encoding: "utf8",
+          },
+        );
+        assert.equal(r.status, 0, `${nome}: ${r.stderr}`);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   },
 );
