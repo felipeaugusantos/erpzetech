@@ -60,6 +60,13 @@ test("resposta maior que o buffer é lida por NFE_UltimoRetorno, sem repetir a o
     consultar: nada,
     cancelar: nada,
     statusServico: nada,
+    enviarEvento: nada,
+    inutilizar: nada,
+    obterXml: nada,
+    imprimirPdf: nada,
+    limparLista: nada,
+    limparListaEventos: nada,
+    carregarEventoIni: nada,
     enviar: (...a: unknown[]) => {
       enviadas++;
       return escreve(grande, a[4] as Buffer, a[5] as number[]);
@@ -84,6 +91,13 @@ test("erro da biblioteca vira exceção com a mensagem de NFE_UltimoRetorno", ()
     consultar: nada,
     cancelar: nada,
     statusServico: nada,
+    enviarEvento: nada,
+    inutilizar: nada,
+    obterXml: nada,
+    imprimirPdf: nada,
+    limparLista: nada,
+    limparListaEventos: nada,
+    carregarEventoIni: nada,
     carregarXml: () => -10,
     ultimoRetorno: (...a: unknown[]) => {
       const b = a[0] as Buffer;
@@ -114,7 +128,20 @@ test(
     writeFileSync(join(certs, "11222333000181.pfx"), "x");
     writeFileSync(join(certs, "11222333000181.senha"), "senha-de-teste\n");
 
-    const lib = await BibliotecaAcbr.carregar(so);
+    const lib = (await BibliotecaAcbr.carregar(so)) as BibliotecaAcbr & { configGravada(): string };
+    const koffi = (
+      (await import("koffi")) as unknown as {
+        default: { load(c: string): { func(a: string): (...x: unknown[]) => number } };
+      }
+    ).default;
+    const falsa = koffi.load(so).func("int FALSA_UltimoIni(_Out_ uint8_t *r, _Inout_ int *t)");
+    const configGravada = () => {
+      const b = Buffer.alloc(8192);
+      const t = [8192];
+      falsa(b, t);
+      return b.toString("utf8", 0, t[0]);
+    };
+    Object.assign(lib, { configGravada });
     const motor = new MotorAcbrLib({
       biblioteca: lib,
       pastaCertificados: certs,
@@ -159,6 +186,13 @@ test("sem certificado instalado a emissão recusa antes de qualquer envio", asyn
     consultar: nada,
     cancelar: nada,
     statusServico: nada,
+    enviarEvento: nada,
+    inutilizar: nada,
+    obterXml: nada,
+    imprimirPdf: nada,
+    limparLista: nada,
+    limparListaEventos: nada,
+    carregarEventoIni: nada,
     ultimoRetorno: nada,
     enviar: () => {
       enviou = true;

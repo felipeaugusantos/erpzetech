@@ -61,3 +61,25 @@ export function interpretarResposta(bruto: string, chave: string): Encontrado {
     chNFe: texto(campo(daNota, "chNFe")),
   };
 }
+
+/** Primeiro grupo de evento (cStat do evento, não o do lote 128). */
+export function interpretarEvento(bruto: string): Encontrado {
+  let raiz: unknown;
+  try {
+    raiz = JSON.parse(bruto);
+  } catch {
+    throw new Error(`Resposta da ACBrLib não está em JSON: ${bruto.slice(0, 200)}`);
+  }
+  const nos: Qualquer[] = [];
+  busca(raiz, nos);
+  const comStatus = nos.filter((n) => campo(n, "cStat") !== undefined);
+  const doEvento =
+    comStatus.find((n) => texto(campo(n, "nProt"))) ?? comStatus[comStatus.length - 1];
+  if (!doEvento) return { cStat: null, xMotivo: null, nProt: null, chNFe: null };
+  return {
+    cStat: numero(campo(doEvento, "cStat")),
+    xMotivo: texto(campo(doEvento, "xMotivo")),
+    nProt: texto(campo(doEvento, "nProt")),
+    chNFe: texto(campo(doEvento, "chNFe")),
+  };
+}

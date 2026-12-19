@@ -21,6 +21,13 @@ export type FuncoesAcbr = {
   consultar: Funcao;
   cancelar: Funcao;
   statusServico: Funcao;
+  enviarEvento: Funcao;
+  inutilizar: Funcao;
+  obterXml: Funcao;
+  imprimirPdf: Funcao;
+  limparLista: Funcao;
+  limparListaEventos: Funcao;
+  carregarEventoIni: Funcao;
   ultimoRetorno: Funcao;
 };
 
@@ -59,6 +66,17 @@ export class BibliotecaAcbr {
         "int NFE_Cancelar(const char *chave, const char *justificativa, const char *cnpj, int lote, _Out_ uint8_t *resposta, _Inout_ int *tamanho)",
       ),
       statusServico: fn("int NFE_StatusServico(_Out_ uint8_t *resposta, _Inout_ int *tamanho)"),
+      enviarEvento: fn(
+        "int NFE_EnviarEvento(int lote, _Out_ uint8_t *resposta, _Inout_ int *tamanho)",
+      ),
+      inutilizar: fn(
+        "int NFE_Inutilizar(const char *cnpj, const char *justificativa, int ano, int modelo, int serie, int numInicial, int numFinal, _Out_ uint8_t *resposta, _Inout_ int *tamanho)",
+      ),
+      obterXml: fn("int NFE_ObterXml(int indice, _Out_ uint8_t *resposta, _Inout_ int *tamanho)"),
+      imprimirPdf: fn("int NFE_ImprimirPDF()"),
+      limparLista: fn("int NFE_LimparLista()"),
+      limparListaEventos: fn("int NFE_LimparListaEventos()"),
+      carregarEventoIni: fn("int NFE_CarregarEventoINI(const char *eArquivoOuIni)"),
       ultimoRetorno: fn("int NFE_UltimoRetorno(_Out_ uint8_t *resposta, _Inout_ int *tamanho)"),
     });
   }
@@ -129,6 +147,33 @@ export class BibliotecaAcbr {
   }
   cancelar(chave: string, justificativa: string, cnpj: string, lote = 1): string {
     return this.comResposta(this.f.cancelar, chave, justificativa, cnpj, lote);
+  }
+  /** Evento descrito em INI (a biblioteca lê o evento de um arquivo ou texto INI carregado antes). */
+  enviarEvento(lote: number, ini: string): string {
+    this.simples(this.f.limparListaEventos());
+    this.simples(this.f.carregarEventoIni(ini));
+    return this.comResposta(this.f.enviarEvento, lote);
+  }
+  inutilizar(
+    cnpj: string,
+    justificativa: string,
+    ano: number,
+    modelo: number,
+    serie: number,
+    ini: number,
+    fim: number,
+  ): string {
+    return this.comResposta(this.f.inutilizar, cnpj, justificativa, ano, modelo, serie, ini, fim);
+  }
+  obterXml(indice = 0): string {
+    return this.comResposta(this.f.obterXml, indice);
+  }
+  /** Gera o DANFE no `DANFE.PathPDF` configurado; quem chama lê o arquivo. */
+  imprimirPdf(): void {
+    this.simples(this.f.imprimirPdf());
+  }
+  limparLista(): void {
+    this.simples(this.f.limparLista());
   }
   statusServico(): string {
     return this.comResposta(this.f.statusServico);

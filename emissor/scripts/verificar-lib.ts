@@ -12,6 +12,8 @@ const motor = new MotorAcbrLib({
   biblioteca,
   pastaCertificados: String(process.env["EMISSOR_CERTIFICADOS"]),
   arquivoConfig: join(process.env["EMISSOR_DADOS"] ?? "./dados", "ACBrLib.ini"),
+  pastaXml: join(process.env["EMISSOR_DADOS"] ?? "./dados", "xml-lib"),
+  pastaPdf: join(process.env["EMISSOR_DADOS"] ?? "./dados", "pdf"),
 });
 console.log("Biblioteca:", biblioteca.nome());
 console.log(

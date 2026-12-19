@@ -1003,26 +1003,29 @@ export const arquivosNfe = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbrToken, baseUrl } = await import("./acbr.server");
+    const { acbrToken, baseUrl, emissorArquivo } = await import("./acbr.server");
 
     const nota = await carregarNota(supabase, data.nfeId, userId);
     if (!nota.provider_id) throw new Error("Esta nota ainda não foi enviada à Receita.");
-    if (nota.provider === "emissor")
-      throw new Error(
-        "O DANFE/XML desta nota ainda não está disponível no emissor próprio (etapa 2). Use a consulta da nota para o resultado da Sefaz.",
-      );
     const ambiente = ambienteDe(nota.ambiente);
-    const token = await acbrToken();
+    const proprio = nota.provider === "emissor";
+    const token = proprio ? "" : await acbrToken();
 
+    const paraDataUrl = (bytes: Uint8Array, tipo: string) => {
+      let binario = "";
+      for (const b of bytes) binario += String.fromCharCode(b);
+      return `data:${tipo};base64,${btoa(binario)}`;
+    };
     const buscar = async (caminho: string, tipo: string) => {
+      if (proprio) {
+        const bytes = await emissorArquivo(ambiente, caminho);
+        return bytes ? paraDataUrl(bytes, tipo) : null;
+      }
       const resposta = await fetch(`${baseUrl(ambiente)}${caminho}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!resposta.ok) return null;
-      const bytes = new Uint8Array(await resposta.arrayBuffer());
-      let binario = "";
-      for (const b of bytes) binario += String.fromCharCode(b);
-      return `data:${tipo};base64,${btoa(binario)}`;
+      return paraDataUrl(new Uint8Array(await resposta.arrayBuffer()), tipo);
     };
 
     const [pdf, xml] = await Promise.all([
@@ -1118,7 +1121,7 @@ export const corrigirNfeSefaz = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbr } = await import("./acbr.server");
+    const { motorDaNota } = await import("./acbr.server");
     const supabaseAdmin: any = (await import("@/integrations/supabase/client.server"))
       .supabaseAdmin; // nfe_eventos ainda não está nos tipos gerados
 
@@ -1132,10 +1135,6 @@ export const corrigirNfeSefaz = createServerFn({ method: "POST" })
     if (!nota.provider_id) throw new Error("Esta nota ainda não foi enviada à Receita.");
     if (nota.situacao !== "autorizada")
       throw new Error("Só nota autorizada aceita carta de correção.");
-    if (nota.provider === "emissor")
-      throw new Error(
-        "A carta de correção ainda não está disponível no emissor próprio (etapa 2). Use a consulta da nota para o resultado da Sefaz.",
-      );
     const ambiente = ambienteDe(nota.ambiente);
 
     const { data: existentes, error: erroLista } = await supabaseAdmin
@@ -1177,10 +1176,14 @@ export const corrigirNfeSefaz = createServerFn({ method: "POST" })
     const eventoId = (criado as { id: string }).id;
 
     try {
-      const retorno = await acbr<any>(ambiente, `/nfe/${nota.provider_id}/carta-correcao`, {
-        method: "POST",
-        body: { correcao: data.correcao },
-      });
+      const retorno = await motorDaNota<any>(ambiente, nota.provider)(
+        ambiente,
+        `/nfe/${nota.provider_id}/carta-correcao`,
+        {
+          method: "POST",
+          body: { correcao: data.correcao, sequencia },
+        },
+      );
       const campos = retornoDoEvento(retorno);
       const erroGravar = await gravarEvento(eventoId, nota.tenant_id, campos);
       return {
@@ -1209,7 +1212,7 @@ export const inutilizarNumeracaoNfe = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbr } = await import("./acbr.server");
+    const { acbr, emissor, emissorProprioAtivo } = await import("./acbr.server");
     const supabaseAdmin: any = (await import("@/integrations/supabase/client.server"))
       .supabaseAdmin; // nfe_eventos ainda não está nos tipos gerados
 
@@ -1223,7 +1226,7 @@ export const inutilizarNumeracaoNfe = createServerFn({ method: "POST" })
     if (!empresaId) throw new Error("Seu perfil não está vinculado a uma empresa emitente.");
 
     const [{ data: empresa }, { data: cfgs }] = await Promise.all([
-      supabase.from("empresas").select("cnpj").eq("id", empresaId).maybeSingle(),
+      supabase.from("empresas").select("cnpj, estado").eq("id", empresaId).maybeSingle(),
       supabase.from("fiscal_config").select("*").eq("tenant_id", tenantId),
     ]);
     const cnpj = limparDocumento(String(empresa?.cnpj ?? ""));
@@ -1298,18 +1301,23 @@ export const inutilizarNumeracaoNfe = createServerFn({ method: "POST" })
     const eventoId = (criado as { id: string }).id;
 
     try {
-      const retorno = await acbr<any>(ambiente, "/nfe/inutilizacoes", {
-        method: "POST",
-        body: {
-          ambiente,
-          cnpj,
-          ano,
-          serie: data.serie,
-          numero_inicial: data.numeroInicial,
-          numero_final: data.numeroFinal,
-          justificativa: data.justificativa,
+      const retorno = await (emissorProprioAtivo(ambiente) ? emissor : acbr)<any>(
+        ambiente,
+        "/nfe/inutilizacoes",
+        {
+          method: "POST",
+          body: {
+            ambiente,
+            uf: String(empresa?.estado ?? "").toUpperCase(),
+            cnpj,
+            ano,
+            serie: data.serie,
+            numero_inicial: data.numeroInicial,
+            numero_final: data.numeroFinal,
+            justificativa: data.justificativa,
+          },
         },
-      });
+      );
       const campos = retornoDoEvento(retorno);
       const erroGravar = await gravarEvento(eventoId, tenantId, campos);
       return {
@@ -1338,7 +1346,7 @@ export const consultarEventoNfe = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbr } = await import("./acbr.server");
+    const { acbr, emissor } = await import("./acbr.server");
     const { tenantId, empresaId } = await exigirPapelFiscal(supabase, userId);
 
     const { data: evento, error } = await (supabase as any)
@@ -1354,15 +1362,22 @@ export const consultarEventoNfe = createServerFn({ method: "POST" })
     const ambiente = ambienteDe(evento.ambiente);
 
     let caminho: string;
+    let proprio = false;
     if (evento.tipo === "carta_correcao") {
       const nota = await carregarNota(supabase, evento.nfe_id, userId);
       if (!nota.provider_id) throw new Error("Esta nota ainda não foi enviada à Receita.");
+      if (nota.provider === "emissor")
+        // o emissor próprio responde o evento na hora; pendente aqui é falha de rede: consulte a nota na Sefaz
+        throw new Error(
+          "Esta carta de correção foi enviada pelo emissor próprio e não tem consulta separada. Consulte a nota para conferir na Sefaz.",
+        );
       caminho = `/nfe/${nota.provider_id}/carta-correcao`;
     } else {
       if (!evento.provider_id) throw new Error("A inutilização ainda não tem número no emissor.");
+      proprio = String(evento.provider_id).startsWith("INUT");
       caminho = `/nfe/inutilizacoes/${evento.provider_id}`;
     }
-    const retorno = await acbr<any>(ambiente, caminho);
+    const retorno = await (proprio ? emissor : acbr)<any>(ambiente, caminho);
     const campos = retornoDoEvento(retorno);
     const erroGravar = await gravarEvento(evento.id, tenantId, {
       ...campos,

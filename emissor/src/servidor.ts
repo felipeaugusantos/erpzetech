@@ -16,6 +16,9 @@ export type OpcoesServidor = {
   registrar?: (evento: string, detalhe: Record<string, unknown>) => void;
   /** Guarda o XML enviado/retornado (retenção de 5 anos). */
   guardar?: (chave: string, tipo: string, conteudo: string) => void;
+  /** Guarda o resultado de um evento sem chave de nota (inutilização) para consulta posterior. */
+  guardarEvento?: (id: string, resultado: unknown) => void;
+  lerEvento?: (id: string) => unknown | null;
 };
 
 const LIMITE_CORPO = 2 * 1024 * 1024;
@@ -66,6 +69,7 @@ export function paraFormatoAcbrApi(r: Resultado) {
   return {
     id: r.chave,
     status: r.status,
+    numero_protocolo: r.protocolo,
     chave: r.chave,
     motivo_status: r.motivo,
     autorizacao: {
@@ -108,10 +112,63 @@ export function criarServidor(o: OpcoesServidor): Server {
         const r = await o.motor.enviar(nota);
         registrar("enviar", { chave: nota.chave, status: r.status, cStat: r.codigo_status });
         if (r.xml) o.guardar?.(nota.chave, "retorno.xml", r.xml);
+        if (r.status === "autorizado") {
+          // retenção de 5 anos: o XML com protocolo é guardado já na emissão, sem esperar alguém pedir
+          const autorizado = await o.motor.xmlAutorizado(nota.chave);
+          if (autorizado) o.guardar?.(nota.chave, "procNFe.xml", autorizado);
+        }
         return resposta(res, 200, paraFormatoAcbrApi(r));
       }
 
-      const chaveRota = /^\/nfe\/([0-9A-Z]{44})(\/cancelamento)?$/.exec(url.pathname);
+      if (req.method === "POST" && url.pathname === "/nfe/inutilizacoes") {
+        const c = (await lerCorpo(req)) as Record<string, unknown>;
+        const ambiente = ambienteDe(c["ambiente"]);
+        exigirAmbiente(ambiente);
+        const cnpj = String(c["cnpj"] ?? "");
+        const serie = Number(c["serie"]);
+        const ini = Number(c["numero_inicial"]);
+        const fim = Number(c["numero_final"]);
+        const ano = Number(c["ano"]);
+        const justificativa = String(c["justificativa"] ?? "").trim();
+        if (!/^[0-9A-Z]{12}\d{2}$/.test(cnpj))
+          return resposta(res, 400, { erro: "CNPJ inválido." });
+        if (![serie, ini, fim, ano].every(Number.isInteger) || ini < 1 || fim < ini || ano < 2000) {
+          return resposta(res, 400, { erro: "Série, faixa ou ano inválidos." });
+        }
+        if (justificativa.length < 15)
+          return resposta(res, 400, {
+            erro: "A justificativa precisa ter pelo menos 15 caracteres.",
+          });
+        const uf = String(c["uf"] ?? "").toUpperCase();
+        if (!/^[A-Z]{2}$/.test(uf))
+          return resposta(res, 400, { erro: "Informe a UF do emitente." });
+        const id = `INUT${cnpj}${String(ano).slice(-2)}${String(serie).padStart(3, "0")}${String(ini).padStart(9, "0")}${String(fim).padStart(9, "0")}`;
+        const r = await o.motor.inutilizar({
+          cnpj,
+          ano,
+          modelo: 55,
+          serie,
+          numeroInicial: ini,
+          numeroFinal: fim,
+          justificativa,
+          uf,
+          ambiente,
+        });
+        const saida = { ...paraFormatoAcbrApi(r), id };
+        registrar("inutilizar", { id, status: r.status, cStat: r.codigo_status });
+        o.guardarEvento?.(id, saida);
+        return resposta(res, 200, saida);
+      }
+      const inutRota = /^\/nfe\/inutilizacoes\/(INUT[0-9A-Z]{37})$/.exec(url.pathname);
+      if (req.method === "GET" && inutRota) {
+        const guardado = o.lerEvento?.(inutRota[1] as string);
+        return guardado
+          ? resposta(res, 200, guardado)
+          : resposta(res, 404, { erro: "Inutilização não encontrada." });
+      }
+
+      const chaveRota =
+        /^\/nfe\/([0-9A-Z]{44})(\/cancelamento|\/carta-correcao|\/xml|\/pdf)?$/.exec(url.pathname);
       if (chaveRota) {
         const chave = chaveRota[1] as string;
         if (!chaveValida(chave)) return resposta(res, 400, { erro: "Chave de acesso inválida." });
@@ -120,7 +177,48 @@ export function criarServidor(o: OpcoesServidor): Server {
           exigirAmbiente(ambiente);
           return resposta(res, 200, paraFormatoAcbrApi(await o.motor.consultar(chave, ambiente)));
         }
-        if (req.method === "POST" && chaveRota[2]) {
+        if (req.method === "GET" && chaveRota[2] === "/xml") {
+          exigirAmbiente(ambiente);
+          const xml = await o.motor.xmlAutorizado(chave);
+          if (!xml) return resposta(res, 404, { erro: "XML autorizado não encontrado." });
+          res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8" });
+          return void res.end(xml);
+        }
+        if (req.method === "GET" && chaveRota[2] === "/pdf") {
+          exigirAmbiente(ambiente);
+          const pdf = await o.motor.danfePdf(chave, ambiente);
+          if (!pdf) return resposta(res, 404, { erro: "DANFE não disponível para esta nota." });
+          res.writeHead(200, { "Content-Type": "application/pdf", "Content-Length": pdf.length });
+          return void res.end(pdf);
+        }
+        if (req.method === "POST" && chaveRota[2] === "/carta-correcao") {
+          const c = (await lerCorpo(req)) as {
+            correcao?: string;
+            sequencia?: number;
+            ambiente?: string;
+          };
+          const amb = ambienteDe(c.ambiente ?? url.searchParams.get("ambiente"));
+          exigirAmbiente(amb);
+          const correcao = String(c.correcao ?? "").trim();
+          const sequencia = Number(c.sequencia ?? 1);
+          if (correcao.length < 15 || correcao.length > 1000) {
+            return resposta(res, 400, { erro: "A correção precisa ter de 15 a 1000 caracteres." });
+          }
+          if (!Number.isInteger(sequencia) || sequencia < 1 || sequencia > 20) {
+            return resposta(res, 400, {
+              erro: "Sequência da carta de correção inválida (1 a 20).",
+            });
+          }
+          const r = await o.motor.cartaCorrecao(chave, correcao, sequencia, amb);
+          registrar("carta-correcao", {
+            chave,
+            sequencia,
+            status: r.status,
+            cStat: r.codigo_status,
+          });
+          return resposta(res, 200, paraFormatoAcbrApi(r));
+        }
+        if (req.method === "POST" && chaveRota[2] === "/cancelamento") {
           const corpo = (await lerCorpo(req)) as { justificativa?: string; ambiente?: string };
           const amb = ambienteDe(corpo.ambiente ?? url.searchParams.get("ambiente"));
           exigirAmbiente(amb);

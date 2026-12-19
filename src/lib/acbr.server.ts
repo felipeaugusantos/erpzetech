@@ -130,6 +130,22 @@ export async function emissor<T = unknown>(
   return json as T;
 }
 
+/** Baixa um arquivo (PDF/XML) do emissor próprio; null quando ele não o tem. */
+export async function emissorArquivo(
+  ambiente: Ambiente,
+  caminho: string,
+): Promise<Uint8Array | null> {
+  const base = String(process.env["EMISSOR_URL"] ?? "").replace(/\/+$/, "");
+  const token = process.env["EMISSOR_TOKEN"];
+  if (!base || !token)
+    throw new Error("Emissor próprio não configurado (EMISSOR_URL e EMISSOR_TOKEN).");
+  const resposta = await fetch(`${base}${caminho}?ambiente=${ambiente}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!resposta.ok) return null;
+  return new Uint8Array(await resposta.arrayBuffer());
+}
+
 /** Notas já emitidas seguem no motor que as emitiu; só as novas escolhem pelo ambiente. */
 export function motorDaNota<T = unknown>(
   ambiente: Ambiente,

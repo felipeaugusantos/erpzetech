@@ -10,8 +10,8 @@ import {
   UF_POR_CODIGO,
   statusDoCodigo,
 } from "./motor.ts";
-import { interpretarResposta } from "./resposta.ts";
-import type { NotaMontada } from "./xml.ts";
+import { interpretarEvento, interpretarResposta } from "./resposta.ts";
+import { type NotaMontada, dataHoraNfe } from "./xml.ts";
 
 /**
  * Sessão/chave do ACBrLib.ini de cada ajuste. Confira contra o ACBrLib.ini que a sua versão gera
@@ -23,13 +23,23 @@ export const CONFIG = {
   senhaPfx: ["DFe", "Senha"],
   uf: ["DFe", "UF"],
   ambiente: ["NFe", "Ambiente"], // 0 produção, 1 homologação
+  salvarArquivos: ["NFe", "SalvarGer", "1"],
+  pastaXml: ["NFe", "PathSalvar"], // onde a biblioteca grava <chave>-nfe.xml (nota com protocolo)
+  pastaPdf: ["DANFE", "PathPDF"], // onde ImprimirPDF grava o DANFE
 } as const;
+
+function dataHoraEvento(): string {
+  return dataHoraNfe(new Date());
+}
 
 export type OpcoesAcbrLib = {
   biblioteca: BibliotecaAcbr;
   /** Pasta com `<cnpj>.pfx` e `<cnpj>.senha` (só leitura do dono do processo). */
   pastaCertificados: string;
   arquivoConfig: string;
+  /** Pastas onde a biblioteca grava o XML autorizado e o DANFE (as mesmas de CONFIG.pastaXml e pastaPdf). */
+  pastaXml: string;
+  pastaPdf: string;
 };
 
 export class MotorAcbrLib implements MotorFiscal {
@@ -53,6 +63,9 @@ export class MotorAcbrLib implements MotorFiscal {
     if (!this.iniciado) {
       lib.inicializar(this.o.arquivoConfig);
       lib.config(CONFIG.tipoResposta[0], CONFIG.tipoResposta[1], CONFIG.tipoResposta[2]);
+      lib.config(CONFIG.salvarArquivos[0], CONFIG.salvarArquivos[1], CONFIG.salvarArquivos[2]);
+      lib.config(CONFIG.pastaXml[0], CONFIG.pastaXml[1], this.o.pastaXml);
+      lib.config(CONFIG.pastaPdf[0], CONFIG.pastaPdf[1], this.o.pastaPdf);
       this.iniciado = true;
     }
     const pfx = join(this.o.pastaCertificados, `${cnpj}.pfx`);
@@ -115,6 +128,90 @@ export class MotorAcbrLib implements MotorFiscal {
       this.preparar(cnpj, this.ufDaChave(chave), ambiente);
       return this.resultado(this.o.biblioteca.cancelar(chave, justificativa, cnpj), chave);
     });
+  }
+
+  cartaCorrecao(
+    chave: string,
+    correcao: string,
+    sequencia: number,
+    ambiente: Ambiente,
+  ): Promise<Resultado> {
+    return this.serie(() => {
+      const cnpj = cnpjDaChave(chave);
+      this.preparar(cnpj, this.ufDaChave(chave), ambiente);
+      // Uma linha só: quebra de linha no texto quebraria o INI.
+      const texto = correcao.replace(/[\r\n]+/g, " ").trim();
+      const ini = [
+        "[EVENTO]",
+        "idLote=1",
+        "[EVENTO001]",
+        `chNFe=${chave}`,
+        `cOrgao=${chave.slice(0, 2)}`,
+        `CNPJ=${cnpj}`,
+        `dhEvento=${dataHoraEvento()}`,
+        "tpEvento=110110",
+        `nSeqEvento=${sequencia}`,
+        "versaoEvento=1.00",
+        `detEvento.xCorrecao=${texto}`,
+      ].join("\n");
+      const r = interpretarEvento(this.o.biblioteca.enviarEvento(1, ini));
+      return {
+        status: statusDoEvento(r.cStat),
+        chave,
+        codigo_status: r.cStat,
+        motivo: r.xMotivo,
+        protocolo: r.nProt,
+      };
+    });
+  }
+
+  inutilizar(p: PedidoInutilizacao): Promise<Resultado> {
+    return this.serie(() => {
+      this.preparar(p.cnpj, p.uf, p.ambiente);
+      const bruto = this.o.biblioteca.inutilizar(
+        p.cnpj,
+        p.justificativa,
+        p.ano,
+        p.modelo,
+        p.serie,
+        p.numeroInicial,
+        p.numeroFinal,
+      );
+      const r = interpretarEvento(bruto);
+      return {
+        status: statusDoEvento(r.cStat),
+        chave: "",
+        codigo_status: r.cStat,
+        motivo: r.xMotivo,
+        protocolo: r.nProt,
+      };
+    });
+  }
+
+  xmlAutorizado(chave: string): Promise<string | null> {
+    return this.serie(() => this.xmlAutorizadoSemFila(chave));
+  }
+
+  danfePdf(chave: string, ambiente: Ambiente): Promise<Buffer | null> {
+    return this.serie(async () => {
+      const destino = join(this.o.pastaPdf, `${chave}-nfe.pdf`);
+      if (existsSync(destino)) return readFileSync(destino);
+      const xml = await this.xmlAutorizadoSemFila(chave);
+      if (!xml) return null;
+      this.preparar(cnpjDaChave(chave), this.ufDaChave(chave), ambiente);
+      this.o.biblioteca.limparLista();
+      this.o.biblioteca.carregarXml(xml);
+      this.o.biblioteca.imprimirPdf();
+      return existsSync(destino) ? readFileSync(destino) : null;
+    });
+  }
+
+  private xmlAutorizadoSemFila(chave: string): string | null {
+    for (const nome of [`${chave}-nfe.xml`, `${chave}-procNFe.xml`, `${chave}.xml`]) {
+      const caminho = join(this.o.pastaXml, nome);
+      if (existsSync(caminho)) return readFileSync(caminho, "utf8");
+    }
+    return null;
   }
 
   statusServico(cnpj: string, uf: string, ambiente: Ambiente) {

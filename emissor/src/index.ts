@@ -1,5 +1,12 @@
 /** Ponto de entrada: lê o ambiente, carrega a ACBrLibNFe e sobe o servidor. */
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { BibliotecaAcbr } from "./biblioteca-acbr.ts";
 import type { Ambiente } from "./motor.ts";
@@ -18,12 +25,18 @@ const ambientes = (process.env["EMISSOR_AMBIENTES"] ?? "homologacao")
   .map((x) => x.trim())
   .filter((x): x is Ambiente => x === "homologacao" || x === "producao");
 
-mkdirSync(join(dados, "xml"), { recursive: true, mode: 0o700 });
+for (const sub of ["xml", "xml-lib", "pdf", "eventos"])
+  mkdirSync(join(dados, sub), { recursive: true, mode: 0o700 });
+// Cópia dos XMLs fora do servidor (disco montado, rclone, etc.): a retenção de 5 anos não pode depender de um disco só.
+const copiaXml = process.env["EMISSOR_COPIA_XML"];
+if (copiaXml) mkdirSync(copiaXml, { recursive: true, mode: 0o700 });
 const biblioteca = await BibliotecaAcbr.carregar(obrigatoria("ACBRLIB_CAMINHO"));
 const motor = new MotorAcbrLib({
   biblioteca,
   pastaCertificados: obrigatoria("EMISSOR_CERTIFICADOS"),
   arquivoConfig: join(dados, "ACBrLib.ini"),
+  pastaXml: join(dados, "xml-lib"),
+  pastaPdf: join(dados, "pdf"),
 });
 
 const servidor = criarServidor({

@@ -4,7 +4,7 @@ import type { NotaMontada } from "./xml.ts";
 export type Ambiente = "homologacao" | "producao";
 
 export type Resultado = {
-  status: "autorizado" | "rejeitado" | "denegado" | "processando" | "cancelado";
+  status: "autorizado" | "rejeitado" | "denegado" | "processando" | "cancelado" | "registrado";
   chave: string;
   codigo_status: number | null;
   motivo: string | null;
@@ -22,12 +22,36 @@ export interface MotorFiscal {
     protocolo: string | null,
     ambiente: Ambiente,
   ): Promise<Resultado>;
+  /** Carta de correção (evento 110110). `sequencia` conta as cartas já aceitas da nota (1 a 20). */
+  cartaCorrecao(
+    chave: string,
+    correcao: string,
+    sequencia: number,
+    ambiente: Ambiente,
+  ): Promise<Resultado>;
+  inutilizar(pedido: PedidoInutilizacao): Promise<Resultado>;
+  /** XML da nota autorizada (com o protocolo), se o motor o tiver. */
+  xmlAutorizado(chave: string): Promise<string | null>;
+  /** DANFE em PDF da nota autorizada. */
+  danfePdf(chave: string, ambiente: Ambiente): Promise<Buffer | null>;
   statusServico(
     cnpj: string,
     uf: string,
     ambiente: Ambiente,
   ): Promise<{ codigo_status: number | null; motivo: string | null }>;
 }
+
+export type PedidoInutilizacao = {
+  cnpj: string;
+  ano: number;
+  modelo: number;
+  serie: number;
+  numeroInicial: number;
+  numeroFinal: number;
+  justificativa: string;
+  uf: string;
+  ambiente: Ambiente;
+};
 
 export const UF_POR_CODIGO: Record<string, string> = {
   "11": "RO",
@@ -65,5 +89,12 @@ export function statusDoCodigo(codigo: number | null): Resultado["status"] {
   if (codigo === 101 || codigo === 151 || codigo === 135 || codigo === 155) return "cancelado";
   if (codigo === 110 || codigo === 301 || codigo === 302 || codigo === 303) return "denegado";
   if (codigo === 103 || codigo === 105 || codigo === 104 || codigo === null) return "processando";
+  return "rejeitado";
+}
+
+/** cStat de evento: 135/136 registrado (136 sem vincular à nota), 102 inutilização homologada. */
+export function statusDoEvento(codigo: number | null): Resultado["status"] {
+  if (codigo === 135 || codigo === 136 || codigo === 102) return "registrado";
+  if (codigo === null || codigo === 128) return "processando";
   return "rejeitado";
 }

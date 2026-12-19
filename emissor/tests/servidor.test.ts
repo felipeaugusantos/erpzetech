@@ -14,11 +14,14 @@ import { payloadAmostra } from "./amostra.ts";
 
 const motor = new MotorSimulado();
 const guardados: string[] = [];
+const eventos = new Map<string, unknown>();
 const servidor = criarServidor({
   motor,
   token: "segredo-de-teste",
   ambientesPermitidos: ["homologacao"],
   guardar: (chave, tipo) => guardados.push(`${chave}-${tipo}`),
+  guardarEvento: (id, resultado) => eventos.set(id, resultado),
+  lerEvento: (id) => eventos.get(id) ?? null,
 });
 let base = "";
 before(async () => {
@@ -115,4 +118,83 @@ test("nota inválida volta como erro legível, sem derrubar o servidor", async (
   assert.equal(r.status, 422);
   assert.match(JSON.stringify(await r.json()), /enderEmit/);
   assert.equal((await fetch(`${base}/saude`)).status, 200);
+});
+
+test("carta de correção: valida texto e sequência e devolve o formato de evento", async () => {
+  const e = (await (
+    await fetch(`${base}/nfe`, {
+      method: "POST",
+      headers: cab,
+      body: JSON.stringify(payloadAmostra()),
+    })
+  ).json()) as Retorno;
+  const chave = String(e.chave);
+  const curta = await fetch(`${base}/nfe/${chave}/carta-correcao`, {
+    method: "POST",
+    headers: cab,
+    body: JSON.stringify({ correcao: "curta" }),
+  });
+  assert.equal(curta.status, 400);
+  const seq = await fetch(`${base}/nfe/${chave}/carta-correcao`, {
+    method: "POST",
+    headers: cab,
+    body: JSON.stringify({ correcao: "Correção do endereço de entrega", sequencia: 21 }),
+  });
+  assert.equal(seq.status, 400);
+  const ok = await fetch(`${base}/nfe/${chave}/carta-correcao`, {
+    method: "POST",
+    headers: cab,
+    body: JSON.stringify({ correcao: "Correção do endereço de entrega", sequencia: 2 }),
+  });
+  const j = (await ok.json()) as Retorno;
+  assert.equal(j.status, "registrado");
+  assert.equal(j["numero_protocolo"], "135000000000003");
+  assert.ok(motor.chamadas.some((c) => c.startsWith(`cce:${chave}:2:`)));
+});
+
+test("inutilização: id estável, resultado guardado e consultável", async () => {
+  const corpo = {
+    cnpj: "11222333000181",
+    ano: 2026,
+    serie: 1,
+    numero_inicial: 10,
+    numero_final: 12,
+    uf: "SP",
+    justificativa: "Numeração pulada por falha de sistema",
+  };
+  const r = (await (
+    await fetch(`${base}/nfe/inutilizacoes`, {
+      method: "POST",
+      headers: cab,
+      body: JSON.stringify(corpo),
+    })
+  ).json()) as Retorno;
+  assert.equal(r.status, "registrado");
+  assert.equal(r.id, "INUT" + "11222333000181" + "26" + "001" + "000000010" + "000000012");
+  const lido = await fetch(`${base}/nfe/inutilizacoes/${r.id}`, { headers: cab });
+  assert.equal(lido.status, 200);
+  assert.equal(((await lido.json()) as Retorno).status, "registrado");
+  const invalida = await fetch(`${base}/nfe/inutilizacoes`, {
+    method: "POST",
+    headers: cab,
+    body: JSON.stringify({ ...corpo, numero_final: 5 }),
+  });
+  assert.equal(invalida.status, 400);
+});
+
+test("XML autorizado e DANFE saem só de nota autorizada, e o XML é guardado na emissão", async () => {
+  const e = (await (
+    await fetch(`${base}/nfe`, {
+      method: "POST",
+      headers: cab,
+      body: JSON.stringify(payloadAmostra()),
+    })
+  ).json()) as Retorno;
+  assert.ok(guardados.includes(`${e.chave}-procNFe.xml`));
+  const xml = await fetch(`${base}/nfe/${e.chave}/xml`, { headers: cab });
+  assert.equal(xml.headers.get("content-type"), "application/xml; charset=utf-8");
+  assert.match(await xml.text(), /nfeProc/);
+  const pdf = await fetch(`${base}/nfe/${e.chave}/pdf`, { headers: cab });
+  assert.equal(pdf.headers.get("content-type"), "application/pdf");
+  assert.match(Buffer.from(await pdf.arrayBuffer()).toString(), /^%PDF/);
 });

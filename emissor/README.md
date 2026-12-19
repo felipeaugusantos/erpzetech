@@ -3,8 +3,9 @@
 Serviço pequeno que recebe a nota no mesmo JSON que o ERP já manda para a ACBr API, monta o XML da NF-e 4.00,
 assina, valida e transmite **direto à SEFAZ** pela ACBrLibNFe. Sem créditos por nota.
 
-**Etapa 1 (esta): emitir, consultar, cancelar e ver o status da SEFAZ, só em homologação.**
-DANFE/XML, carta de correção, inutilização, certificado seguro e notas recebidas são das etapas 2 e 3.
+**Etapa 1: emitir, consultar, cancelar e ver o status da SEFAZ, só em homologação.**
+**Etapa 2: DANFE (PDF) e XML autorizado, carta de correção e inutilização de numeração.**
+Certificado seguro e notas recebidas (distribuição) são da etapa 3.
 
 ## O que está testado e o que NÃO está
 
@@ -53,6 +54,13 @@ Cada nota grava `provider = 'emissor'` e consultar/cancelar seguem o motor que a
 - A chave de acesso é derivada dos dados da nota (CNPJ, série, número): reenviar a mesma nota gera a mesma
   chave e não cai em duplicidade (539).
 - O endereço do emitente vem do cadastro da empresa (a ACBr API completava pelo cadastro dela).
-- O XML enviado fica em `dados/xml/<chave>-enviado.xml`. A guarda do XML autorizado por 5 anos, com cópia
-  fora do servidor, é da etapa 2.
+- Na emissão autorizada o emissor guarda o XML com protocolo em `dados/xml/<chave>-procNFe.xml` (e o enviado
+  em `-enviado.xml`). Com `EMISSOR_COPIA_XML=/pasta/montada` ele copia cada arquivo para fora do servidor
+  (retenção de 5 anos: não deixe num disco só). A biblioteca grava o XML autorizado em `dados/xml-lib/` e o
+  DANFE em `dados/pdf/` (`CONFIG.pastaXml` e `pastaPdf`).
+- Carta de correção: o ERP manda `sequencia` (1 a 20). Inutilização: id `INUT...` estável; o resultado fica em
+  `dados/eventos/` e é consultável em `GET /nfe/inutilizacoes/<id>`.
+- **Não confirmados com a biblioteca real:** `NFE_EnviarEvento` com o evento em INI (`NFE_CarregarEventoINI`),
+  `NFE_Inutilizar`, `NFE_ImprimirPDF` e os nomes de arquivo `<chave>-nfe.xml` / `<chave>-nfe.pdf`. Se o DANFE
+  sair vazio, confira `DANFE.PathPDF` e o tipo de impressão configurado.
 - A ACBrLib não é reentrante: as operações entram numa fila e rodam uma por vez.

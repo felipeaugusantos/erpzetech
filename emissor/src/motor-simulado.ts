@@ -1,5 +1,5 @@
 /** Motor de mentira para testes e para ensaiar a integração sem certificado nem SEFAZ. */
-import type { Ambiente, MotorFiscal, Resultado } from "./motor.ts";
+import type { Ambiente, MotorFiscal, PedidoInutilizacao, Resultado } from "./motor.ts";
 import type { NotaMontada } from "./xml.ts";
 
 export class MotorSimulado implements MotorFiscal {
@@ -52,6 +52,38 @@ export class MotorSimulado implements MotorFiscal {
     };
     this.notas.set(chave, r);
     return r;
+  }
+
+  async cartaCorrecao(chave: string, correcao: string, sequencia: number): Promise<Resultado> {
+    this.chamadas.push(`cce:${chave}:${sequencia}:${correcao}`);
+    return {
+      status: "registrado",
+      chave,
+      codigo_status: 135,
+      motivo: "Evento registrado e vinculado a NF-e (simulado)",
+      protocolo: "135000000000003",
+    };
+  }
+
+  async inutilizar(p: PedidoInutilizacao): Promise<Resultado> {
+    this.chamadas.push(`inutilizar:${p.serie}:${p.numeroInicial}-${p.numeroFinal}`);
+    return {
+      status: "registrado",
+      chave: "",
+      codigo_status: 102,
+      motivo: "Inutilização de número homologada (simulado)",
+      protocolo: "135000000000004",
+    };
+  }
+
+  async xmlAutorizado(chave: string): Promise<string | null> {
+    return this.notas.get(chave)?.status === "autorizado" ? `<nfeProc>${chave}</nfeProc>` : null;
+  }
+
+  async danfePdf(chave: string): Promise<Buffer | null> {
+    return this.notas.get(chave)?.status === "autorizado"
+      ? Buffer.from(`%PDF-1.4 simulado ${chave}`)
+      : null;
   }
 
   async statusServico(): Promise<{ codigo_status: number | null; motivo: string | null }> {

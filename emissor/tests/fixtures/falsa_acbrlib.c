@@ -7,6 +7,7 @@
 static char ultimo[4096];
 static char xml[65536];
 static char log_cfg[8192];
+static char ultimo_ini[4096];
 
 static int devolve(const char *texto, char *resp, int *tam) {
   int n = (int)strlen(texto);
@@ -44,3 +45,13 @@ int NFE_StatusServico(char *resp, int *tam) { return devolve("{\"Status\":{\"CSt
 int NFE_UltimoRetorno(char *resp, int *tam) { return devolve(ultimo, resp, tam); }
 /* extra só para teste: devolve o que foi configurado */
 int FALSA_Config(char *resp, int *tam) { return devolve(log_cfg, resp, tam); }
+int NFE_LimparLista() { return 0; }
+int NFE_LimparListaEventos() { return 0; }
+int NFE_CarregarEventoINI(const char *ini) { strncpy(ultimo_ini, ini, sizeof(ultimo_ini) - 1); return 0; }
+int NFE_EnviarEvento(int lote, char *resp, int *tam) {
+  return devolve("{\"Retorno\":{\"CStat\":128,\"XMotivo\":\"Lote de Evento Processado\"},\"Evento001\":{\"CStat\":135,\"XMotivo\":\"Evento registrado e vinculado a NF-e\",\"NProt\":\"135260000000003\"}}", resp, tam); }
+int NFE_Inutilizar(const char *cnpj, const char *just, int ano, int modelo, int serie, int ini, int fim, char *resp, int *tam) {
+  return devolve("{\"Inutilizacao\":{\"CStat\":102,\"XMotivo\":\"Inutilizacao de numero homologado\",\"NProt\":\"135260000000004\"}}", resp, tam); }
+int NFE_ObterXml(int idx, char *resp, int *tam) { return devolve(xml, resp, tam); }
+int NFE_ImprimirPDF() { return 0; }
+int FALSA_UltimoIni(char *resp, int *tam) { return devolve(ultimo_ini, resp, tam); }
