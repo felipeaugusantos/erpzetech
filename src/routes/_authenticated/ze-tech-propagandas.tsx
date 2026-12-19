@@ -371,8 +371,8 @@ function PropagandasZeTech() {
                 Resultado dos anúncios
               </h2>
               <p className="text-sm text-muted-foreground">
-                Exibição: cada vez que o anúncio aparece para alguém que abriu a tela de login.
-                Clique: cada vez que alguém abre o link do anúncio.
+                Exibição: o anúncio apareceu para alguém que abriu a tela de login. Clique: alguém
+                abriu o link do anúncio. Cada rede de internet conta uma vez por anúncio, por dia.
               </p>
             </div>
             <div className="flex items-end gap-2">

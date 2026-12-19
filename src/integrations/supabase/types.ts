@@ -7683,6 +7683,36 @@ export type Database = {
           },
         ]
       }
+      login_propaganda_visitas: {
+        Row: {
+          dia: string
+          propaganda_id: string
+          tipo: string
+          visitante: string
+        }
+        ComputedFields: never
+        Insert: {
+          dia: string
+          propaganda_id: string
+          tipo: string
+          visitante: string
+        }
+        Update: {
+          dia?: string
+          propaganda_id?: string
+          tipo?: string
+          visitante?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "login_propaganda_visitas_propaganda_id_fkey"
+            columns: ["propaganda_id"]
+            isOneToOne: false
+            referencedRelation: "login_propagandas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       login_propagandas: {
         Row: {
           ativo: boolean
@@ -20426,7 +20456,7 @@ export type Database = {
       }
       locacao_plano_salvar: { Args: { p_dados: Json }; Returns: string }
       login_propaganda_registrar: {
-        Args: { p_id: string; p_tipo: string }
+        Args: { p_id: string; p_tipo: string; p_visitante: string }
         Returns: boolean
       }
       login_propaganda_totais: {

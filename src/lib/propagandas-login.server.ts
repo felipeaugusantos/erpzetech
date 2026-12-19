@@ -17,11 +17,25 @@ export type DadosPropaganda = {
   ordem: number;
 };
 
-/** Soma uma exibição ou um clique no dia; o banco ignora anúncio fora do ar. */
-export async function registrarContagem(id: string, tipo: TipoDeContagem) {
+/** Marca do visitante para a contagem: resumo do endereço de rede com o anúncio, nunca o endereço em si. */
+export async function marcaDoVisitante(ip: string, id: string): Promise<string> {
+  const bytes = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`propaganda-login|${id.toLowerCase()}|${ip}`),
+  );
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Soma uma exibição ou um clique no dia. O banco ignora anúncio fora do ar e conta cada visitante
+ * (rede) uma vez por anúncio, por tipo e por dia; sem endereço de rede confiável nada é contado.
+ */
+export async function registrarContagem(id: string, tipo: TipoDeContagem, ip: string | null) {
+  if (!ip) return;
   const { error } = await supabaseAdmin.rpc("login_propaganda_registrar", {
     p_id: id,
     p_tipo: tipo,
+    p_visitante: await marcaDoVisitante(ip, id),
   });
   if (error) console.error("[propagandas] contagem não registrada", id, tipo, error.message);
 }

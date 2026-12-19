@@ -1366,6 +1366,13 @@
       "when": 1797715391036,
       "tag": "0194_backup_restauracao_campos_fechados",
       "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1797715521863,
+      "tag": "0195_login_propaganda_contagem_por_visitante",
+      "breakpoints": true
     }
   ]
 }
