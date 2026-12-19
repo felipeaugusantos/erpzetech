@@ -193,8 +193,16 @@ export const transmitirNfe = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbr, codigoMunicipioPorCep, CODIGO_UF, ieDoEmitente, so, num } =
-      await import("./acbr.server");
+    const {
+      acbr,
+      emissor,
+      emissorProprioAtivo,
+      codigoMunicipioPorCep,
+      CODIGO_UF,
+      ieDoEmitente,
+      so,
+      num,
+    } = await import("./acbr.server");
 
     const nota = await carregarNota(supabase, data.nfeId, userId);
     if (nota.situacao === "autorizada") throw new Error("Esta nota já está autorizada pela Sefaz.");
@@ -203,7 +211,8 @@ export const transmitirNfe = createServerFn({ method: "POST" })
     const cfg = await configDaNota(supabase, nota);
     const ambiente = ambienteDe(nota.ambiente ?? cfg.ambiente);
 
-    if (!cfg.certificado_nome) {
+    const emissorProprio = emissorProprioAtivo(ambiente);
+    if (!emissorProprio && !cfg.certificado_nome) {
       throw new Error(
         "Certificado digital A1 ainda não enviado no painel do emissor fiscal. Envie o certificado e informe o nome dele na configuração fiscal.",
       );
@@ -729,6 +738,27 @@ export const transmitirNfe = createServerFn({ method: "POST" })
           xNome: String(empresa.razao_social ?? "").slice(0, 60),
           IE: ieEmitente,
           CRT: crtNota,
+          // O emissor próprio monta o XML sozinho (a ACBr API completava o endereço pelo cadastro dela).
+          ...(emissorProprio
+            ? {
+                ...(empresa.nome_fantasia
+                  ? { xFant: String(empresa.nome_fantasia).slice(0, 60) }
+                  : {}),
+                enderEmit: {
+                  xLgr: String(empresa.endereco ?? "").slice(0, 60) || "SEM ENDERECO",
+                  nro: String(empresa.numero ?? "S/N").slice(0, 60),
+                  ...(empresa.complemento
+                    ? { xCpl: String(empresa.complemento).slice(0, 60) }
+                    : {}),
+                  xBairro: String(empresa.bairro ?? "CENTRO").slice(0, 60),
+                  cMun: cMunEmit,
+                  xMun: String(empresa.cidade ?? "").slice(0, 60),
+                  UF: ufEmit,
+                  ...(so(empresa.cep).length === 8 ? { CEP: so(empresa.cep) } : {}),
+                  ...(so(empresa.telefone) ? { fone: so(empresa.telefone).slice(0, 14) } : {}),
+                },
+              }
+            : {}),
         },
         dest: {
           ...(pj ? { CNPJ: docCliente } : { CPF: docCliente }),
@@ -807,7 +837,10 @@ export const transmitirNfe = createServerFn({ method: "POST" })
     };
 
     try {
-      const retorno = await acbr<any>(ambiente, "/nfe", { method: "POST", body: payload });
+      const retorno = await (emissorProprio ? emissor : acbr)<any>(ambiente, "/nfe", {
+        method: "POST",
+        body: payload,
+      });
       const status = String(retorno?.status ?? "");
       const autorizada = status === "autorizado" || status === "autorizada";
       const rejeitada = status === "rejeitado" || status === "denegado";
@@ -815,7 +848,7 @@ export const transmitirNfe = createServerFn({ method: "POST" })
         retorno?.autorizacao?.motivo_status ?? retorno?.autorizacao?.mensagem ?? null;
 
       const erroGravar = await gravarNota(nota, {
-        provider: "acbr",
+        provider: emissorProprio ? "emissor" : "acbr",
         provider_id: retorno?.id ?? null,
         provider_status: status || null,
         chave: retorno?.chave ?? nota.chave,
@@ -853,7 +886,7 @@ export const transmitirNfe = createServerFn({ method: "POST" })
       const mensagem = erro instanceof Error ? erro.message : "Falha ao transmitir a nota";
       const detalhe = (erro as Error & { detalhe?: unknown }).detalhe ?? null;
       await gravarNota(nota, {
-        provider: "acbr",
+        provider: emissorProprio ? "emissor" : "acbr",
         provider_status: "erro",
         situacao: "rejeitada",
         mensagem,
@@ -871,13 +904,16 @@ export const consultarNfe = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbr } = await import("./acbr.server");
+    const { motorDaNota } = await import("./acbr.server");
 
     const nota = await carregarNota(supabase, data.nfeId, userId);
     if (!nota.provider_id) throw new Error("Esta nota ainda não foi enviada ao emissor fiscal.");
     const ambiente = ambienteDe(nota.ambiente);
 
-    const retorno = await acbr<any>(ambiente, `/nfe/${nota.provider_id}`);
+    const retorno = await motorDaNota<any>(ambiente, nota.provider)(
+      ambiente,
+      `/nfe/${nota.provider_id}`,
+    );
     const status = String(retorno?.status ?? "");
     const autorizada = status === "autorizado" || status === "autorizada";
     const cancelada = status === "cancelado" || status === "cancelada";
@@ -919,7 +955,7 @@ export const cancelarNfeSefaz = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbr } = await import("./acbr.server");
+    const { motorDaNota } = await import("./acbr.server");
 
     const [{ data: ehAdmin }, { data: ehGestor }] = await Promise.all([
       supabase.rpc("has_role", { _user_id: userId, _role: "administrador" }),
@@ -933,10 +969,14 @@ export const cancelarNfeSefaz = createServerFn({ method: "POST" })
     if (nota.situacao === "cancelada") throw new Error("Esta nota já está cancelada.");
     const ambiente = ambienteDe(nota.ambiente);
 
-    const retorno = await acbr<any>(ambiente, `/nfe/${nota.provider_id}/cancelamento`, {
-      method: "POST",
-      body: { justificativa: data.justificativa },
-    });
+    const retorno = await motorDaNota<any>(ambiente, nota.provider)(
+      ambiente,
+      `/nfe/${nota.provider_id}/cancelamento`,
+      {
+        method: "POST",
+        body: { justificativa: data.justificativa },
+      },
+    );
 
     const erroCancelamento = await gravarNota(nota, {
       situacao: "cancelada",
@@ -967,6 +1007,10 @@ export const arquivosNfe = createServerFn({ method: "POST" })
 
     const nota = await carregarNota(supabase, data.nfeId, userId);
     if (!nota.provider_id) throw new Error("Esta nota ainda não foi enviada à Receita.");
+    if (nota.provider === "emissor")
+      throw new Error(
+        "O DANFE/XML desta nota ainda não está disponível no emissor próprio (etapa 2). Use a consulta da nota para o resultado da Sefaz.",
+      );
     const ambiente = ambienteDe(nota.ambiente);
     const token = await acbrToken();
 
@@ -1088,6 +1132,10 @@ export const corrigirNfeSefaz = createServerFn({ method: "POST" })
     if (!nota.provider_id) throw new Error("Esta nota ainda não foi enviada à Receita.");
     if (nota.situacao !== "autorizada")
       throw new Error("Só nota autorizada aceita carta de correção.");
+    if (nota.provider === "emissor")
+      throw new Error(
+        "A carta de correção ainda não está disponível no emissor próprio (etapa 2). Use a consulta da nota para o resultado da Sefaz.",
+      );
     const ambiente = ambienteDe(nota.ambiente);
 
     const { data: existentes, error: erroLista } = await supabaseAdmin

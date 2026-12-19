@@ -1,0 +1,14 @@
+{
+  "name": "emissor-nfe",
+  "private": true,
+  "type": "module",
+  "description": "Serviço emissor de NF-e do ERP Ze Tech: fala direto com a SEFAZ pela ACBrLibNFe (sem créditos da ACBr API).",
+  "scripts": {
+    "start": "node --experimental-strip-types src/index.ts",
+    "test": "node --test --experimental-strip-types \"tests/**/*.test.ts\"",
+    "verificar": "node --experimental-strip-types scripts/verificar-lib.ts"
+  },
+  "dependencies": {
+    "koffi": "3.5.1"
+  }
+}

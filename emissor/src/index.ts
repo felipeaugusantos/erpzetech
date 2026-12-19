@@ -1,0 +1,46 @@
+/** Ponto de entrada: lê o ambiente, carrega a ACBrLibNFe e sobe o servidor. */
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { BibliotecaAcbr } from "./biblioteca-acbr.ts";
+import type { Ambiente } from "./motor.ts";
+import { MotorAcbrLib } from "./motor-acbrlib.ts";
+import { criarServidor } from "./servidor.ts";
+
+function obrigatoria(nome: string): string {
+  const v = process.env[nome];
+  if (!v) throw new Error(`Variável ${nome} ausente.`);
+  return v;
+}
+
+const dados = process.env["EMISSOR_DADOS"] ?? "./dados";
+const ambientes = (process.env["EMISSOR_AMBIENTES"] ?? "homologacao")
+  .split(",")
+  .map((x) => x.trim())
+  .filter((x): x is Ambiente => x === "homologacao" || x === "producao");
+
+mkdirSync(join(dados, "xml"), { recursive: true, mode: 0o700 });
+const biblioteca = await BibliotecaAcbr.carregar(obrigatoria("ACBRLIB_CAMINHO"));
+const motor = new MotorAcbrLib({
+  biblioteca,
+  pastaCertificados: obrigatoria("EMISSOR_CERTIFICADOS"),
+  arquivoConfig: join(dados, "ACBrLib.ini"),
+});
+
+const servidor = criarServidor({
+  motor,
+  token: obrigatoria("EMISSOR_TOKEN"),
+  ambientesPermitidos: ambientes,
+  registrar: (evento, detalhe) =>
+    appendFileSync(
+      join(dados, "emissor.log"),
+      `${new Date().toISOString()} ${evento} ${JSON.stringify(detalhe)}\n`,
+    ),
+  guardar: (chave, tipo, conteudo) =>
+    writeFileSync(join(dados, "xml", `${chave}-${tipo}`), conteudo, { mode: 0o600 }),
+});
+
+const porta = Number(process.env["EMISSOR_PORTA"] ?? 8787);
+// Só escuta no endereço local por padrão: exponha por nginx com TLS, nunca a porta aberta.
+servidor.listen(porta, process.env["EMISSOR_HOST"] ?? "127.0.0.1", () => {
+  console.log(`Emissor no ar na porta ${porta} (${ambientes.join(", ")}).`);
+});

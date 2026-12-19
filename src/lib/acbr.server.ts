@@ -82,6 +82,63 @@ export async function acbr<T = unknown>(
   return json as T;
 }
 
+/**
+ * Emissor próprio (ACBrLibNFe direto na SEFAZ, pasta `emissor/`). Fica desligado sem EMISSOR_URL e EMISSOR_TOKEN.
+ * EMISSOR_AMBIENTES (padrão "homologacao") diz em quais ambientes ele atende; o resto continua na ACBr API.
+ */
+export function emissorProprioAtivo(ambiente: Ambiente): boolean {
+  if (!process.env["EMISSOR_URL"] || !process.env["EMISSOR_TOKEN"]) return false;
+  const liberados = (process.env["EMISSOR_AMBIENTES"] ?? "homologacao")
+    .split(",")
+    .map((x) => x.trim());
+  return liberados.includes(ambiente);
+}
+
+export async function emissor<T = unknown>(
+  ambiente: Ambiente,
+  caminho: string,
+  init?: { method?: string; body?: unknown },
+): Promise<T> {
+  const base = String(process.env["EMISSOR_URL"] ?? "").replace(/\/+$/, "");
+  const token = process.env["EMISSOR_TOKEN"];
+  if (!base || !token)
+    throw new Error("Emissor próprio não configurado (EMISSOR_URL e EMISSOR_TOKEN).");
+  const separador = caminho.includes("?") ? "&" : "?";
+  const resposta = await fetch(`${base}${caminho}${separador}ambiente=${ambiente}`, {
+    method: init?.method ?? "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    ...(init?.body === undefined
+      ? {}
+      : { body: JSON.stringify({ ambiente, ...(init.body as object) }) }),
+  });
+  const texto = await resposta.text();
+  let json: unknown = null;
+  try {
+    json = texto ? JSON.parse(texto) : null;
+  } catch {
+    json = { mensagem: texto };
+  }
+  if (!resposta.ok) {
+    const erro = new Error(mensagemDeErro(json, resposta.status));
+    (erro as Error & { detalhe?: unknown }).detalhe = json;
+    throw erro;
+  }
+  return json as T;
+}
+
+/** Notas já emitidas seguem no motor que as emitiu; só as novas escolhem pelo ambiente. */
+export function motorDaNota<T = unknown>(
+  ambiente: Ambiente,
+  providerDaNota: string | null | undefined,
+): typeof acbr<T> {
+  const proprio = providerDaNota ? providerDaNota === "emissor" : emissorProprioAtivo(ambiente);
+  return (proprio ? emissor : acbr) as typeof acbr<T>;
+}
+
 export function mensagemDeErro(json: unknown, status?: number): string {
   const bruto = (json ?? {}) as Record<string, unknown>;
   // O emissor costuma devolver o erro dentro de "error": { message, errors: [...] }.
