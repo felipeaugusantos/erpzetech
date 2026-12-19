@@ -10,7 +10,9 @@ import {
   montarManifesto,
 } from "../src/lib/backup-tenant.ts";
 import {
+  CAMPOS_RESTAURAVEIS,
   TABELAS_RESTAURAVEIS,
+  camposRestauraveis,
   confirmacaoConfere,
   emLotes,
   lerArquivoBackup,
@@ -93,6 +95,26 @@ describe("restauração: lista de tabelas restauráveis", () => {
       assert.ok(cols.get(t)?.includes("id"), `${t} sem id`);
       assert.ok(cols.get(t)?.includes("tenant_id"), `${t} sem tenant_id`);
     }
+    // a lista fechada de campos acompanha o esquema: coluna nova precisa entrar na lista para ser restaurada
+    for (const t of TABELAS_RESTAURAVEIS)
+      assert.deepEqual([...CAMPOS_RESTAURAVEIS[t]!].sort(), [...cols.get(t)!].sort(), t);
+  });
+
+  it("a função do banco tem a mesma lista fechada de campos", () => {
+    const sql = readFileSync(
+      new URL("../drizzle/migrations/0194_backup_restauracao_campos_fechados.sql", import.meta.url),
+      "utf8",
+    );
+    const noBanco = JSON.parse(/campos constant jsonb := '([^']+)'/.exec(sql)![1]!);
+    assert.deepEqual(noBanco, CAMPOS_RESTAURAVEIS);
+    assert.deepEqual(Object.keys(noBanco), [...TABELAS_RESTAURAVEIS]);
+  });
+
+  it("campo fora da lista fechada nunca segue para o banco", () => {
+    const linha = { ...FORN("a"), papel: "administrador", coluna_inventada: 1 };
+    assert.deepEqual(camposRestauraveis("fornecedores", [linha]), [FORN("a")]);
+    assert.deepEqual(camposRestauraveis("user_roles", [linha]), [{}]);
+    assert.deepEqual(camposRestauraveis("constructor", [linha]), [{}]);
   });
 
   it("nenhuma tabela restaurável tem coluna de segredo fora do backup", () => {
