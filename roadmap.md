@@ -23,7 +23,8 @@ Decidido em 19/12: o ACBr Pro é pago e o Cloudflare do Lovable não envia certi
 - [x] Assinatura XMLDSig só com `node-forge`, conferida por fora (`scripts/poc-nfe-assinatura`)
 - [x] TLS mútuo com a Sefaz-SP de homologação provado: status do serviço, `cStat 107`
 - [x] Função de borda do Lovable testada em 19/12 e descartada para a Sefaz-SP: o A1 abre e a raiz ICP-Brasil é aceita, mas a Sefaz-SP só pede o certificado por renegociação TLS 1.2 (HelloRequest depois do pedido HTTP), que o Deno não faz ("connection reset"). O serviço de envio externo continua sendo o caminho. A SVRS pede o certificado no início da conexão.
-- [x] Encerrar o teste temporário da Sefaz-SP: remover a função de borda e revogar somente `SEFAZ_TESTE_TOKEN`, preservando as demais integrações.
+- [x] Remover os arquivos do teste temporário da Sefaz-SP e revogar somente `SEFAZ_TESTE_TOKEN`; 10 testes das integrações fiscais preservadas passaram.
+- [ ] Excluir a função `sefaz-status-teste` implantada: ferramenta bloqueou a exclusão até publicar/verificar a versão atual e executar a remoção numa conversa posterior; endpoint sem autorização continua respondendo 401.
 - [x] Serviço de envio e cliente (`src/lib/sefaz-relay.server.ts`), 7 testes; não publicado
 - [ ] Publicar o serviço (VPS ou máquina própria, HTTPS na frente) e cadastrar `SEFAZ_RELAY_URL` e `SEFAZ_RELAY_TOKEN`: depende do usuário
 - [x] Cofre do certificado A1 (`fiscal_certificados`, AES-256-GCM, só `service_role`; chave nos segredos; rotação por versão): importação grava cifrado, remoção apaga; migração conferida num PostgreSQL local; 6 testes. Guia em `docs/certificado-cofre.md`. Falta cadastrar `CERTIFICADO_CHAVE_V1` e aplicar a migração: depende do usuário
