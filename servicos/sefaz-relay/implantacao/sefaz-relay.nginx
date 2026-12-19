@@ -1,0 +1,28 @@
+# /etc/nginx/sites-available/sefaz-relay  (troque envio.seudominio.com.br)
+# O pedido leva o certificado e a senha da empresa: só HTTPS, e só as duas rotas que o serviço atende.
+limit_req_zone $binary_remote_addr zone=sefaz_relay:10m rate=120r/m;
+
+server {
+  listen 80;
+  server_name envio.seudominio.com.br;
+
+  # Sem "log_format" que grave $request_body: o corpo tem certificado e senha.
+  client_max_body_size 3m;
+
+  location = /saude {
+    proxy_pass http://127.0.0.1:8787;
+  }
+
+  location = /v1/sefaz {
+    limit_req zone=sefaz_relay burst=30 nodelay;
+    limit_except POST { deny all; }
+    proxy_pass http://127.0.0.1:8787;
+    proxy_set_header Host $host;
+    proxy_read_timeout 45s;
+    proxy_request_buffering on;
+  }
+
+  location / {
+    return 404;
+  }
+}

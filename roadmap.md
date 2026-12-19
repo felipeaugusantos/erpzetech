@@ -18,6 +18,22 @@ Decidido em 15/12: o Monitor fica no computador de cada cliente, com o certifica
 - [ ] Cancelamento, carta de correção, inutilização, consulta de situação, PDF e XML pelo Monitor.
 - [ ] Guia de instalação para o cliente e aviso na tela quando o computador da empresa estiver desligado.
 
+## Emissão de NF-e sem custo (assinatura no sistema + serviço de envio externo)
+Decidido em 19/12: o ACBr Pro é pago e o Cloudflare do Lovable não envia certificado de cliente; o sistema assina o XML e um serviço fora do Lovable fala com a Sefaz por TLS mútuo (`servicos/sefaz-relay`).
+- [x] Assinatura XMLDSig só com `node-forge`, conferida por fora (`scripts/poc-nfe-assinatura`)
+- [x] TLS mútuo com a Sefaz-SP de homologação provado: status do serviço, `cStat 107`
+- [x] Serviço de envio e cliente (`src/lib/sefaz-relay.server.ts`), 7 testes; não publicado
+- [ ] Publicar o serviço (VPS ou máquina própria, HTTPS na frente) e cadastrar `SEFAZ_RELAY_URL` e `SEFAZ_RELAY_TOKEN`: depende do usuário
+- [x] Cofre do certificado A1 (`fiscal_certificados`, AES-256-GCM, só `service_role`; chave nos segredos; rotação por versão): importação grava cifrado, remoção apaga; migração conferida num PostgreSQL local; 6 testes. Guia em `docs/certificado-cofre.md`. Falta cadastrar `CERTIFICADO_CHAVE_V1` e aplicar a migração: depende do usuário
+- [x] Gerador do XML da NF-e (`src/lib/nfe-xml-emissao.ts`) e assinatura (`src/lib/nfe-assinatura.ts`): usa o mesmo objeto `infNFe` do emissor atual; chave, cNF/DV, fuso da UF, endereço do emitente e ordem dos campos (tabela gerada do XSD por `scripts/gerar-ordem-nfe.py`). Lote `enviNFe` validado contra o XSD oficial (venda e devolução, com IBS/CBS); 8 testes
+- [x] Emissão ligada ao serviço de envio, opt-in por empresa (`fiscal_config.emissor = 'proprio'`, só homologação e SP): monta, assina, grava a chave antes de enviar, lê protocolo, consulta por chave e entrega o XML autorizado (`nfeProc`); conversão dos grupos ICMS (SN103/300/400→SN102, 41/50→40) achada pela validação no XSD; 13 variações validam no schema. Guia em `docs/emissor-proprio.md`
+- [x] Passo a passo de implantação do serviço de envio (`docs/implantacao-servico-envio.md`, com arquivos de systemd, nginx e ambiente em `servicos/sefaz-relay/implantacao/`); partida do serviço conferida localmente, não numa VPS
+- [ ] Provar uma nota AUTORIZADA em homologação pela Sefaz-SP (falta: serviço de envio no ar, chaves cadastradas, empresa SP de teste): depende do usuário
+- [ ] Cancelamento, carta de correção, inutilização, DANFE em PDF, contingência SVC, NFC-e e outras UFs no emissor próprio
+- [ ] Botão na tela para escolher o emissor da empresa (hoje só por SQL, pela equipe)
+- [ ] Cancelamento, carta de correção, inutilização e consulta pelo serviço; demais UFs; NFC-e
+- [ ] Escolha do emissor por empresa (ACBr ou serviço próprio)
+
 ## Notas da versão 2026.12.12
 - [x] Incluir MAPA, controlados, receitas magistrais em três vias e histórico no aviso, preservando as notas de 10/12 e os limites de assinatura/receituário oficial. Publicação não realizada nesta tarefa; repetição do aviso não diagnosticada.
 

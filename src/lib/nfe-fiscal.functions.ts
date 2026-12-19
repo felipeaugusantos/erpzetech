@@ -167,6 +167,9 @@ async function gravarNota(
   return error ? error.message : null;
 }
 
+const SEM_EVENTOS_PROPRIO =
+  "Esta nota foi emitida pelo emissor próprio, que ainda não faz cancelamento nem carta de correção. Faça pelo portal da Sefaz por enquanto.";
+
 const AVISO_SEM_GRAVAR =
   " Atenção: o retorno da Sefaz não foi gravado na nota. Use Consultar para atualizá-la.";
 
@@ -199,6 +202,13 @@ export const transmitirNfe = createServerFn({ method: "POST" })
     const nota = await carregarNota(supabase, data.nfeId, userId);
     if (nota.situacao === "autorizada") throw new Error("Esta nota já está autorizada pela Sefaz.");
     if (nota.situacao === "cancelada") throw new Error("Esta nota foi cancelada.");
+    // Emissor próprio: nota já enviada e sem resposta final pode ter sido autorizada. Reenviar geraria outra chave
+    // com o mesmo número (a Sefaz recusa por duplicidade); a pessoa precisa consultar primeiro.
+    if (nota.provider === "proprio" && nota.situacao === "transmitida" && nota.chave) {
+      throw new Error(
+        "Esta nota já foi enviada à Sefaz. Use Consultar para saber a situação antes de emitir de novo.",
+      );
+    }
 
     const cfg = await configDaNota(supabase, nota);
     const ambiente = ambienteDe(nota.ambiente ?? cfg.ambiente);
@@ -806,8 +816,37 @@ export const transmitirNfe = createServerFn({ method: "POST" })
       },
     };
 
+    // Emissor próprio (opt-in por empresa: fiscal_config.emissor = 'proprio'): o sistema assina e o serviço de
+    // envio fala com a Sefaz. Qualquer outro valor segue pelo ACBr, como sempre.
+    const emissorProprio = cfg.emissor === "proprio";
+    const provider = emissorProprio ? "proprio" : "acbr";
     try {
-      const retorno = await acbr<any>(ambiente, "/nfe", { method: "POST", body: payload });
+      let retorno: any;
+      if (emissorProprio) {
+        const { emitirNfePropria, enderecoDoEmitente } =
+          await import("./nfe-emissao-propria.server");
+        retorno = await emitirNfePropria({
+          tenantId: nota.tenant_id,
+          configId: cfg.id,
+          ambiente,
+          infNFe: payload.infNFe as any,
+          emitente: enderecoDoEmitente(empresa, cMunEmit),
+          // a chave é gravada antes do envio: se a resposta se perder, a nota ainda dá para consultar
+          aoMontar: async (chave) => {
+            const erro = await gravarNota(nota, {
+              provider,
+              provider_id: chave,
+              chave,
+              situacao: "transmitida",
+              tp_emis: emissao.tpEmis,
+              transmitida_em: new Date().toISOString(),
+            });
+            if (erro) throw new Error(`Não foi possível registrar a nota antes do envio: ${erro}`);
+          },
+        });
+      } else {
+        retorno = await acbr<any>(ambiente, "/nfe", { method: "POST", body: payload });
+      }
       const status = String(retorno?.status ?? "");
       const autorizada = status === "autorizado" || status === "autorizada";
       const rejeitada = status === "rejeitado" || status === "denegado";
@@ -815,7 +854,7 @@ export const transmitirNfe = createServerFn({ method: "POST" })
         retorno?.autorizacao?.motivo_status ?? retorno?.autorizacao?.mensagem ?? null;
 
       const erroGravar = await gravarNota(nota, {
-        provider: "acbr",
+        provider,
         provider_id: retorno?.id ?? null,
         provider_status: status || null,
         chave: retorno?.chave ?? nota.chave,
@@ -852,10 +891,13 @@ export const transmitirNfe = createServerFn({ method: "POST" })
     } catch (erro) {
       const mensagem = erro instanceof Error ? erro.message : "Falha ao transmitir a nota";
       const detalhe = (erro as Error & { detalhe?: unknown }).detalhe ?? null;
+      // Sem resposta da Sefaz no emissor próprio: a nota pode ter sido autorizada, então não vira "rejeitada".
+      const { SemRespostaDaSefaz } = await import("./nfe-emissao-propria.server");
+      const semResposta = erro instanceof SemRespostaDaSefaz;
       await gravarNota(nota, {
-        provider: "acbr",
-        provider_status: "erro",
-        situacao: "rejeitada",
+        provider,
+        provider_status: semResposta ? "sem_resposta" : "erro",
+        situacao: semResposta ? "transmitida" : "rejeitada",
         mensagem,
         ...(detalhe ? { retorno: detalhe } : {}),
       });
@@ -877,7 +919,32 @@ export const consultarNfe = createServerFn({ method: "POST" })
     if (!nota.provider_id) throw new Error("Esta nota ainda não foi enviada ao emissor fiscal.");
     const ambiente = ambienteDe(nota.ambiente);
 
-    const retorno = await acbr<any>(ambiente, `/nfe/${nota.provider_id}`);
+    let retorno: any;
+    if (nota.provider === "proprio") {
+      const cfg = await configDaNota(supabase, nota);
+      const { consultarNfePropria } = await import("./nfe-emissao-propria.server");
+      const { data: antes } = await (supabase as any)
+        .from("nfe")
+        .select("retorno")
+        .eq("id", nota.id)
+        .maybeSingle();
+      const { data: empresaNota } = await supabase
+        .from("empresas")
+        .select("estado")
+        .eq("id", nota.empresa_id)
+        .maybeSingle();
+      const consulta = await consultarNfePropria({
+        tenantId: nota.tenant_id,
+        configId: cfg.id,
+        ambiente,
+        uf: String(empresaNota?.estado ?? "").toUpperCase(),
+        chave: String(nota.chave ?? nota.provider_id ?? ""),
+      });
+      // preserva o XML que foi enviado: ele é a base do arquivo da nota autorizada
+      retorno = { ...(antes?.retorno ?? {}), ...consulta };
+    } else {
+      retorno = await acbr<any>(ambiente, `/nfe/${nota.provider_id}`);
+    }
     const status = String(retorno?.status ?? "");
     const autorizada = status === "autorizado" || status === "autorizada";
     const cancelada = status === "cancelado" || status === "cancelada";
@@ -931,6 +998,7 @@ export const cancelarNfeSefaz = createServerFn({ method: "POST" })
     const nota = await carregarNota(supabase, data.nfeId, userId);
     if (!nota.provider_id) throw new Error("Esta nota ainda não foi enviada à Receita.");
     if (nota.situacao === "cancelada") throw new Error("Esta nota já está cancelada.");
+    if (nota.provider === "proprio") throw new Error(SEM_EVENTOS_PROPRIO);
     const ambiente = ambienteDe(nota.ambiente);
 
     const retorno = await acbr<any>(ambiente, `/nfe/${nota.provider_id}/cancelamento`, {
@@ -967,6 +1035,22 @@ export const arquivosNfe = createServerFn({ method: "POST" })
 
     const nota = await carregarNota(supabase, data.nfeId, userId);
     if (!nota.provider_id) throw new Error("Esta nota ainda não foi enviada à Receita.");
+    if (nota.provider === "proprio") {
+      // XML autorizado (nfeProc) montado do que a Sefaz devolveu; o DANFE em PDF ainda não existe para o emissor próprio.
+      const { data: guardado } = await (supabase as any)
+        .from("nfe")
+        .select("retorno")
+        .eq("id", nota.id)
+        .maybeSingle();
+      const r = guardado?.retorno ?? {};
+      if (nota.situacao !== "autorizada" || !r.xml_nfe || !r.xml_protocolo)
+        return { pdf: null, xml: null };
+      const { montarNfeProc } = await import("./nfe-emissao-propria.server");
+      const bytes = new TextEncoder().encode(montarNfeProc(r.xml_nfe, r.xml_protocolo));
+      let binario = "";
+      for (const b of bytes) binario += String.fromCharCode(b);
+      return { pdf: null, xml: `data:application/xml;base64,${btoa(binario)}` };
+    }
     const ambiente = ambienteDe(nota.ambiente);
     const token = await acbrToken();
 
@@ -1088,6 +1172,7 @@ export const corrigirNfeSefaz = createServerFn({ method: "POST" })
     if (!nota.provider_id) throw new Error("Esta nota ainda não foi enviada à Receita.");
     if (nota.situacao !== "autorizada")
       throw new Error("Só nota autorizada aceita carta de correção.");
+    if (nota.provider === "proprio") throw new Error(SEM_EVENTOS_PROPRIO);
     const ambiente = ambienteDe(nota.ambiente);
 
     const { data: existentes, error: erroLista } = await supabaseAdmin

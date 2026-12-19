@@ -264,6 +264,8 @@ export const TABELAS_BACKUP: readonly string[] = [
 
 /** tabelas com tenant_id que ficam de FORA do backup do cliente, e por quê */
 export const TABELAS_FORA_DO_BACKUP: Record<string, string> = {
+  fiscal_certificados:
+    "certificado A1 cifrado (segredo da empresa); nunca sai do banco nem vai para um pacote de backup: a empresa importa o certificado de novo",
   contador_acessos:
     "acessos externos do contador: uma restauração não pode devolver acesso a quem foi revogado; o administrador libera de novo",
   portal_convites: "guarda só o hash do código de convite do tutor; não deve sair do banco",
