@@ -101,7 +101,8 @@ Deno.serve(async (req) => {
   for (const [nome, opcoes] of variantes) {
     let client;
     try {
-      client = D.createHttpClient(opcoes);
+      // A Sefaz-SP recusa HTTP/2; mantenha TLS verificado usando HTTP/1.1 nas duas variantes.
+      client = D.createHttpClient({ ...opcoes, http1: true, http2: false });
     } catch (e) {
       tentativas.push({
         variante: nome,

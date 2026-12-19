@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { X509Certificate } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   autoridadesSefaz,
@@ -17,4 +18,10 @@ test("consulta Sefaz confia na raiz oficial ICP-Brasil v10 sem exigir CA no pedi
 
 test("CA adicional não substitui a raiz da Sefaz", () => {
   assert.deepEqual(autoridadesSefaz("ca-adicional"), [ICP_BRASIL_RAIZ_V10, "ca-adicional"]);
+});
+
+test("ambas as variantes TLS da consulta Sefaz usam somente HTTP/1.1", () => {
+  const codigo = readFileSync(new URL("../supabase/functions/sefaz-status-teste/index.ts", import.meta.url), "utf8");
+  assert.match(codigo, /D\.createHttpClient\(\{\s*\.\.\.opcoes,\s*http1:\s*true,\s*http2:\s*false\s*\}\)/);
+  assert.match(codigo, /for \(const \[nome, opcoes\] of variantes\)/);
 });
