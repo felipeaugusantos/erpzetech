@@ -38,7 +38,10 @@ const pedido = (extra: Record<string, unknown> = {}) => ({
 async function chamar(url: string, corpo: unknown, token: string | null = TOKEN) {
   return fetch(`${url}/v1/sefaz`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: JSON.stringify(corpo),
   });
 }
@@ -51,17 +54,23 @@ test("destinos vêm de lista fechada: UF desconhecida e host injetado são recus
 
 test("envelope SOAP usa o namespace do serviço e tira a declaração XML da mensagem", () => {
   const e = envelopeSoap("NFeStatusServico4", `<?xml version="1.0"?>\n<consStatServ/>`);
-  assert.match(e, /<nfeDadosMsg xmlns="http:\/\/www\.portalfiscal\.inf\.br\/nfe\/wsdl\/NFeStatusServico4"><consStatServ\/><\/nfeDadosMsg>/);
+  assert.match(
+    e,
+    /<nfeDadosMsg xmlns="http:\/\/www\.portalfiscal\.inf\.br\/nfe\/wsdl\/NFeStatusServico4"><consStatServ\/><\/nfeDadosMsg>/,
+  );
   assert.equal(e.match(/<\?xml/g)?.length, 1);
 });
 
 test("recusa sem token ou com token errado, sem chamar a Sefaz", async () => {
   let chamadas = 0;
-  await comServidor(async () => (chamadas++, { httpStatus: 200, corpo: "" }), async (url) => {
-    assert.equal((await chamar(url, pedido(), null)).status, 401);
-    assert.equal((await chamar(url, pedido(), "x".repeat(40))).status, 401);
-    assert.equal(chamadas, 0);
-  });
+  await comServidor(
+    async () => (chamadas++, { httpStatus: 200, corpo: "" }),
+    async (url) => {
+      assert.equal((await chamar(url, pedido(), null)).status, 401);
+      assert.equal((await chamar(url, pedido(), "x".repeat(40))).status, 401);
+      assert.equal(chamadas, 0);
+    },
+  );
 });
 
 test("envia o SOAP ao host da lista, devolve cStat e xMotivo e repassa o certificado só ao enviador", async () => {
@@ -73,7 +82,11 @@ test("envia o SOAP ao host da lista, devolve cStat e xMotivo e repassa o certifi
     await comServidor(
       async (p) => {
         recebido = p;
-        return { httpStatus: 200, corpo: "<retConsStatServ><cStat>107</cStat><xMotivo>Serviço em Operação</xMotivo></retConsStatServ>" };
+        return {
+          httpStatus: 200,
+          corpo:
+            "<retConsStatServ><cStat>107</cStat><xMotivo>Serviço em Operação</xMotivo></retConsStatServ>",
+        };
       },
       async (url) => {
         const r = await chamar(url, pedido());
@@ -139,7 +152,14 @@ test("cliente do sistema fala com o serviço e traduz recusas sem expor segredos
       async (url) => {
         process.env["SEFAZ_RELAY_URL"] = url;
         process.env["SEFAZ_RELAY_TOKEN"] = TOKEN;
-        const base = { uf: "SP", ambiente: "homologacao" as const, servico: "status" as const, xml: "<a/>", pfxBase64: "QQ==", senha: SENHA_SECRETA };
+        const base = {
+          uf: "SP",
+          ambiente: "homologacao" as const,
+          servico: "status" as const,
+          xml: "<a/>",
+          pfxBase64: "QQ==",
+          senha: SENHA_SECRETA,
+        };
         assert.equal((await enviarSefaz(base)).cStat, "107");
         await assert.rejects(enviarSefaz({ ...base, uf: "RJ" }), /ainda não é atendida/);
         process.env["SEFAZ_RELAY_TOKEN"] = "x".repeat(40);
@@ -147,9 +167,22 @@ test("cliente do sistema fala com o serviço e traduz recusas sem expor segredos
       },
     );
     delete process.env["SEFAZ_RELAY_URL"];
-    await assert.rejects(enviarSefaz({ uf: "SP", ambiente: "homologacao", servico: "status", xml: "<a/>", pfxBase64: "QQ==", senha: "x" }), /não está configurado/);
+    await assert.rejects(
+      enviarSefaz({
+        uf: "SP",
+        ambiente: "homologacao",
+        servico: "status",
+        xml: "<a/>",
+        pfxBase64: "QQ==",
+        senha: "x",
+      }),
+      /não está configurado/,
+    );
   } finally {
-    for (const [k, v] of [["SEFAZ_RELAY_URL", ant.u], ["SEFAZ_RELAY_TOKEN", ant.t]] as const) {
+    for (const [k, v] of [
+      ["SEFAZ_RELAY_URL", ant.u],
+      ["SEFAZ_RELAY_TOKEN", ant.t],
+    ] as const) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }

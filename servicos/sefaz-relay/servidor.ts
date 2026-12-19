@@ -20,4 +20,6 @@ const servidor = criarServidor({
 });
 const porta = Number(process.env["PORT"] ?? 8787);
 const host = process.env["HOST"] ?? "127.0.0.1";
-servidor.listen(porta, host, () => console.log(`Serviço de envio à Sefaz em http://${host}:${porta}`));
+servidor.listen(porta, host, () =>
+  console.log(`Serviço de envio à Sefaz em http://${host}:${porta}`),
+);

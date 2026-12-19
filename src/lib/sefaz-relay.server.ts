@@ -4,12 +4,7 @@
  * O .pfx e a senha só viajam neste pedido: nunca entram em log, mensagem de erro ou resposta.
  */
 export type ServicoSefaz =
-  | "status"
-  | "autorizacao"
-  | "retautorizacao"
-  | "consulta"
-  | "evento"
-  | "inutilizacao";
+  "status" | "autorizacao" | "retautorizacao" | "consulta" | "evento" | "inutilizacao";
 
 export type RespostaSefaz = {
   httpStatus: number;
@@ -30,7 +25,9 @@ export async function enviarSefaz(p: {
   const url = process.env["SEFAZ_RELAY_URL"];
   const token = process.env["SEFAZ_RELAY_TOKEN"];
   if (!url || !token) {
-    throw new Error("O serviço de envio à Sefaz não está configurado (SEFAZ_RELAY_URL e SEFAZ_RELAY_TOKEN).");
+    throw new Error(
+      "O serviço de envio à Sefaz não está configurado (SEFAZ_RELAY_URL e SEFAZ_RELAY_TOKEN).",
+    );
   }
   let resposta: Response;
   try {
@@ -51,10 +48,11 @@ export async function enviarSefaz(p: {
     throw new Error("Não foi possível falar com o serviço de envio à Sefaz.");
   }
   const json = (await resposta.json().catch(() => null)) as
-    | (Partial<RespostaSefaz> & { erro?: string })
-    | null;
+    (Partial<RespostaSefaz> & { erro?: string }) | null;
   if (!resposta.ok) {
-    throw new Error(json?.erro ?? `O serviço de envio à Sefaz recusou o pedido (${resposta.status}).`);
+    throw new Error(
+      json?.erro ?? `O serviço de envio à Sefaz recusou o pedido (${resposta.status}).`,
+    );
   }
   return {
     httpStatus: json?.httpStatus ?? 0,

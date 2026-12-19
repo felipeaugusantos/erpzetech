@@ -38,7 +38,7 @@ No Lovable, cadastre os segredos `SEFAZ_RELAY_URL` (endereço HTTPS do serviço)
 
 ## O que falta para emitir de verdade
 1. Guardar o A1 de cada empresa de forma criptografada (hoje o sistema não guarda o certificado: só metadados).
-2. Gerar o XML da NF-e (hoje o sistema monta um JSON para a API do ACBr), assinar e validar contra o schema.
+2. Ligar o gerador de XML (`src/lib/nfe-xml-emissao.ts`, já pronto e validado no XSD) à emissão: hoje `transmitirNfe` ainda envia o JSON ao ACBr.
 3. Tratar lote/recibo (`autorizacao` e `retautorizacao`), contingência, cancelamento e demais eventos.
 4. Confirmar em homologação os endereços de cada serviço e incluir as demais UFs.
 5. Provar o fluxo completo (assinatura no Lovable, envio por aqui) com uma nota de homologação autorizada.

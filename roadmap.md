@@ -25,7 +25,8 @@ Decidido em 19/12: o ACBr Pro é pago e o Cloudflare do Lovable não envia certi
 - [x] Serviço de envio e cliente (`src/lib/sefaz-relay.server.ts`), 7 testes; não publicado
 - [ ] Publicar o serviço (VPS ou máquina própria, HTTPS na frente) e cadastrar `SEFAZ_RELAY_URL` e `SEFAZ_RELAY_TOKEN`: depende do usuário
 - [ ] Guardar o A1 de cada empresa criptografado
-- [ ] Gerar o XML da NF-e, assinar, enviar e tratar recibo/protocolo; validar com nota autorizada em homologação
+- [x] Gerador do XML da NF-e (`src/lib/nfe-xml-emissao.ts`) e assinatura (`src/lib/nfe-assinatura.ts`): usa o mesmo objeto `infNFe` do emissor atual; chave, cNF/DV, fuso da UF, endereço do emitente e ordem dos campos (tabela gerada do XSD por `scripts/gerar-ordem-nfe.py`). Lote `enviNFe` validado contra o XSD oficial (venda e devolução, com IBS/CBS); 8 testes
+- [ ] Ligar o gerador à emissão (hoje `transmitirNfe` ainda envia ao ACBr): dados do endereço do emitente, certificado guardado, recibo/protocolo e `procNFe`; validar com nota autorizada em homologação
 - [ ] Cancelamento, carta de correção, inutilização e consulta pelo serviço; demais UFs; NFC-e
 - [ ] Escolha do emissor por empresa (ACBr ou serviço próprio)
 

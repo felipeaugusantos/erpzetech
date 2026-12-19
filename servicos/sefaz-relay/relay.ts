@@ -64,7 +64,10 @@ export class ErroEnvio extends Error {
 }
 
 /** Envio real: TLS mútuo com o A1. A senha e o .pfx ficam só na memória desta chamada. */
-export function enviadorSefaz(opcoes: { ca?: Buffer | undefined; inseguroHomologacao: boolean }): Enviador {
+export function enviadorSefaz(opcoes: {
+  ca?: Buffer | undefined;
+  inseguroHomologacao: boolean;
+}): Enviador {
   return (p) =>
     new Promise((resolve, reject) => {
       let req: ReturnType<typeof https.request>;
@@ -97,7 +100,10 @@ export function enviadorSefaz(opcoes: { ca?: Buffer | undefined; inseguroHomolog
               partes.push(d);
             });
             res.on("end", () =>
-              resolve({ httpStatus: res.statusCode ?? 0, corpo: Buffer.concat(partes).toString("utf8") }),
+              resolve({
+                httpStatus: res.statusCode ?? 0,
+                corpo: Buffer.concat(partes).toString("utf8"),
+              }),
             );
           },
         );
@@ -113,7 +119,14 @@ export function enviadorSefaz(opcoes: { ca?: Buffer | undefined; inseguroHomolog
       }
       req.on("timeout", () => req.destroy(new ErroEnvio("A Sefaz não respondeu a tempo.", 504)));
       req.on("error", (e) =>
-        reject(e instanceof ErroEnvio ? e : new ErroEnvio(`Falha na conexão com a Sefaz (${(e as NodeJS.ErrnoException).code ?? "erro"}).`, 502)),
+        reject(
+          e instanceof ErroEnvio
+            ? e
+            : new ErroEnvio(
+                `Falha na conexão com a Sefaz (${(e as NodeJS.ErrnoException).code ?? "erro"}).`,
+                502,
+              ),
+        ),
       );
       req.end(p.corpo);
     });
@@ -140,7 +153,8 @@ export type Opcoes = { token: string; enviar: Enviador; maxSimultaneos?: number 
 
 /** Cria o servidor HTTP (sem TLS próprio: ponha um proxy HTTPS na frente, pois o pedido leva o certificado). */
 export function criarServidor(opcoes: Opcoes): Server {
-  if (opcoes.token.length < 32) throw new Error("SEFAZ_RELAY_TOKEN precisa ter ao menos 32 caracteres.");
+  if (opcoes.token.length < 32)
+    throw new Error("SEFAZ_RELAY_TOKEN precisa ter ao menos 32 caracteres.");
   const maximo = opcoes.maxSimultaneos ?? 8;
   let ativos = 0;
 
@@ -150,10 +164,12 @@ export function criarServidor(opcoes: Opcoes): Server {
       res.end(JSON.stringify(corpo));
     };
     if (req.method === "GET" && req.url === "/saude") return responder(200, { ok: true });
-    if (req.method !== "POST" || req.url !== "/v1/sefaz") return responder(404, { erro: "Não encontrado." });
+    if (req.method !== "POST" || req.url !== "/v1/sefaz")
+      return responder(404, { erro: "Não encontrado." });
 
     const auth = /^Bearer (.+)$/.exec(req.headers.authorization ?? "");
-    if (!auth?.[1] || !tokenConfere(auth[1], opcoes.token)) return responder(401, { erro: "Não autorizado." });
+    if (!auth?.[1] || !tokenConfere(auth[1], opcoes.token))
+      return responder(401, { erro: "Não autorizado." });
     if (ativos >= maximo) return responder(429, { erro: "Serviço ocupado, tente de novo." });
 
     ativos++;
@@ -173,8 +189,10 @@ export function criarServidor(opcoes: Opcoes): Server {
       const xml = dados["xml"];
       const pfxB64 = dados["pfx"];
       const senha = dados["senha"];
-      if (ambiente !== "homologacao" && ambiente !== "producao") throw new ErroEnvio("Ambiente inválido.", 400);
-      if (typeof servico !== "string" || !(servico in SERVICOS)) throw new ErroEnvio("Serviço inválido.", 400);
+      if (ambiente !== "homologacao" && ambiente !== "producao")
+        throw new ErroEnvio("Ambiente inválido.", 400);
+      if (typeof servico !== "string" || !(servico in SERVICOS))
+        throw new ErroEnvio("Serviço inválido.", 400);
       if (typeof xml !== "string" || !xml.trimStart().startsWith("<") || xml.length > 1_000_000)
         throw new ErroEnvio("XML inválido.", 400);
       if (typeof pfxB64 !== "string" || typeof senha !== "string" || !pfxB64 || !senha)
@@ -193,8 +211,15 @@ export function criarServidor(opcoes: Opcoes): Server {
       });
       const cStat = /<cStat>(\d+)<\/cStat>/.exec(resposta.corpo)?.[1] ?? null;
       const xMotivo = /<xMotivo>([^<]*)<\/xMotivo>/.exec(resposta.corpo)?.[1] ?? null;
-      console.log(`${new Date().toISOString()} ${rotulo} http=${resposta.httpStatus} cStat=${cStat ?? "-"} ${Date.now() - inicio}ms`);
-      return responder(200, { httpStatus: resposta.httpStatus, cStat, xMotivo, corpo: resposta.corpo });
+      console.log(
+        `${new Date().toISOString()} ${rotulo} http=${resposta.httpStatus} cStat=${cStat ?? "-"} ${Date.now() - inicio}ms`,
+      );
+      return responder(200, {
+        httpStatus: resposta.httpStatus,
+        cStat,
+        xMotivo,
+        corpo: resposta.corpo,
+      });
     } catch (e) {
       const status = e instanceof ErroEnvio ? e.status : 500;
       console.log(`${new Date().toISOString()} ${rotulo} erro=${status} ${Date.now() - inicio}ms`);
