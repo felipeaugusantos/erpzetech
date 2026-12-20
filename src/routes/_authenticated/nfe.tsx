@@ -640,14 +640,17 @@ function Nfe() {
       </div>
 
       <Dialog open={!!detalhe} onOpenChange={(o) => !o && setDetalhe(null)}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
+        <DialogContent className="flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-3xl flex-col overflow-hidden p-4 sm:p-6">
+          <DialogHeader className="shrink-0 pr-6">
             <DialogTitle>
               Nota {nota?.numero ? `nº ${String(nota.numero).padStart(6, "0")}` : "em rascunho"}
             </DialogTitle>
           </DialogHeader>
           {nota && (
-            <div id="nota-impressa" className="space-y-4 bg-card text-sm">
+            <div
+              id="nota-impressa"
+              className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto bg-card pr-1 text-sm print:overflow-visible"
+            >
               <CabecalhoImpresso
                 titulo={
                   nota.numero
@@ -824,7 +827,10 @@ function Nfe() {
               )}
             </div>
           )}
-          <DialogFooter className="flex-wrap gap-2">
+          <DialogFooter className="shrink-0 flex-row flex-wrap gap-2 border-t pt-3 sm:space-x-0">
+            <Button variant="secondary" onClick={() => setDetalhe(null)}>
+              Fechar
+            </Button>
             <Button variant="outline" onClick={() => window.print()}>
               <Printer className="mr-2 size-4" />
               Imprimir
