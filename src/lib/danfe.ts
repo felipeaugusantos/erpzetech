@@ -50,6 +50,68 @@ const blocos = (xml: string, nome: string) =>
 const tag = (xml: string, nome: string) =>
   decod((new RegExp(`<${nome}(?:\\s[^>]*)?>([^<]*)</${nome}>`).exec(xml)?.[1] ?? "").trim());
 
+type CampoTributo = { rotulo: string; valor: string };
+
+/** Campos existentes no grupo, sem transformar ausência em zero nem misturar grupos homônimos. */
+function camposTributo(xml: string, campos: [string, string][]): CampoTributo[] {
+  return campos.flatMap(([nome, rotulo]) => {
+    const valor = tag(xml, nome);
+    return valor === "" ? [] : [{ rotulo, valor }];
+  });
+}
+
+type ReformaItem = {
+  cst: string;
+  classificacao: string;
+  base: string;
+  aliquotaUf: string;
+  valorUf: string;
+  aliquotaMunicipio: string;
+  valorMunicipio: string;
+  aliquotaCbs: string;
+  valorCbs: string;
+  baseIs: string;
+  aliquotaIs: string;
+  valorIs: string;
+  especificos: CampoTributo[];
+};
+
+function reformaItem(imposto: string): ReformaItem | null {
+  const ibs = bloco(imposto, "IBSCBS");
+  const is = bloco(imposto, "IS");
+  if (!ibs && !is) return null;
+  const g = bloco(ibs, "gIBSCBS");
+  const uf = bloco(g, "gIBSUF");
+  const mun = bloco(g, "gIBSMun");
+  const cbs = bloco(g, "gCBS");
+  const mono = bloco(ibs, "gIBSCBSMono");
+  const especificos = [
+    ...camposTributo(is, [["qTrib", "IS: quantidade tributável"], ["uTrib", "IS: unidade tributável"],
+      ["pISEspec", "IS: alíquota específica por unidade"], ["adRemIS", "IS: valor por unidade"]]),
+    ...["gMonoPadrao", "gMonoReten", "gMonoRet", "gMonoDif"].flatMap((nome) => {
+      const grupo = bloco(mono, nome);
+      return camposTributo(grupo, [
+        ["qBCMono", "Mono: quantidade base"], ["qBCMonoReten", "Retenção: quantidade base"],
+        ["qBCMonoRet", "Retido: quantidade base"], ["adRemIBS", "IBS mono: R$/un"], ["adRemCBS", "CBS mono: R$/un"],
+        ["adRemIBSReten", "IBS retenção: R$/un"], ["adRemCBSReten", "CBS retenção: R$/un"],
+        ["adRemIBSRet", "IBS retido: R$/un"], ["adRemCBSRet", "CBS retido: R$/un"],
+        ["vIBSMono", "IBS monofásico"], ["vCBSMono", "CBS monofásica"],
+        ["vIBSMonoReten", "IBS mono retenção"], ["vCBSMonoReten", "CBS mono retenção"],
+        ["vIBSMonoRet", "IBS mono retido"], ["vCBSMonoRet", "CBS mono retida"],
+        ["pDifIBS", "Diferimento IBS (%)"], ["pDifCBS", "Diferimento CBS (%)"],
+        ["vIBSMonoDif", "IBS mono diferido"], ["vCBSMonoDif", "CBS mono diferida"],
+      ]);
+    }),
+  ];
+  return {
+    cst: tag(ibs, "CST"), classificacao: tag(ibs, "cClassTrib"), base: tag(g, "vBC"),
+    aliquotaUf: tag(bloco(uf, "gRed"), "pAliqEfet") || tag(uf, "pIBSUF"), valorUf: tag(uf, "vIBSUF"),
+    aliquotaMunicipio: tag(bloco(mun, "gRed"), "pAliqEfet") || tag(mun, "pIBSMun"), valorMunicipio: tag(mun, "vIBSMun"),
+    aliquotaCbs: tag(bloco(cbs, "gRed"), "pAliqEfet") || tag(cbs, "pCBS"), valorCbs: tag(cbs, "vCBS"),
+    baseIs: tag(is, "vBCIS"), aliquotaIs: tag(is, "pIS"), valorIs: tag(is, "vIS"), especificos,
+  };
+}
+
 export type ItemDanfe = {
   codigo: string;
   descricao: string;
@@ -65,6 +127,7 @@ export type ItemDanfe = {
   valorIpi: string;
   aliquotaIcms: string;
   aliquotaIpi: string;
+  reforma: ReformaItem | null;
 };
 
 type Pessoa = {
@@ -92,7 +155,9 @@ export type DadosDanfe = {
   saida: string;
   protocolo: string;
   recebimento: string;
-  emitente: Pessoa & { ieSt: string };
+  emitente: Pessoa & { ieSt: string; crt: string };
+  reforma: CampoTributo[];
+  totalComTributos: string;
   destinatario: Pessoa;
   totais: Record<
     | "vBC" | "vICMS" | "vBCST" | "vST" | "vProd" | "vFrete" | "vSeg" | "vDesc" | "vOutro" | "vIPI" | "vNF",
@@ -156,6 +221,8 @@ export function lerNfeProc(xml: string): DadosDanfe {
   const veic = bloco(transp, "veicTransp");
   const vol = bloco(transp, "vol");
   const adic = bloco(inf, "infAdic");
+  const total = bloco(inf, "total");
+  const rtc = bloco(total, "IBSCBSTot");
   const t = (n: string) => tag(tot, n);
   return {
     chave,
@@ -168,7 +235,17 @@ export function lerNfeProc(xml: string): DadosDanfe {
     saida: tag(ide, "dhSaiEnt"),
     protocolo: tag(prot, "nProt"),
     recebimento: tag(prot, "dhRecbto"),
-    emitente: { ...pessoa(emit, "enderEmit"), ieSt: tag(emit, "IEST") },
+    emitente: { ...pessoa(emit, "enderEmit"), ieSt: tag(emit, "IEST"), crt: tag(emit, "CRT") },
+    reforma: [
+      ...camposTributo(rtc, [["vBCIBSCBS", "BASE IBS/CBS"]]),
+      ...camposTributo(bloco(rtc, "gIBS"), [["vIBSUF", "IBS UF"], ["vIBSMun", "IBS MUNICÍPIO"], ["vIBS", "IBS TOTAL"]]),
+      ...camposTributo(bloco(rtc, "gCBS"), [["vCBS", "CBS"]]),
+      ...camposTributo(bloco(total, "ISTot"), [["vIS", "IMPOSTO SELETIVO"]]),
+      ...camposTributo(bloco(rtc, "gMono"), [["vIBSMono", "IBS MONOFÁSICO"], ["vCBSMono", "CBS MONOFÁSICA"],
+        ["vIBSMonoReten", "IBS MONO RETENÇÃO"], ["vCBSMonoReten", "CBS MONO RETENÇÃO"],
+        ["vIBSMonoRet", "IBS MONO RETIDO"], ["vCBSMonoRet", "CBS MONO RETIDA"]]),
+    ],
+    totalComTributos: tag(total, "vNFTot"),
     destinatario: pessoa(dest, "enderDest"),
     totais: {
       vBC: t("vBC"), vICMS: t("vICMS"), vBCST: t("vBCST"), vST: t("vST"), vProd: t("vProd"),
@@ -218,6 +295,7 @@ export function lerNfeProc(xml: string): DadosDanfe {
         valorIpi: tag(ipi, "vIPI"),
         aliquotaIcms: tag(icms, "pICMS"),
         aliquotaIpi: tag(ipi, "pIPI"),
+        reforma: reformaItem(bloco(det, "imposto")),
       };
     }),
     informacoes: tag(adic, "infCpl"),
@@ -314,7 +392,7 @@ export function montarDanfe(xml: string): jsPDF {
     // emitente
     doc.rect(M, y, 80, h);
     doc.setFont("helvetica", "normal").setFontSize(5);
-    doc.text("IDENTIFICAÇÃO DO EMITENTE", M + 1, y + 2.2);
+    doc.text(`IDENTIFICAÇÃO DO EMITENTE${d.emitente.crt ? `   CRT: ${d.emitente.crt}` : ""}`, M + 1, y + 2.2);
     doc.setFont("helvetica", "bold").setFontSize(10);
     const nome = doc.splitTextToSize(d.emitente.nome, 76).slice(0, 2) as string[];
     doc.text(nome, M + 40, y + 9, { align: "center" });
@@ -463,8 +541,20 @@ export function montarDanfe(xml: string): jsPDF {
     [31, "DESCONTO", dinheiro(tt.vDesc), dir],
     [32, "OUTRAS DESPESAS ACESSÓRIAS", dinheiro(tt.vOutro), dir],
     [31, "VALOR DO IPI", dinheiro(tt.vIPI), dir],
-    [40, "VALOR TOTAL DA NOTA", dinheiro(tt.vNF), { direita: true, negrito: true }],
+    [40, "VALOR TOTAL DA NOTA", dinheiro(d.totalComTributos || tt.vNF), { direita: true, negrito: true }],
   ]);
+
+  titulo("TOTAL DO IBS/CBS/IS", y + 3);
+  y += 4;
+  if (d.reforma.length) {
+    for (let i = 0; i < d.reforma.length; i += 6) {
+      const campos = d.reforma.slice(i, i + 6);
+      y = linha(y, 7, campos.map((c) => [L / campos.length, c.rotulo, dinheiro(c.valor), dir]));
+    }
+  } else {
+    campo(M, y, L, 7, "INFORMAÇÕES DA REFORMA TRIBUTÁRIA", "IBS, CBS e IS não informados no XML autorizado.", { tamanho: 7 });
+    y += 7;
+  }
 
   titulo("TRANSPORTADOR / VOLUMES TRANSPORTADOS", y + 3);
   y += 4;
@@ -521,19 +611,19 @@ export function montarDanfe(xml: string): jsPDF {
   };
 
   y = cabecalhoItens(y);
-  let inicio = y;
   let limite = FIM - ADIC - 5;
   for (const item of d.itens) {
     doc.setFont("helvetica", "normal").setFontSize(6);
     const descricao = doc.splitTextToSize(item.descricao, 46) as string[];
     const codigo = doc.splitTextToSize(item.codigo, 14.5) as string[];
     const h = Math.max(descricao.length, codigo.length) * 2.5 + 1.2;
-    if (y + h > limite) {
-      fecharTabela(inicio, limite);
+    const reforma = item.reforma;
+    const extra = reforma ? 14 + Math.ceil(reforma.especificos.length / 4) * 7 : 0;
+    if (y + h + extra > limite) {
+      fecharTabela(y, limite);
       doc.addPage();
       marcaDagua();
       y = cabecalhoItens(cabecalho(M));
-      inicio = y;
       limite = FIM;
     }
     const celulas = [
@@ -546,6 +636,7 @@ export function montarDanfe(xml: string): jsPDF {
     let x = M;
     doc.setFont("helvetica", "normal").setFontSize(6);
     COL.forEach(([w, , alinha], k) => {
+      doc.rect(x, y, w, h);
       const px = alinha === "e" ? x + 0.8 : alinha === "d" ? x + w - 0.8 : x + w / 2;
       doc.text(celulas[k]!, px, y + 2.6, {
         align: alinha === "e" ? "left" : alinha === "d" ? "right" : "center",
@@ -553,8 +644,27 @@ export function montarDanfe(xml: string): jsPDF {
       x += w;
     });
     y += h;
+    if (reforma) {
+      const valor = (v: string) => v === "" ? "" : dinheiro(v);
+      const percentual = (v: string) => v === "" ? "" : numero(v, 2, 4);
+      y = linha(y, 7, [
+        [18, "CST IBS/CBS", reforma.cst], [22, "CLASS. TRIBUTÁRIA", reforma.classificacao],
+        [32, "BASE IBS/CBS", valor(reforma.base), dir],
+        [26, "ALÍQ. IBS UF (%)", percentual(reforma.aliquotaUf), dir], [32, "VALOR IBS UF", valor(reforma.valorUf), dir],
+        [32, "ALÍQ. IBS MUN. (%)", percentual(reforma.aliquotaMunicipio), dir], [34, "VALOR IBS MUNICÍPIO", valor(reforma.valorMunicipio), dir],
+      ]);
+      y = linha(y, 7, [
+        [32, "ALÍQ. CBS (%)", percentual(reforma.aliquotaCbs), dir], [40, "VALOR CBS", valor(reforma.valorCbs), dir],
+        [42, "BASE IMPOSTO SELETIVO", valor(reforma.baseIs), dir],
+        [40, "ALÍQ. IS (%)", percentual(reforma.aliquotaIs), dir], [42, "VALOR IS", valor(reforma.valorIs), dir],
+      ]);
+      for (let i = 0; i < reforma.especificos.length; i += 4) {
+        const campos = reforma.especificos.slice(i, i + 4);
+        y = linha(y, 7, campos.map((c) => [L / campos.length, c.rotulo, c.valor]));
+      }
+    }
   }
-  fecharTabela(inicio, limite);
+  fecharTabela(y, limite);
 
   // ---------- dados adicionais (folha 1) ----------
   doc.setPage(1);
