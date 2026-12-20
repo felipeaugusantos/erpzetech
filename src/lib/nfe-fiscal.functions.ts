@@ -1042,7 +1042,7 @@ export const arquivosNfe = createServerFn({ method: "POST" })
     const nota = await carregarNota(supabase, data.nfeId, userId);
     if (!nota.provider_id) throw new Error("Esta nota ainda não foi enviada à Receita.");
     if (nota.provider === "proprio") {
-      // XML autorizado (nfeProc) montado do que a Sefaz devolveu; o DANFE em PDF ainda não existe para o emissor próprio.
+      // XML autorizado (nfeProc) montado do que a Sefaz devolveu; o DANFE é desenhado no navegador a partir dele (danfe.ts).
       const { data: guardado } = await (supabase as any)
         .from("nfe")
         .select("retorno")

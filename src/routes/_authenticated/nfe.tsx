@@ -30,11 +30,13 @@ import {
 import {
   baixarTexto,
   gerarPdfNota,
+  ehServico,
   gerarXmlNota,
   nomeArquivoNota,
   type ItemArquivo,
   type NotaArquivo,
 } from "@/lib/nfe-arquivos";
+import { baixarDanfe } from "@/lib/danfe";
 import { brl, num } from "@/lib/format";
 import { EmptyState, PageHeader, StatCard } from "@/components/app/PageHeader";
 import { Badge } from "@/components/ui/badge";
@@ -166,11 +168,13 @@ function Nfe() {
         toast.error("O emissor ainda não disponibilizou o DANFE e o XML.");
         return;
       }
+      const nome = nota ? nomeArquivoNota(nota) : "nfe";
       if (r.pdf) window.open(r.pdf, "_blank");
+      else if (r.xml) baixarDanfe(textoDoXml(r.xml), `${nome}.pdf`);
       if (r.xml) {
         const a = document.createElement("a");
         a.href = r.xml;
-        a.download = "nfe.xml";
+        a.download = `${nome}.xml`;
         a.click();
       }
     },
@@ -335,23 +339,71 @@ function Nfe() {
       toast.error("Não foi possível atualizar os dados", { description: e.message }),
   });
 
-  /** PDF da nota: o DANFE do emissor quando existir, senão o espelho gerado aqui. */
-  function baixarPdf(n: NotaArquivo & { pdf_url?: string | null }) {
+  /** Texto do XML que chega do servidor como endereço de dados (base64). */
+  function textoDoXml(dados: string) {
+    const bytes = Uint8Array.from(atob(dados.slice(dados.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+
+  /** Arquivos oficiais da nota autorizada (XML que a Sefaz autorizou e, quando o emissor gera, o DANFE). */
+  async function arquivosOficiais(n: NotaArquivo & { provider_id?: string | null }) {
+    if (n.situacao !== "autorizada" || !n.provider_id || ehServico(n)) return null;
+    const r = await pegarArquivos({ data: { nfeId: n.id } });
+    return r.pdf || r.xml ? r : null;
+  }
+
+  /** PDF da nota: o DANFE da nota autorizada; antes da autorização, só o espelho para conferência. */
+  async function baixarPdf(n: NotaArquivo & { pdf_url?: string | null; provider_id?: string | null }) {
     if (n.pdf_url) {
       window.open(n.pdf_url, "_blank");
       return;
     }
+    try {
+      const oficial = await arquivosOficiais(n);
+      if (oficial?.pdf) {
+        window.open(oficial.pdf, "_blank");
+        return;
+      }
+      if (oficial?.xml) {
+        baixarDanfe(textoDoXml(oficial.xml), `${nomeArquivoNota(n)}.pdf`);
+        toast.success("DANFE baixado");
+        return;
+      }
+    } catch (e) {
+      toast.error("Não foi possível gerar o DANFE", {
+        description: e instanceof Error ? e.message : undefined,
+      });
+      return;
+    }
     gerarPdfNota(n, (itensNota ?? []) as ItemArquivo[]);
-    toast.success("PDF da nota baixado");
+    toast.success(
+      n.situacao === "autorizada" ? "PDF da nota baixado" : "Espelho da nota baixado (não é o DANFE)",
+    );
   }
 
-  /** XML da nota: o oficial autorizado quando existir, senão o gerado com os dados da nota. */
-  function baixarXml(n: NotaArquivo & { xml_url?: string | null }) {
-    if (n.xml_url) {
+  /** XML da nota: o autorizado pela Sefaz quando existir, senão o gerado com os dados da nota. */
+  async function baixarXml(n: NotaArquivo & { xml_url?: string | null; provider_id?: string | null }) {
+    const salvar = (href: string) => {
       const a = document.createElement("a");
-      a.href = n.xml_url;
+      a.href = href;
       a.download = `${nomeArquivoNota(n)}.xml`;
       a.click();
+    };
+    if (n.xml_url) {
+      salvar(n.xml_url);
+      return;
+    }
+    try {
+      const oficial = await arquivosOficiais(n);
+      if (oficial?.xml) {
+        salvar(oficial.xml);
+        toast.success("XML autorizado baixado");
+        return;
+      }
+    } catch (e) {
+      toast.error("Não foi possível buscar o XML autorizado", {
+        description: e instanceof Error ? e.message : undefined,
+      });
       return;
     }
     baixarTexto(
