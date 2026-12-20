@@ -7,6 +7,15 @@ export interface Novidade {
 /** Notas de versão para o cliente. Adicione a mais nova no topo a cada publicação. */
 export const NOVIDADES: Novidade[] = [
   {
+    versao: "2026.12.19",
+    data: "2026-12-19",
+    itens: [
+      "Notas fiscais: novo Painel de emissões, com notas autorizadas, rejeitadas e aguardando a Receita, movimento por dia e atualização automática.",
+      "Notas fiscais: o PDF da nota autorizada pelo emissor próprio passa a ser o DANFE completo, e o XML baixado é o autorizado pela Receita.",
+      "Clínica: fiscalização de controlados com atalhos para portais oficiais, relatório anual e receita assinada anexada.",
+    ],
+  },
+  {
     versao: "2026.12.12",
     data: "2026-12-12",
     itens: [

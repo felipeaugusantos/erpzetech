@@ -146,6 +146,7 @@ import { Route as AuthenticatedMovimentoGradeRouteImport } from './routes/_authe
 import { Route as AuthenticatedNfceConfigRouteImport } from './routes/_authenticated/nfce-config'
 import { Route as AuthenticatedNfeRouteImport } from './routes/_authenticated/nfe'
 import { Route as AuthenticatedNfeEntradaRouteImport } from './routes/_authenticated/nfe-entrada'
+import { Route as AuthenticatedNfePainelRouteImport } from './routes/_authenticated/nfe-painel'
 import { Route as AuthenticatedNfeRecebidasRouteImport } from './routes/_authenticated/nfe-recebidas'
 import { Route as AuthenticatedNfeSimulacaoRouteImport } from './routes/_authenticated/nfe-simulacao'
 import { Route as AuthenticatedObraHistoricoRouteImport } from './routes/_authenticated/obra-historico'
@@ -1025,6 +1026,11 @@ const AuthenticatedNfeEntradaRoute = AuthenticatedNfeEntradaRouteImport.update({
   path: '/nfe-entrada',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedNfePainelRoute = AuthenticatedNfePainelRouteImport.update({
+  id: '/nfe-painel',
+  path: '/nfe-painel',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedNfeRecebidasRoute =
   AuthenticatedNfeRecebidasRouteImport.update({
     id: '/nfe-recebidas',
@@ -1754,6 +1760,7 @@ export interface FileRoutesByFullPath {
   '/nfce-config': typeof AuthenticatedNfceConfigRoute
   '/nfe': typeof AuthenticatedNfeRoute
   '/nfe-entrada': typeof AuthenticatedNfeEntradaRoute
+  '/nfe-painel': typeof AuthenticatedNfePainelRoute
   '/nfe-recebidas': typeof AuthenticatedNfeRecebidasRoute
   '/nfe-simulacao': typeof AuthenticatedNfeSimulacaoRoute
   '/obra-historico': typeof AuthenticatedObraHistoricoRoute
@@ -1997,6 +2004,7 @@ export interface FileRoutesByTo {
   '/nfce-config': typeof AuthenticatedNfceConfigRoute
   '/nfe': typeof AuthenticatedNfeRoute
   '/nfe-entrada': typeof AuthenticatedNfeEntradaRoute
+  '/nfe-painel': typeof AuthenticatedNfePainelRoute
   '/nfe-recebidas': typeof AuthenticatedNfeRecebidasRoute
   '/nfe-simulacao': typeof AuthenticatedNfeSimulacaoRoute
   '/obra-historico': typeof AuthenticatedObraHistoricoRoute
@@ -2242,6 +2250,7 @@ export interface FileRoutesById {
   '/_authenticated/nfce-config': typeof AuthenticatedNfceConfigRoute
   '/_authenticated/nfe': typeof AuthenticatedNfeRoute
   '/_authenticated/nfe-entrada': typeof AuthenticatedNfeEntradaRoute
+  '/_authenticated/nfe-painel': typeof AuthenticatedNfePainelRoute
   '/_authenticated/nfe-recebidas': typeof AuthenticatedNfeRecebidasRoute
   '/_authenticated/nfe-simulacao': typeof AuthenticatedNfeSimulacaoRoute
   '/_authenticated/obra-historico': typeof AuthenticatedObraHistoricoRoute
@@ -2487,6 +2496,7 @@ export interface FileRouteTypes {
     | '/nfce-config'
     | '/nfe'
     | '/nfe-entrada'
+    | '/nfe-painel'
     | '/nfe-recebidas'
     | '/nfe-simulacao'
     | '/obra-historico'
@@ -2730,6 +2740,7 @@ export interface FileRouteTypes {
     | '/nfce-config'
     | '/nfe'
     | '/nfe-entrada'
+    | '/nfe-painel'
     | '/nfe-recebidas'
     | '/nfe-simulacao'
     | '/obra-historico'
@@ -2974,6 +2985,7 @@ export interface FileRouteTypes {
     | '/_authenticated/nfce-config'
     | '/_authenticated/nfe'
     | '/_authenticated/nfe-entrada'
+    | '/_authenticated/nfe-painel'
     | '/_authenticated/nfe-recebidas'
     | '/_authenticated/nfe-simulacao'
     | '/_authenticated/obra-historico'
@@ -4074,6 +4086,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNfeEntradaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/nfe-painel': {
+      id: '/_authenticated/nfe-painel'
+      path: '/nfe-painel'
+      fullPath: '/nfe-painel'
+      preLoaderRoute: typeof AuthenticatedNfePainelRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/nfe-recebidas': {
       id: '/_authenticated/nfe-recebidas'
       path: '/nfe-recebidas'
@@ -4940,6 +4959,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedNfceConfigRoute: typeof AuthenticatedNfceConfigRoute
   AuthenticatedNfeRoute: typeof AuthenticatedNfeRoute
   AuthenticatedNfeEntradaRoute: typeof AuthenticatedNfeEntradaRoute
+  AuthenticatedNfePainelRoute: typeof AuthenticatedNfePainelRoute
   AuthenticatedNfeRecebidasRoute: typeof AuthenticatedNfeRecebidasRoute
   AuthenticatedNfeSimulacaoRoute: typeof AuthenticatedNfeSimulacaoRoute
   AuthenticatedObraHistoricoRoute: typeof AuthenticatedObraHistoricoRoute
@@ -5161,6 +5181,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedNfceConfigRoute: AuthenticatedNfceConfigRoute,
   AuthenticatedNfeRoute: AuthenticatedNfeRoute,
   AuthenticatedNfeEntradaRoute: AuthenticatedNfeEntradaRoute,
+  AuthenticatedNfePainelRoute: AuthenticatedNfePainelRoute,
   AuthenticatedNfeRecebidasRoute: AuthenticatedNfeRecebidasRoute,
   AuthenticatedNfeSimulacaoRoute: AuthenticatedNfeSimulacaoRoute,
   AuthenticatedObraHistoricoRoute: AuthenticatedObraHistoricoRoute,

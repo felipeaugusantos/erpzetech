@@ -20824,6 +20824,10 @@ export type Database = {
         Args: { p_compra_id: string; p_cte: Json; p_vencimento?: string }
         Returns: Json
       }
+      nfe_painel_emissoes: {
+        Args: { p_ate: string; p_de: string }
+        Returns: Json
+      }
       nfe_preencher_destinatario: { Args: { p_nfe_id: string }; Returns: Json }
       onboarding_criar_espaco: { Args: { p_nome: string }; Returns: string }
       operador_definir_permissoes: {
