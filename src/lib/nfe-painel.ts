@@ -19,7 +19,8 @@ export type PainelEmissoes = {
 };
 
 type Obj = Record<string, unknown>;
-const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const obj = (v: unknown): Obj =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {};
 const lista = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : []);
 const n = (v: unknown) => {
   const x = Number(v ?? 0);

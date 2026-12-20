@@ -29,10 +29,9 @@ export function situacaoDaPropaganda(p: PeriodoPropaganda, hoje: string): Situac
 }
 
 /** Anúncios que entram no rodízio do dia, na ordem cadastrada (empate: o mais antigo primeiro). */
-export function propagandasNoAr<T extends PeriodoPropaganda & { ordem: number; created_at: string }>(
-  lista: T[],
-  hoje: string,
-): T[] {
+export function propagandasNoAr<
+  T extends PeriodoPropaganda & { ordem: number; created_at: string },
+>(lista: T[], hoje: string): T[] {
   return lista
     .filter((p) => situacaoDaPropaganda(p, hoje) === "no_ar")
     .sort((a, b) => a.ordem - b.ordem || a.created_at.localeCompare(b.created_at));

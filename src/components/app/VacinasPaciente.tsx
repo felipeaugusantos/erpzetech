@@ -386,10 +386,14 @@ export function VacinasPaciente({
             <div>
               <Label htmlFor="a-dose">Dose aplicada</Label>
               <Select value={dose} onValueChange={setDose}>
-                <SelectTrigger id="a-dose"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="a-dose">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   {DOSES_APLICACAO.map((d) => (
-                    <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
+                    <SelectItem key={d.value} value={d.value}>
+                      {d.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -606,7 +610,9 @@ export function VacinasPaciente({
               <Label htmlFor="e-item">Vacina ou vermífugo</Label>
               <Select
                 value={ext.catalogo || "__nenhum"}
-                onValueChange={(v) => setExt({ ...ext, catalogo: v === "__nenhum" ? "" : v, dose: "auto" })}
+                onValueChange={(v) =>
+                  setExt({ ...ext, catalogo: v === "__nenhum" ? "" : v, dose: "auto" })
+                }
               >
                 <SelectTrigger id="e-item">
                   <SelectValue />
@@ -624,10 +630,14 @@ export function VacinasPaciente({
             <div>
               <Label htmlFor="e-dose">Dose aplicada</Label>
               <Select value={ext.dose} onValueChange={(v) => setExt({ ...ext, dose: v })}>
-                <SelectTrigger id="e-dose"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="e-dose">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   {DOSES_APLICACAO.map((d) => (
-                    <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
+                    <SelectItem key={d.value} value={d.value}>
+                      {d.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>

@@ -12,7 +12,11 @@ export const FAIXAS_AGING: { id: FaixaAging; label: string }[] = [
 ];
 
 export function diasAtraso(vencimento: string, hoje: string): number {
-  const v = Date.UTC(+vencimento.slice(0, 4), +vencimento.slice(5, 7) - 1, +vencimento.slice(8, 10));
+  const v = Date.UTC(
+    +vencimento.slice(0, 4),
+    +vencimento.slice(5, 7) - 1,
+    +vencimento.slice(8, 10),
+  );
   const h = Date.UTC(+hoje.slice(0, 4), +hoje.slice(5, 7) - 1, +hoje.slice(8, 10));
   return Math.round((h - v) / 86_400_000);
 }

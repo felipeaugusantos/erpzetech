@@ -425,7 +425,9 @@ export function lerIdentificacaoLaudo(texto: string): LaudoPdf | null {
   const nomes = new Set<string>();
   const especies = new Set<string>();
   let paciente = "";
-  for (const m of limpo.matchAll(/(?:^|\s)(?:animal|paciente)\s*:\s*([^\n:]+?)(?=\s{2,}|\s+\p{L}+\s*:|\n|$)/giu)) {
+  for (const m of limpo.matchAll(
+    /(?:^|\s)(?:animal|paciente)\s*:\s*([^\n:]+?)(?=\s{2,}|\s+\p{L}+\s*:|\n|$)/giu,
+  )) {
     const nome = (m[1] ?? "").trim();
     if (nome) {
       nomes.add(chaveLaudo(nome));

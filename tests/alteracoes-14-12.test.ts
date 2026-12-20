@@ -20,7 +20,13 @@ const tutor = {
 
 test("receita traz endereço completo do tutor", () => {
   const e = enderecoDoTutor(tutor);
-  for (const parte of ["Rua das Flores, 120", "Casa 2", "Centro", "Ribeirão Preto/SP", "CEP 14000000"])
+  for (const parte of [
+    "Rua das Flores, 120",
+    "Casa 2",
+    "Centro",
+    "Ribeirão Preto/SP",
+    "CEP 14000000",
+  ])
     assert.ok(e.includes(parte), parte);
 });
 test("numeração anual começa em 00001 e acompanha o ano", () => {
@@ -30,7 +36,10 @@ test("numeração anual começa em 00001 e acompanha o ano", () => {
 });
 test("controlada tem 2 vias, magistral 3, comum 1", () => {
   assert.deepEqual(viasDoDocumento({ controlado: true }), [1, 2]);
-  assert.deepEqual(viasDoDocumento({ controlado: true, modalidade_receita: "magistral" }), [1, 2, 3]);
+  assert.deepEqual(
+    viasDoDocumento({ controlado: true, modalidade_receita: "magistral" }),
+    [1, 2, 3],
+  );
   assert.deepEqual(viasDoDocumento({ controlado: false }), [1]);
   assert.equal(receitaControlada({}), false);
 });

@@ -59,7 +59,9 @@ export function ObitoPaciente({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {obito ? `Desfazer falecimento de ${petNome}?` : `Registrar falecimento de ${petNome}`}
+              {obito
+                ? `Desfazer falecimento de ${petNome}?`
+                : `Registrar falecimento de ${petNome}`}
             </DialogTitle>
             <DialogDescription>
               {obito

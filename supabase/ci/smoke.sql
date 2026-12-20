@@ -240,6 +240,8 @@ BEGIN
                    'evento da tentativa nova segue em recebido');
 
   -- 14. restaurante: cardápio, salão, cozinha e fechamento de conta
+  -- o salão exige o módulo liberado (drizzle 0196): a empresa demo não é do ramo restaurante
+  INSERT INTO empresa_modulos_liberados (empresa_id, modulo) VALUES ('22222222-2222-2222-2222-222222222222', 'restaurante') ON CONFLICT DO NOTHING;
   INSERT INTO auth.users (id, email) VALUES (gar, 'garcom@ci'), (coz, 'cozinha@ci');
   UPDATE profiles SET tenant_id = demo WHERE id IN (gar, coz);
   INSERT INTO user_roles (user_id, tenant_id, role) VALUES (gar, demo, 'garcom'), (coz, demo, 'cozinha');
@@ -527,7 +529,9 @@ DECLARE
     -- backup no Google Drive por cliente: conector cifrado e execuções; só o serviço lê e grava (a política restritiva é USING (false), sem grant para authenticated)
     'backup_drive_config', 'backup_drive_execucoes',
     -- fila de limpeza de arquivos de exames excluídos: só o serviço lê e grava (a política restritiva é USING (false), sem grant para authenticated)
-    'clinica_exames_limpeza'];
+    'clinica_exames_limpeza',
+    -- radar de legislação e tokens da Shopee: só o servidor lê e grava (RLS ligado sem nenhuma política, o que nega tudo ao app; conferido logo abaixo)
+    'radar_legislacao_execucoes', 'radar_legislacao_avisos', 'radar_legislacao_itens', 'shopee_tokens'];
   sem_trava constant text[] := ARRAY['aceite_legal_meu', 'aceite_legal_registrar', 'assinatura_situacao', 'saas_erros_listar', 'saas_erro_situacao', 'current_tenant_id', 'current_motorista_id', 'has_role', 'eh_motorista_restrito',
     -- dashboard gerencial (erro e uso): respondem só à equipe EZRA (operador)
     'saas_monitoramento_resumo', 'saas_monitoramento_dia', 'saas_monitoramento_uso_cliente', 'saas_monitoramento_top_erros',
@@ -619,10 +623,19 @@ DECLARE
     'clinica_portal_convite_criar', 'clinica_portal_convite_revogar', 'clinica_portal_acessos', 'clinica_portal_vinculo_revogar',
     'clinica_portal_itens_do_pet', 'clinica_portal_liberar', 'clinica_portal_retirar',
     -- portal do tutor, lado do tutor: não usa papel nem empresa; a identidade vem da sessão e só vale com vínculo ATIVO ao cadastro do animal (animal de outro tutor responde "não encontrado")
-    'portal_resgatar_convite', 'portal_meus_pets', 'portal_pet_itens', 'portal_exame_obter', 'portal_receita_obter'];
+    'portal_resgatar_convite', 'portal_meus_pets', 'portal_pet_itens', 'portal_exame_obter', 'portal_receita_obter',
+    -- Shopee: exige administrador ou gestor da própria empresa com o módulo liberado (o perfil do salão nunca passa)
+    '_shopee_gestao',
+    -- só responde se a assinatura da própria conta está suspensa
+    '_tenant_suspenso'];
   faltando text;
 BEGIN
   -- estrutura: tabela ou função nova sem a proteção reprova o CI
+  PERFORM ci.exige(NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+                     AND tablename IN ('radar_legislacao_execucoes', 'radar_legislacao_avisos', 'radar_legislacao_itens', 'shopee_tokens')),
+                   'tabelas só do servidor seguem sem política (ninguém do app lê nem grava)');
+  PERFORM ci.exige(NOT has_table_privilege('authenticated', 'public.pet_documento_assinaturas', 'SELECT, INSERT, UPDATE, DELETE'),
+                   'assinaturas de receita seguem sem acesso direto do app');
   SELECT string_agg(c.relname, ', ') INTO faltando
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
    WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity AND NOT (c.relname = ANY (liberadas))
@@ -642,7 +655,9 @@ BEGIN
   SELECT string_agg(c.relname, ', ') INTO faltando
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
    WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity
-     AND c.relname NOT IN ('profiles', 'user_roles', 'empresas', 'filiais', 'tenants', 'nfe', 'nfe_itens', 'tributos_aprox_ncm', 'tributos_aprox_ajuste')
+     AND c.relname NOT IN ('profiles', 'user_roles', 'empresas', 'filiais', 'tenants', 'nfe', 'nfe_itens', 'tributos_aprox_ncm', 'tributos_aprox_ajuste',
+                           -- fechadas ao app (sem política ou sem grant, conferido aqui): o contador não alcança
+                           'radar_legislacao_execucoes', 'radar_legislacao_avisos', 'radar_legislacao_itens', 'shopee_tokens', 'pet_documento_assinaturas')
      AND NOT EXISTS (SELECT 1 FROM pg_policies pp WHERE pp.schemaname = 'public' AND pp.tablename = c.relname
                         AND pp.permissive = 'RESTRICTIVE' AND pp.qual LIKE '%eh_contador_restrito%');
   PERFORM ci.exige(faltando IS NULL, 'toda tabela com RLS tem política restritiva do contador (eh_contador_restrito) ou está na lista liberada ao contador' || coalesce(' (faltam: ' || faltando || ')', ''));
@@ -662,7 +677,11 @@ BEGIN
                            -- dashboard gerencial (erro e uso): também só da equipe EZRA
                            'saas_monitoramento_resumo', 'saas_monitoramento_dia', 'saas_monitoramento_uso_cliente', 'saas_monitoramento_top_erros',
                            -- situação da assinatura: já devolve nada para o contador (confere eh_contador_restrito)
-                           'assinatura_situacao')
+                           'assinatura_situacao',
+                           -- só respondem verdadeiro ou falso e exigem administrador, gestor ou veterinário (nunca o contador)
+                           '_shopee_gestao', '_clinica_assinada_pode_ler', '_clinica_assinada_pode_enviar',
+                           -- só responde se a assinatura da própria conta está suspensa
+                           '_tenant_suspenso')
      AND pg_get_functiondef(p.oid) NOT LIKE '%exige_nao_contador%'
      AND pg_get_functiondef(p.oid) NOT LIKE '%exige_contador_tributos%';
   PERFORM ci.exige(faltando IS NULL, 'toda função chamável tem a trava do contador (exige_nao_contador ou exige_contador_tributos) ou está na lista liberada' || coalesce(' (faltam: ' || faltando || ')', ''));
@@ -2599,13 +2618,16 @@ BEGIN
   INSERT INTO clientes (tenant_id, nome) VALUES (tb, 'Cliente R10 B') RETURNING id INTO cli_b;
   INSERT INTO produtos (tenant_id, codigo_interno, descricao, unidade, custo, preco_venda) VALUES (tb, 'R10-B', 'Item R10 B', 'un', 5, 10) RETURNING id INTO prod_b;
 
-  -- filial extra: filial + depósito + configuração fiscal juntos, só o administrador
+  -- filial extra: filial + depósito + configuração fiscal juntos, só o administrador que é da equipe Ze Tech (drizzle 0178)
   UPDATE profiles SET empresa_id = '22222222-2222-2222-2222-222222222222' WHERE id IN (adm, gest);
   PERFORM ci.deve_falhar(gest, $c$SELECT filial_extra_criar('Filial R10')$c$, 'gestor cria filial extra');
   PERFORM ci.deve_falhar(adm, $c$SELECT filial_extra_criar(' ')$c$, 'filial extra sem nome');
+  PERFORM ci.deve_falhar(adm, $c$SELECT filial_extra_criar('Filial R10')$c$, 'administrador fora da equipe cria filial extra');
+  INSERT INTO saas_operadores (user_id) VALUES (adm);
   PERFORM ci.entrar(adm);
   fil := filial_extra_criar('Filial R10', 'F10', NULL, NULL, 'Cidade', 'SP');
   PERFORM ci.sair();
+  DELETE FROM saas_operadores WHERE user_id = adm;
   PERFORM ci.exige((SELECT situacao = 'implantacao' AND cidade = 'Cidade' FROM filiais WHERE id = fil), 'filial extra criada em implantação');
   PERFORM ci.exige((SELECT count(*) = 1 FROM depositos WHERE filial_id = fil), 'filial extra com o depósito');
   PERFORM ci.exige((SELECT count(*) = 1 FROM fiscal_config WHERE filial_id = fil), 'filial extra com a configuração fiscal');
@@ -3963,11 +3985,12 @@ BEGIN
   PERFORM ci.exige((SELECT count(*) = 1 FROM nfe_itens WHERE nfe_id = (SELECT id FROM nfe WHERE pedido_id = ped AND modelo = 'nfce')), 'a NFC-e não leva o serviço');
   PERFORM ci.deve_falhar(vend, format($c$SELECT nfce_criar(%L)$c$, ped_so_serv), 'NFC-e de venda só de serviço');
 
-  -- venda cancelada: atendimento volta a pronto, comissão cancelada e NFS-e em rascunho sai
+  -- venda cancelada: atendimento volta a pronto, comissão cancelada e a NFS-e em rascunho é cancelada
+  -- (desde a drizzle 0186 a nota não autorizada fica no histórico como cancelada em vez de ser apagada)
   UPDATE pedidos SET situacao = 'cancelado' WHERE id = ped;
   PERFORM ci.exige((SELECT situacao = 'pronto' AND venda_id IS NULL FROM pet_agendamentos WHERE id = ag), 'venda cancelada devolve o atendimento a pronto');
   PERFORM ci.exige((SELECT situacao = 'cancelada' FROM pet_comissoes WHERE agendamento_id = ag), 'venda cancelada cancela a comissão');
-  PERFORM ci.exige(NOT EXISTS (SELECT 1 FROM nfe WHERE pedido_id = ped AND modelo = 'nfse'), 'venda cancelada tira o rascunho da NFS-e');
+  PERFORM ci.exige(NOT EXISTS (SELECT 1 FROM nfe WHERE pedido_id = ped AND modelo = 'nfse' AND situacao <> 'cancelada'), 'venda cancelada tira o rascunho da NFS-e');
   PERFORM ci.deve_falhar(vend, format($c$SELECT pet_agenda_retirar(%L, %L)$c$, ag, ped), 'cobrar com venda cancelada');
 
   -- cobrar de novo o mesmo atendimento com outra venda: a comissão cancelada volta a valer
@@ -4293,7 +4316,7 @@ BEGIN
   PERFORM ci.sair();
   PERFORM ci.exige((SELECT vence_em = hoje + 30 AND valor = 200 FROM pet_pacotes WHERE id = pac2), 'pacote de 30 dias para o pet B, sem desconto');
   UPDATE pedidos SET situacao = 'cancelado' WHERE id = ped_errada;
-  PERFORM ci.exige((SELECT situacao = 'cancelado' FROM pet_pacotes WHERE id = pac2) AND NOT EXISTS (SELECT 1 FROM nfe WHERE pedido_id = ped_errada AND modelo = 'nfse'),
+  PERFORM ci.exige((SELECT situacao = 'cancelado' FROM pet_pacotes WHERE id = pac2) AND NOT EXISTS (SELECT 1 FROM nfe WHERE pedido_id = ped_errada AND modelo = 'nfse' AND situacao <> 'cancelada'),
                    'cancelar a venda cancela o pacote e tira a NFS-e em rascunho');
 
   -- leitura e escrita direta; outra empresa
@@ -4727,8 +4750,10 @@ BEGIN
   PERFORM ci.exige((SELECT texto='Tutor relatou melhora após 3 dias.' AND jsonb_array_length(revisoes)=1 AND revisoes->0->>'texto'='Tutor relatou melhora após 4 dias.' FROM pet_atendimento_adendos WHERE id=(r->'adendos'->0->>'id')::uuid), 'editar adendo preserva original e acrescenta versão');
   PERFORM ci.deve_falhar(vb, format($c$SELECT clinica_adendo_editar(%L,'consulta','Versão atrasada',0)$c$, r->'adendos'->0->>'id'), 'edição concorrente não sobrescreve versão');
   PERFORM ci.deve_falhar_dono(format($c$UPDATE pet_atendimento_adendos SET revisoes='[]'::jsonb WHERE id=%L$c$, r->'adendos'->0->>'id'), 'versões não podem ser apagadas');
-  PERFORM ci.entrar(vb);
+  -- o montador do atendimento é interno (sem EXECUTE para authenticated): confere como dono do banco, identificado como o veterinário
+  PERFORM set_config('request.jwt.claim.sub', vb::text, false);
   PERFORM ci.exige(_clinica_atendimento_json(at1)->'adendos'->0->>'texto'='Tutor relatou melhora após 4 dias.', 'leitor clínico mostra versão atual');
+  PERFORM ci.entrar(vb);
   PERFORM clinica_adendo_editar((r->'adendos'->0->>'id')::uuid,'consulta','Tutor relatou melhora após 3 dias.',1);
   PERFORM ci.sair();
 
@@ -7264,7 +7289,7 @@ BEGIN
   UPDATE pedidos SET situacao = 'cancelado' WHERE id = ped;
   PERFORM ci.exige((SELECT situacao = 'pronto' AND venda_id IS NULL FROM lr_ordens WHERE id = o1), 'venda cancelada devolve a ordem a pronta');
   PERFORM ci.exige((SELECT situacao = 'cancelada' FROM lr_comissoes WHERE ordem_id = o1), 'venda cancelada cancela a comissão');
-  PERFORM ci.exige(NOT EXISTS (SELECT 1 FROM nfe WHERE pedido_id = ped AND modelo = 'nfse'), 'venda cancelada tira o rascunho da NFS-e');
+  PERFORM ci.exige(NOT EXISTS (SELECT 1 FROM nfe WHERE pedido_id = ped AND modelo = 'nfse' AND situacao <> 'cancelada'), 'venda cancelada tira o rascunho da NFS-e');
   PERFORM ci.entrar(vend);
   ped2 := pdv_venda(dep, jsonb_build_array(jsonb_build_object('produto_id', serv_prod, 'quantidade', 1, 'preco_unitario', 40)), 'crediario', cli, 0, 1, current_date + 30);
   PERFORM lr_ordem_retirar(o1, ped2);
@@ -7420,7 +7445,7 @@ BEGIN
   UPDATE lr_assinaturas SET vence_em = current_date + 10 WHERE id = ass;
   UPDATE pedidos SET situacao = 'cancelado' WHERE id = ped;
   PERFORM ci.exige((SELECT situacao = 'cancelada' FROM lr_assinaturas WHERE id = ass), 'venda cancelada cancela a assinatura');
-  PERFORM ci.exige(NOT EXISTS (SELECT 1 FROM nfe WHERE pedido_id = ped AND modelo = 'nfse'), 'venda cancelada tira a NFS-e do plano');
+  PERFORM ci.exige(NOT EXISTS (SELECT 1 FROM nfe WHERE pedido_id = ped AND modelo = 'nfse' AND situacao <> 'cancelada'), 'venda cancelada tira a NFS-e do plano');
   PERFORM ci.entrar(vend);
   o := lr_ordem_criar(jsonb_build_object('veiculo_id', v1, 'servicos', jsonb_build_array(serv)));
   PERFORM ci.sair();
@@ -12651,6 +12676,8 @@ BEGIN
 
   EXECUTE 'SET ROLE service_role';
   PERFORM erro_app_registrar('impressao-um-0001', 'navegador', 'TypeError: algo', 'stack', '/vendas', 'Chrome', '11111111-1111-1111-1111-111111111111');
+  PERFORM erro_app_registrar('impressao-um-0001', 'navegador', 'TypeError: algo', 'stack', '/vendas', 'Chrome', '11111111-1111-1111-1111-111111111111');
+  -- relato sem usuário verificado não altera o que já existe (drizzle 0175)
   PERFORM erro_app_registrar('impressao-um-0001', 'navegador', 'TypeError: algo', 'stack', '/vendas', 'Chrome', NULL);
   PERFORM erro_app_registrar('impressao-dois-002', 'servidor', 'Erro no servidor', NULL, NULL, NULL, NULL);
   BEGIN
@@ -12678,7 +12705,7 @@ BEGIN
   PERFORM ci.deve_falhar(op, format($c$SELECT saas_erro_situacao(%L, 'qualquer')$c$, eid), 'situação inválida');
 
   EXECUTE 'SET ROLE service_role';
-  PERFORM erro_app_registrar('impressao-um-0001', 'navegador', 'TypeError: algo', 'stack', '/vendas', 'Chrome', NULL);
+  PERFORM erro_app_registrar('impressao-um-0001', 'navegador', 'TypeError: algo', 'stack', '/vendas', 'Chrome', '11111111-1111-1111-1111-111111111111');
   RESET ROLE;
   PERFORM ci.exige((SELECT situacao = 'aberto' AND ocorrencias = 3 FROM erros_app WHERE id = eid), 'erro resolvido que volta é reaberto');
 
@@ -12687,7 +12714,7 @@ BEGIN
   SELECT 'enchente-' || lpad(i::text, 5, '0'), 'navegador', 'enchente' FROM generate_series(1, 500) i;
   EXECUTE 'SET ROLE service_role';
   PERFORM erro_app_registrar('impressao-nova-0003', 'navegador', 'novo depois do teto', NULL, NULL, NULL, NULL);
-  PERFORM erro_app_registrar('impressao-dois-002', 'servidor', 'Erro no servidor', NULL, NULL, NULL, NULL);
+  PERFORM erro_app_registrar('impressao-dois-002', 'servidor', 'Erro no servidor', NULL, NULL, NULL, '11111111-1111-1111-1111-111111111111');
   RESET ROLE;
   PERFORM ci.exige(NOT EXISTS (SELECT 1 FROM erros_app WHERE impressao = 'impressao-nova-0003'), 'passou do teto por hora: erro novo é descartado');
   PERFORM ci.exige((SELECT ocorrencias = 2 FROM erros_app WHERE impressao = 'impressao-dois-002'), 'passou do teto: erro conhecido segue somando');

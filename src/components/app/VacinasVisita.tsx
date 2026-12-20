@@ -218,7 +218,9 @@ export function VacinasVisita({
                 <Label htmlFor="vc-item">Vacina ou vermífugo</Label>
                 <Select
                   value={aplic.catalogoId}
-                  onValueChange={(v) => setAplic((f) => ({ ...f, catalogoId: v, loteId: "", dose: "auto" }))}
+                  onValueChange={(v) =>
+                    setAplic((f) => ({ ...f, catalogoId: v, loteId: "", dose: "auto" }))
+                  }
                 >
                   <SelectTrigger id="vc-item">
                     <SelectValue placeholder="Escolha" />
@@ -234,11 +236,18 @@ export function VacinasVisita({
               </div>
               <div>
                 <Label htmlFor="vc-dose">Dose aplicada</Label>
-                <Select value={aplic.dose ?? "auto"} onValueChange={(v) => setAplic((f) => ({ ...f, dose: v }))}>
-                  <SelectTrigger id="vc-dose"><SelectValue /></SelectTrigger>
+                <Select
+                  value={aplic.dose ?? "auto"}
+                  onValueChange={(v) => setAplic((f) => ({ ...f, dose: v }))}
+                >
+                  <SelectTrigger id="vc-dose">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     {DOSES_APLICACAO.map((d) => (
-                      <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
+                      <SelectItem key={d.value} value={d.value}>
+                        {d.label}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -311,11 +320,18 @@ export function VacinasVisita({
               </div>
               <div>
                 <Label htmlFor="ve-dose">Dose aplicada</Label>
-                <Select value={ext.dose ?? "auto"} onValueChange={(v) => setExt((f) => ({ ...f, dose: v }))}>
-                  <SelectTrigger id="ve-dose"><SelectValue /></SelectTrigger>
+                <Select
+                  value={ext.dose ?? "auto"}
+                  onValueChange={(v) => setExt((f) => ({ ...f, dose: v }))}
+                >
+                  <SelectTrigger id="ve-dose">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     {DOSES_APLICACAO.map((d) => (
-                      <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
+                      <SelectItem key={d.value} value={d.value}>
+                        {d.label}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

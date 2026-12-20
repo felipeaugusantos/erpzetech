@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { situacaoLembrete, confirmacaoLembrete, periodoLembretes } from "../src/lib/lembretes-historico.ts";
+import {
+  situacaoLembrete,
+  confirmacaoLembrete,
+  periodoLembretes,
+} from "../src/lib/lembretes-historico.ts";
 
 test("enviados incluem aceitos, entregues e lidos, sem afirmar entrega do aceito", () => {
-  for (const status of ["enviada", "entregue", "lida"]) assert.equal(situacaoLembrete(status), "enviado");
+  for (const status of ["enviada", "entregue", "lida"])
+    assert.equal(situacaoLembrete(status), "enviado");
   assert.notEqual(confirmacaoLembrete("enviada"), confirmacaoLembrete("entregue"));
 });
 test("não entregue corresponde a falha registrada, não à ausência de confirmação", () => {

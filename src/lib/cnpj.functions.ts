@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { limparDocumento } from "./cnpj-alfa";
 import { criarLimitador } from "./monitoramento";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth } from "@/lib/auth-sem-contador";
 
 // A consulta é pública (usada antes do login) e cada chamada gasta a cota das bases externas: limite por IP.
 const podeConsultarCnpj = criarLimitador(15, 60_000);

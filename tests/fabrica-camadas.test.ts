@@ -19,6 +19,9 @@ test("produto fora das listas fica fora do painel", () => {
   assert.equal(camadaDoProduto("caneta", produzidos, insumos), null);
 });
 test("custo extra do prato soma embalagem, gás e mão de obra com centavos", () => {
-  assert.equal(custoExtraDoPrato({ custo_embalagem: 1.1, custo_gas: 0.35, custo_mao_obra: 2 }), 3.45);
+  assert.equal(
+    custoExtraDoPrato({ custo_embalagem: 1.1, custo_gas: 0.35, custo_mao_obra: 2 }),
+    3.45,
+  );
   assert.equal(custoExtraDoPrato({}), 0);
 });

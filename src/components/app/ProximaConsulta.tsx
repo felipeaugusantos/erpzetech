@@ -100,15 +100,23 @@ function AgendarConsulta({
   const vet = profissional || dados?.meu_veterinario || "";
   const sv = servico || (dados?.servicos.length === 1 ? dados.servicos[0]?.id : "") || "";
   const inicioPrevisto = inicioProximaConsulta(dia, hora);
-  const avisoPrevisto = inicioPrevisto ? instanteLembreteRetorno(inicioPrevisto, Number(lembrete)) : null;
+  const avisoPrevisto = inicioPrevisto
+    ? instanteLembreteRetorno(inicioPrevisto, Number(lembrete))
+    : null;
   const salvar = useMutation({
     mutationFn: async () => {
       const erro = erroProximaConsulta(dia, hora);
       if (erro) throw new Error(erro);
       const inicio = inicioProximaConsulta(dia, hora);
       if (!inicio || !vet || !sv) throw new Error("Escolha o veterinário e o serviço.");
-      const payload = { pet_id: petId, profissional_id: vet, servico_id: sv, inicio, observacoes,
-        lembrete_minutos: lembrete === "clinica" ? null : Number(lembrete) };
+      const payload = {
+        pet_id: petId,
+        profissional_id: vet,
+        servico_id: sv,
+        inicio,
+        observacoes,
+        lembrete_minutos: lembrete === "clinica" ? null : Number(lembrete),
+      };
       const assinatura = JSON.stringify(payload);
       const chave = tentativa?.assinatura === assinatura ? tentativa.chave : crypto.randomUUID();
       setTentativa({ assinatura, chave });
@@ -235,7 +243,9 @@ function AgendarConsulta({
               <div>
                 <Label htmlFor="pc-lembrete">Lembrete por WhatsApp</Label>
                 <Select value={lembrete} onValueChange={setLembrete} disabled={salvar.isPending}>
-                  <SelectTrigger id="pc-lembrete"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="pc-lembrete">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="clinica">Padrão da clínica</SelectItem>
                     <SelectItem value="120">2 horas antes</SelectItem>
@@ -244,7 +254,11 @@ function AgendarConsulta({
                     <SelectItem value="0">Sem lembrete por horário</SelectItem>
                   </SelectContent>
                 </Select>
-                {avisoPrevisto && <p className="mt-1 text-xs text-muted-foreground">Lembrete previsto: {dateTimeBR(avisoPrevisto)} (Brasília)</p>}
+                {avisoPrevisto && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Lembrete previsto: {dateTimeBR(avisoPrevisto)} (Brasília)
+                  </p>
+                )}
               </div>
             </>
           )

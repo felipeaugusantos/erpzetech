@@ -121,7 +121,9 @@ export function PacientesProntuario({ aoAbrir }: { aoAbrir: (id: string) => void
                   <h3 className="break-words font-semibold">
                     {p.nome}
                     {p.obito && (
-                      <Badge className="ml-2 bg-pet-obito text-pet-obito-foreground">Em memória</Badge>
+                      <Badge className="ml-2 bg-pet-obito text-pet-obito-foreground">
+                        Em memória
+                      </Badge>
                     )}
                   </h3>
                   <p className="break-words text-xs text-muted-foreground">
@@ -184,7 +186,9 @@ export function PacientesProntuario({ aoAbrir }: { aoAbrir: (id: string) => void
                   <h3 className="break-words font-semibold">
                     {p.nome}
                     {p.obito && (
-                      <Badge className="ml-2 bg-pet-obito text-pet-obito-foreground">Em memória</Badge>
+                      <Badge className="ml-2 bg-pet-obito text-pet-obito-foreground">
+                        Em memória
+                      </Badge>
                     )}
                   </h3>
                   <p className="break-words text-xs text-muted-foreground">

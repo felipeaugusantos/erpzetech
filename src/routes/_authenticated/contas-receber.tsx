@@ -114,7 +114,9 @@ function ContasReceber() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("contas_receber")
-        .select("*, clientes(nome, profissional_id, telefone), pedidos(numero), financeiro_categorias(nome)")
+        .select(
+          "*, clientes(nome, profissional_id, telefone), pedidos(numero), financeiro_categorias(nome)",
+        )
         .order("vencimento");
       if (error) throw error;
       return data;
@@ -543,7 +545,10 @@ function ContasReceber() {
                             </Button>
                           )}
                           {(() => {
-                            const cli = c.clientes as { nome: string; telefone: string | null } | null;
+                            const cli = c.clientes as {
+                              nome: string;
+                              telefone: string | null;
+                            } | null;
                             const fone = telefoneWhatsApp(cli?.telefone);
                             if (!fone) return null;
                             const texto = mensagemCobranca({
@@ -555,7 +560,11 @@ function ContasReceber() {
                             });
                             return (
                               <Button variant="ghost" size="sm" asChild>
-                                <a href={linkWhatsApp(fone, texto)} target="_blank" rel="noreferrer">
+                                <a
+                                  href={linkWhatsApp(fone, texto)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
                                   <MessageCircle className="size-4" /> Cobrar
                                 </a>
                               </Button>

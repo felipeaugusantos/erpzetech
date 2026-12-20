@@ -6,29 +6,119 @@ import { jsPDF } from "jspdf";
 
 // Code 128: 107 símbolos (103 de dados, 3 de início e o de parada, que já traz a barra final).
 const BARRAS = [
-  "11011001100", "11001101100", "11001100110", "10010011000", "10010001100", "10001001100",
-  "10011001000", "10011000100", "10001100100", "11001001000", "11001000100", "11000100100",
-  "10110011100", "10011011100", "10011001110", "10111001100", "10011101100", "10011100110",
-  "11001110010", "11001011100", "11001001110", "11011100100", "11001110100", "11101101110",
-  "11101001100", "11100101100", "11100100110", "11101100100", "11100110100", "11100110010",
-  "11011011000", "11011000110", "11000110110", "10100011000", "10001011000", "10001000110",
-  "10110001000", "10001101000", "10001100010", "11010001000", "11000101000", "11000100010",
-  "10110111000", "10110001110", "10001101110", "10111011000", "10111000110", "10001110110",
-  "11101110110", "11010001110", "11000101110", "11011101000", "11011100010", "11011101110",
-  "11101011000", "11101000110", "11100010110", "11101101000", "11101100010", "11100011010",
-  "11101111010", "11001000010", "11110001010", "10100110000", "10100001100", "10010110000",
-  "10010000110", "10000101100", "10000100110", "10110010000", "10110000100", "10011010000",
-  "10011000010", "10000110100", "10000110010", "11000010010", "11001010000", "11110111010",
-  "11000010100", "10001111010", "10100111100", "10010111100", "10010011110", "10111100100",
-  "10011110100", "10011110010", "11110100100", "11110010100", "11110010010", "11011011110",
-  "11011110110", "11110110110", "10101111000", "10100011110", "10001011110", "10111101000",
-  "10111100010", "11110101000", "11110100010", "10111011110", "10111101110", "11101011110",
-  "11110101110", "11010000100", "11010010000", "11010011100", "1100011101011",
+  "11011001100",
+  "11001101100",
+  "11001100110",
+  "10010011000",
+  "10010001100",
+  "10001001100",
+  "10011001000",
+  "10011000100",
+  "10001100100",
+  "11001001000",
+  "11001000100",
+  "11000100100",
+  "10110011100",
+  "10011011100",
+  "10011001110",
+  "10111001100",
+  "10011101100",
+  "10011100110",
+  "11001110010",
+  "11001011100",
+  "11001001110",
+  "11011100100",
+  "11001110100",
+  "11101101110",
+  "11101001100",
+  "11100101100",
+  "11100100110",
+  "11101100100",
+  "11100110100",
+  "11100110010",
+  "11011011000",
+  "11011000110",
+  "11000110110",
+  "10100011000",
+  "10001011000",
+  "10001000110",
+  "10110001000",
+  "10001101000",
+  "10001100010",
+  "11010001000",
+  "11000101000",
+  "11000100010",
+  "10110111000",
+  "10110001110",
+  "10001101110",
+  "10111011000",
+  "10111000110",
+  "10001110110",
+  "11101110110",
+  "11010001110",
+  "11000101110",
+  "11011101000",
+  "11011100010",
+  "11011101110",
+  "11101011000",
+  "11101000110",
+  "11100010110",
+  "11101101000",
+  "11101100010",
+  "11100011010",
+  "11101111010",
+  "11001000010",
+  "11110001010",
+  "10100110000",
+  "10100001100",
+  "10010110000",
+  "10010000110",
+  "10000101100",
+  "10000100110",
+  "10110010000",
+  "10110000100",
+  "10011010000",
+  "10011000010",
+  "10000110100",
+  "10000110010",
+  "11000010010",
+  "11001010000",
+  "11110111010",
+  "11000010100",
+  "10001111010",
+  "10100111100",
+  "10010111100",
+  "10010011110",
+  "10111100100",
+  "10011110100",
+  "10011110010",
+  "11110100100",
+  "11110010100",
+  "11110010010",
+  "11011011110",
+  "11011110110",
+  "11110110110",
+  "10101111000",
+  "10100011110",
+  "10001011110",
+  "10111101000",
+  "10111100010",
+  "11110101000",
+  "11110100010",
+  "10111011110",
+  "10111101110",
+  "11101011110",
+  "11110101110",
+  "11010000100",
+  "11010010000",
+  "11010011100",
+  "1100011101011",
 ];
 
 /** Módulos (1 = barra, 0 = espaço) do Code 128 conjunto C, usado na chave de acesso (só dígitos, em pares). */
 export function barrasCode128C(digitos: string): string {
-  if (!/^(\d\d)+$/.test(digitos)) throw new Error("O código de barras da chave exige dígitos em pares.");
+  if (!/^(\d\d)+$/.test(digitos))
+    throw new Error("O código de barras da chave exige dígitos em pares.");
   const valores = digitos.match(/\d\d/g)!.map(Number);
   const soma = valores.reduce((s, v, i) => s + v * (i + 1), 105);
   return [105, ...valores, soma % 103, 106].map((v) => BARRAS[v]).join("");
@@ -86,29 +176,51 @@ function reformaItem(imposto: string): ReformaItem | null {
   const cbs = bloco(g, "gCBS");
   const mono = bloco(ibs, "gIBSCBSMono");
   const especificos = [
-    ...camposTributo(is, [["qTrib", "IS: quantidade tributável"], ["uTrib", "IS: unidade tributável"],
-      ["pISEspec", "IS: alíquota específica por unidade"], ["adRemIS", "IS: valor por unidade"]]),
+    ...camposTributo(is, [
+      ["qTrib", "IS: quantidade tributável"],
+      ["uTrib", "IS: unidade tributável"],
+      ["pISEspec", "IS: alíquota específica por unidade"],
+      ["adRemIS", "IS: valor por unidade"],
+    ]),
     ...["gMonoPadrao", "gMonoReten", "gMonoRet", "gMonoDif"].flatMap((nome) => {
       const grupo = bloco(mono, nome);
       return camposTributo(grupo, [
-        ["qBCMono", "Mono: quantidade base"], ["qBCMonoReten", "Retenção: quantidade base"],
-        ["qBCMonoRet", "Retido: quantidade base"], ["adRemIBS", "IBS mono: R$/un"], ["adRemCBS", "CBS mono: R$/un"],
-        ["adRemIBSReten", "IBS retenção: R$/un"], ["adRemCBSReten", "CBS retenção: R$/un"],
-        ["adRemIBSRet", "IBS retido: R$/un"], ["adRemCBSRet", "CBS retido: R$/un"],
-        ["vIBSMono", "IBS monofásico"], ["vCBSMono", "CBS monofásica"],
-        ["vIBSMonoReten", "IBS mono retenção"], ["vCBSMonoReten", "CBS mono retenção"],
-        ["vIBSMonoRet", "IBS mono retido"], ["vCBSMonoRet", "CBS mono retida"],
-        ["pDifIBS", "Diferimento IBS (%)"], ["pDifCBS", "Diferimento CBS (%)"],
-        ["vIBSMonoDif", "IBS mono diferido"], ["vCBSMonoDif", "CBS mono diferida"],
+        ["qBCMono", "Mono: quantidade base"],
+        ["qBCMonoReten", "Retenção: quantidade base"],
+        ["qBCMonoRet", "Retido: quantidade base"],
+        ["adRemIBS", "IBS mono: R$/un"],
+        ["adRemCBS", "CBS mono: R$/un"],
+        ["adRemIBSReten", "IBS retenção: R$/un"],
+        ["adRemCBSReten", "CBS retenção: R$/un"],
+        ["adRemIBSRet", "IBS retido: R$/un"],
+        ["adRemCBSRet", "CBS retido: R$/un"],
+        ["vIBSMono", "IBS monofásico"],
+        ["vCBSMono", "CBS monofásica"],
+        ["vIBSMonoReten", "IBS mono retenção"],
+        ["vCBSMonoReten", "CBS mono retenção"],
+        ["vIBSMonoRet", "IBS mono retido"],
+        ["vCBSMonoRet", "CBS mono retida"],
+        ["pDifIBS", "Diferimento IBS (%)"],
+        ["pDifCBS", "Diferimento CBS (%)"],
+        ["vIBSMonoDif", "IBS mono diferido"],
+        ["vCBSMonoDif", "CBS mono diferida"],
       ]);
     }),
   ];
   return {
-    cst: tag(ibs, "CST"), classificacao: tag(ibs, "cClassTrib"), base: tag(g, "vBC"),
-    aliquotaUf: tag(bloco(uf, "gRed"), "pAliqEfet") || tag(uf, "pIBSUF"), valorUf: tag(uf, "vIBSUF"),
-    aliquotaMunicipio: tag(bloco(mun, "gRed"), "pAliqEfet") || tag(mun, "pIBSMun"), valorMunicipio: tag(mun, "vIBSMun"),
-    aliquotaCbs: tag(bloco(cbs, "gRed"), "pAliqEfet") || tag(cbs, "pCBS"), valorCbs: tag(cbs, "vCBS"),
-    baseIs: tag(is, "vBCIS"), aliquotaIs: tag(is, "pIS"), valorIs: tag(is, "vIS"), especificos,
+    cst: tag(ibs, "CST"),
+    classificacao: tag(ibs, "cClassTrib"),
+    base: tag(g, "vBC"),
+    aliquotaUf: tag(bloco(uf, "gRed"), "pAliqEfet") || tag(uf, "pIBSUF"),
+    valorUf: tag(uf, "vIBSUF"),
+    aliquotaMunicipio: tag(bloco(mun, "gRed"), "pAliqEfet") || tag(mun, "pIBSMun"),
+    valorMunicipio: tag(mun, "vIBSMun"),
+    aliquotaCbs: tag(bloco(cbs, "gRed"), "pAliqEfet") || tag(cbs, "pCBS"),
+    valorCbs: tag(cbs, "vCBS"),
+    baseIs: tag(is, "vBCIS"),
+    aliquotaIs: tag(is, "pIS"),
+    valorIs: tag(is, "vIS"),
+    especificos,
   };
 }
 
@@ -160,7 +272,17 @@ export type DadosDanfe = {
   totalComTributos: string;
   destinatario: Pessoa;
   totais: Record<
-    | "vBC" | "vICMS" | "vBCST" | "vST" | "vProd" | "vFrete" | "vSeg" | "vDesc" | "vOutro" | "vIPI" | "vNF",
+    | "vBC"
+    | "vICMS"
+    | "vBCST"
+    | "vST"
+    | "vProd"
+    | "vFrete"
+    | "vSeg"
+    | "vDesc"
+    | "vOutro"
+    | "vIPI"
+    | "vNF",
     string
   >;
   transporte: {
@@ -208,8 +330,7 @@ function pessoa(xml: string, ender: string): Pessoa {
 export function lerNfeProc(xml: string): DadosDanfe {
   const inf = bloco(xml, "infNFe");
   const prot = bloco(xml, "infProt");
-  const chave =
-    tag(prot, "chNFe") || (/<infNFe[^>]*\sId="NFe(\d{44})"/.exec(xml)?.[1] ?? "");
+  const chave = tag(prot, "chNFe") || (/<infNFe[^>]*\sId="NFe(\d{44})"/.exec(xml)?.[1] ?? "");
   if (!inf || !/^\d{44}$/.test(chave)) throw new Error("O XML não é de uma NF-e.");
   if (!tag(prot, "nProt")) throw new Error("O XML não tem o protocolo de autorização da Sefaz.");
   const ide = bloco(inf, "ide");
@@ -238,18 +359,35 @@ export function lerNfeProc(xml: string): DadosDanfe {
     emitente: { ...pessoa(emit, "enderEmit"), ieSt: tag(emit, "IEST"), crt: tag(emit, "CRT") },
     reforma: [
       ...camposTributo(rtc, [["vBCIBSCBS", "BASE IBS/CBS"]]),
-      ...camposTributo(bloco(rtc, "gIBS"), [["vIBSUF", "IBS UF"], ["vIBSMun", "IBS MUNICÍPIO"], ["vIBS", "IBS TOTAL"]]),
+      ...camposTributo(bloco(rtc, "gIBS"), [
+        ["vIBSUF", "IBS UF"],
+        ["vIBSMun", "IBS MUNICÍPIO"],
+        ["vIBS", "IBS TOTAL"],
+      ]),
       ...camposTributo(bloco(rtc, "gCBS"), [["vCBS", "CBS"]]),
       ...camposTributo(bloco(total, "ISTot"), [["vIS", "IMPOSTO SELETIVO"]]),
-      ...camposTributo(bloco(rtc, "gMono"), [["vIBSMono", "IBS MONOFÁSICO"], ["vCBSMono", "CBS MONOFÁSICA"],
-        ["vIBSMonoReten", "IBS MONO RETENÇÃO"], ["vCBSMonoReten", "CBS MONO RETENÇÃO"],
-        ["vIBSMonoRet", "IBS MONO RETIDO"], ["vCBSMonoRet", "CBS MONO RETIDA"]]),
+      ...camposTributo(bloco(rtc, "gMono"), [
+        ["vIBSMono", "IBS MONOFÁSICO"],
+        ["vCBSMono", "CBS MONOFÁSICA"],
+        ["vIBSMonoReten", "IBS MONO RETENÇÃO"],
+        ["vCBSMonoReten", "CBS MONO RETENÇÃO"],
+        ["vIBSMonoRet", "IBS MONO RETIDO"],
+        ["vCBSMonoRet", "CBS MONO RETIDA"],
+      ]),
     ],
     totalComTributos: tag(total, "vNFTot"),
     destinatario: pessoa(dest, "enderDest"),
     totais: {
-      vBC: t("vBC"), vICMS: t("vICMS"), vBCST: t("vBCST"), vST: t("vST"), vProd: t("vProd"),
-      vFrete: t("vFrete"), vSeg: t("vSeg"), vDesc: t("vDesc"), vOutro: t("vOutro"), vIPI: t("vIPI"),
+      vBC: t("vBC"),
+      vICMS: t("vICMS"),
+      vBCST: t("vBCST"),
+      vST: t("vST"),
+      vProd: t("vProd"),
+      vFrete: t("vFrete"),
+      vSeg: t("vSeg"),
+      vDesc: t("vDesc"),
+      vOutro: t("vOutro"),
+      vIPI: t("vIPI"),
       vNF: t("vNF"),
     },
     transporte: {
@@ -305,9 +443,13 @@ export function lerNfeProc(xml: string): DadosDanfe {
 
 // ---------- formatação (só apresentação: os valores são os do XML) ----------
 const numero = (v: string, min = 2, max = 2) =>
-  Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: min, maximumFractionDigits: max });
+  Number(v || 0).toLocaleString("pt-BR", {
+    minimumFractionDigits: min,
+    maximumFractionDigits: max,
+  });
 const dinheiro = (v: string) => numero(v);
-const data = (iso: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
+const data = (iso: string) =>
+  iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "";
 const hora = (iso: string) => (iso.length >= 19 ? iso.slice(11, 19) : "");
 const documento = (d: string) =>
   d.length === 14
@@ -345,7 +487,12 @@ export function montarDanfe(xml: string): jsPDF {
   doc.setLineWidth(0.2);
 
   const campo = (
-    x: number, y: number, w: number, h: number, rotulo: string, valor = "",
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    rotulo: string,
+    valor = "",
     op: { direita?: boolean; negrito?: boolean; tamanho?: number } = {},
   ) => {
     doc.rect(x, y, w, h);
@@ -356,7 +503,9 @@ export function montarDanfe(xml: string): jsPDF {
     doc.setFont("helvetica", op.negrito ? "bold" : "normal").setFontSize(tamanho);
     let texto = valor;
     while (texto.length > 1 && doc.getTextWidth(texto) > w - 2) texto = texto.slice(0, -1);
-    doc.text(texto, op.direita ? x + w - 1 : x + 1, y + h - 1.6, { align: op.direita ? "right" : "left" });
+    doc.text(texto, op.direita ? x + w - 1 : x + 1, y + h - 1.6, {
+      align: op.direita ? "right" : "left",
+    });
   };
   const titulo = (texto: string, y: number) => {
     doc.setFont("helvetica", "bold").setFontSize(6);
@@ -364,7 +513,8 @@ export function montarDanfe(xml: string): jsPDF {
   };
   /** Linha de campos lado a lado; a última largura fecha a linha. */
   const linha = (
-    y: number, h: number,
+    y: number,
+    h: number,
     campos: [number, string, string?, { direita?: boolean; negrito?: boolean }?][],
   ) => {
     let x = M;
@@ -392,7 +542,11 @@ export function montarDanfe(xml: string): jsPDF {
     // emitente
     doc.rect(M, y, 80, h);
     doc.setFont("helvetica", "normal").setFontSize(5);
-    doc.text(`IDENTIFICAÇÃO DO EMITENTE${d.emitente.crt ? `   CRT: ${d.emitente.crt}` : ""}`, M + 1, y + 2.2);
+    doc.text(
+      `IDENTIFICAÇÃO DO EMITENTE${d.emitente.crt ? `   CRT: ${d.emitente.crt}` : ""}`,
+      M + 1,
+      y + 2.2,
+    );
     doc.setFont("helvetica", "bold").setFontSize(10);
     const nome = doc.splitTextToSize(d.emitente.nome, 76).slice(0, 2) as string[];
     doc.text(nome, M + 40, y + 9, { align: "center" });
@@ -402,7 +556,10 @@ export function montarDanfe(xml: string): jsPDF {
       d.emitente.fantasia,
       d.emitente.endereco,
       [d.emitente.bairro, cep(d.emitente.cep)].filter(Boolean).join(" - CEP "),
-      [`${d.emitente.municipio} - ${d.emitente.uf}`, d.emitente.fone && `Fone: ${fone(d.emitente.fone)}`]
+      [
+        `${d.emitente.municipio} - ${d.emitente.uf}`,
+        d.emitente.fone && `Fone: ${fone(d.emitente.fone)}`,
+      ]
         .filter(Boolean)
         .join("  "),
     ].filter(Boolean);
@@ -416,7 +573,9 @@ export function montarDanfe(xml: string): jsPDF {
     doc.setFont("helvetica", "bold").setFontSize(13);
     doc.text("DANFE", xd + 17, y + 6, { align: "center" });
     doc.setFont("helvetica", "normal").setFontSize(6);
-    doc.text(["Documento Auxiliar da", "Nota Fiscal Eletrônica"], xd + 17, y + 9.5, { align: "center" });
+    doc.text(["Documento Auxiliar da", "Nota Fiscal Eletrônica"], xd + 17, y + 9.5, {
+      align: "center",
+    });
     doc.setFontSize(7);
     doc.text(["0 - ENTRADA", "1 - SAÍDA"], xd + 3, y + 17);
     doc.rect(xd + 23, y + 14, 6, 7);
@@ -442,17 +601,29 @@ export function montarDanfe(xml: string): jsPDF {
         i = f;
       } else i++;
     }
-    campo(xc, y + 14, wc, 8, "CHAVE DE ACESSO", chaveFormatada(d.chave), { negrito: true, tamanho: 7.2 });
+    campo(xc, y + 14, wc, 8, "CHAVE DE ACESSO", chaveFormatada(d.chave), {
+      negrito: true,
+      tamanho: 7.2,
+    });
     doc.rect(xc, y + 22, wc, 12);
     doc.setFont("helvetica", "normal").setFontSize(7);
     doc.text(
-      ["Consulta de autenticidade no portal nacional da NF-e", "www.nfe.fazenda.gov.br/portal ou no site da Sefaz Autorizadora"],
-      xc + wc / 2, y + 27, { align: "center" },
+      [
+        "Consulta de autenticidade no portal nacional da NF-e",
+        "www.nfe.fazenda.gov.br/portal ou no site da Sefaz Autorizadora",
+      ],
+      xc + wc / 2,
+      y + 27,
+      { align: "center" },
     );
     let yy = y + h;
     yy = linha(yy, 8, [
       [114, "NATUREZA DA OPERAÇÃO", d.natureza],
-      [82, "PROTOCOLO DE AUTORIZAÇÃO DE USO", `${d.protocolo} - ${data(d.recebimento)} ${hora(d.recebimento)}`],
+      [
+        82,
+        "PROTOCOLO DE AUTORIZAÇÃO DE USO",
+        `${d.protocolo} - ${data(d.recebimento)} ${hora(d.recebimento)}`,
+      ],
     ]);
     yy = linha(yy, 8, [
       [66, "INSCRIÇÃO ESTADUAL", d.emitente.ie],
@@ -472,7 +643,8 @@ export function montarDanfe(xml: string): jsPDF {
       `RECEBEMOS DE ${d.emitente.nome} OS PRODUTOS E/OU SERVIÇOS CONSTANTES DA NOTA FISCAL ELETRÔNICA INDICADA AO LADO`,
       157,
     ),
-    M + 1, y + 2.6,
+    M + 1,
+    y + 2.6,
   );
   campo(M, y + 7, 35, 9, "DATA DE RECEBIMENTO");
   campo(M + 35, y + 7, 125, 9, "IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR");
@@ -541,7 +713,12 @@ export function montarDanfe(xml: string): jsPDF {
     [31, "DESCONTO", dinheiro(tt.vDesc), dir],
     [32, "OUTRAS DESPESAS ACESSÓRIAS", dinheiro(tt.vOutro), dir],
     [31, "VALOR DO IPI", dinheiro(tt.vIPI), dir],
-    [40, "VALOR TOTAL DA NOTA", dinheiro(d.totalComTributos || tt.vNF), { direita: true, negrito: true }],
+    [
+      40,
+      "VALOR TOTAL DA NOTA",
+      dinheiro(d.totalComTributos || tt.vNF),
+      { direita: true, negrito: true },
+    ],
   ]);
 
   titulo("TOTAL DO IBS/CBS/IS", y + 3);
@@ -549,10 +726,22 @@ export function montarDanfe(xml: string): jsPDF {
   if (d.reforma.length) {
     for (let i = 0; i < d.reforma.length; i += 6) {
       const campos = d.reforma.slice(i, i + 6);
-      y = linha(y, 7, campos.map((c) => [L / campos.length, c.rotulo, dinheiro(c.valor), dir]));
+      y = linha(
+        y,
+        7,
+        campos.map((c) => [L / campos.length, c.rotulo, dinheiro(c.valor), dir]),
+      );
     }
   } else {
-    campo(M, y, L, 7, "INFORMAÇÕES DA REFORMA TRIBUTÁRIA", "IBS, CBS e IS não informados no XML autorizado.", { tamanho: 7 });
+    campo(
+      M,
+      y,
+      L,
+      7,
+      "INFORMAÇÕES DA REFORMA TRIBUTÁRIA",
+      "IBS, CBS e IS não informados no XML autorizado.",
+      { tamanho: 7 },
+    );
     y += 7;
   }
 
@@ -584,10 +773,20 @@ export function montarDanfe(xml: string): jsPDF {
 
   // ---------- itens ----------
   const COL: [number, string, "e" | "d" | "c"][] = [
-    [16, "CÓDIGO", "e"], [48, "DESCRIÇÃO DO PRODUTO / SERVIÇO", "e"], [13, "NCM/SH", "c"],
-    [9, "O/CST", "c"], [9, "CFOP", "c"], [7, "UN", "c"], [13, "QUANT.", "d"], [16, "V. UNITÁRIO", "d"],
-    [16, "V. TOTAL", "d"], [14, "BC ICMS", "d"], [12, "V. ICMS", "d"], [7, "V. IPI", "d"],
-    [8, "% ICMS", "d"], [8, "% IPI", "d"],
+    [16, "CÓDIGO", "e"],
+    [48, "DESCRIÇÃO DO PRODUTO / SERVIÇO", "e"],
+    [13, "NCM/SH", "c"],
+    [9, "O/CST", "c"],
+    [9, "CFOP", "c"],
+    [7, "UN", "c"],
+    [13, "QUANT.", "d"],
+    [16, "V. UNITÁRIO", "d"],
+    [16, "V. TOTAL", "d"],
+    [14, "BC ICMS", "d"],
+    [12, "V. ICMS", "d"],
+    [7, "V. IPI", "d"],
+    [8, "% ICMS", "d"],
+    [8, "% IPI", "d"],
   ];
   const ADIC = 32; // altura reservada aos dados adicionais, só na folha 1
   const cabecalhoItens = (yy: number) => {
@@ -627,10 +826,19 @@ export function montarDanfe(xml: string): jsPDF {
       limite = FIM;
     }
     const celulas = [
-      codigo, descricao, item.ncm, item.cst, item.cfop, item.unidade,
-      numero(item.quantidade, 0, 4), numero(item.valorUnitario, 2, 4), dinheiro(item.valorTotal),
-      item.baseIcms ? dinheiro(item.baseIcms) : "", item.valorIcms ? dinheiro(item.valorIcms) : "",
-      item.valorIpi ? dinheiro(item.valorIpi) : "", item.aliquotaIcms ? numero(item.aliquotaIcms) : "",
+      codigo,
+      descricao,
+      item.ncm,
+      item.cst,
+      item.cfop,
+      item.unidade,
+      numero(item.quantidade, 0, 4),
+      numero(item.valorUnitario, 2, 4),
+      dinheiro(item.valorTotal),
+      item.baseIcms ? dinheiro(item.baseIcms) : "",
+      item.valorIcms ? dinheiro(item.valorIcms) : "",
+      item.valorIpi ? dinheiro(item.valorIpi) : "",
+      item.aliquotaIcms ? numero(item.aliquotaIcms) : "",
       item.aliquotaIpi ? numero(item.aliquotaIpi) : "",
     ];
     let x = M;
@@ -645,22 +853,31 @@ export function montarDanfe(xml: string): jsPDF {
     });
     y += h;
     if (reforma) {
-      const valor = (v: string) => v === "" ? "" : dinheiro(v);
-      const percentual = (v: string) => v === "" ? "" : numero(v, 2, 4);
+      const valor = (v: string) => (v === "" ? "" : dinheiro(v));
+      const percentual = (v: string) => (v === "" ? "" : numero(v, 2, 4));
       y = linha(y, 7, [
-        [18, "CST IBS/CBS", reforma.cst], [22, "CLASS. TRIBUTÁRIA", reforma.classificacao],
+        [18, "CST IBS/CBS", reforma.cst],
+        [22, "CLASS. TRIBUTÁRIA", reforma.classificacao],
         [32, "BASE IBS/CBS", valor(reforma.base), dir],
-        [26, "ALÍQ. IBS UF (%)", percentual(reforma.aliquotaUf), dir], [32, "VALOR IBS UF", valor(reforma.valorUf), dir],
-        [32, "ALÍQ. IBS MUN. (%)", percentual(reforma.aliquotaMunicipio), dir], [34, "VALOR IBS MUNICÍPIO", valor(reforma.valorMunicipio), dir],
+        [26, "ALÍQ. IBS UF (%)", percentual(reforma.aliquotaUf), dir],
+        [32, "VALOR IBS UF", valor(reforma.valorUf), dir],
+        [32, "ALÍQ. IBS MUN. (%)", percentual(reforma.aliquotaMunicipio), dir],
+        [34, "VALOR IBS MUNICÍPIO", valor(reforma.valorMunicipio), dir],
       ]);
       y = linha(y, 7, [
-        [32, "ALÍQ. CBS (%)", percentual(reforma.aliquotaCbs), dir], [40, "VALOR CBS", valor(reforma.valorCbs), dir],
+        [32, "ALÍQ. CBS (%)", percentual(reforma.aliquotaCbs), dir],
+        [40, "VALOR CBS", valor(reforma.valorCbs), dir],
         [42, "BASE IMPOSTO SELETIVO", valor(reforma.baseIs), dir],
-        [40, "ALÍQ. IS (%)", percentual(reforma.aliquotaIs), dir], [42, "VALOR IS", valor(reforma.valorIs), dir],
+        [40, "ALÍQ. IS (%)", percentual(reforma.aliquotaIs), dir],
+        [42, "VALOR IS", valor(reforma.valorIs), dir],
       ]);
       for (let i = 0; i < reforma.especificos.length; i += 4) {
         const campos = reforma.especificos.slice(i, i + 4);
-        y = linha(y, 7, campos.map((c) => [L / campos.length, c.rotulo, c.valor]));
+        y = linha(
+          y,
+          7,
+          campos.map((c) => [L / campos.length, c.rotulo, c.valor]),
+        );
       }
     }
   }
@@ -676,8 +893,10 @@ export function montarDanfe(xml: string): jsPDF {
   doc.text("INFORMAÇÕES COMPLEMENTARES", M + 1, ya + 2.2);
   doc.text("RESERVADO AO FISCO", M + 131, ya + 2.2);
   doc.setFontSize(6.5);
-  if (d.informacoes) doc.text((doc.splitTextToSize(d.informacoes, 127) as string[]).slice(0, 10), M + 1, ya + 5.5);
-  if (d.fisco) doc.text((doc.splitTextToSize(d.fisco, 63) as string[]).slice(0, 10), M + 131, ya + 5.5);
+  if (d.informacoes)
+    doc.text((doc.splitTextToSize(d.informacoes, 127) as string[]).slice(0, 10), M + 1, ya + 5.5);
+  if (d.fisco)
+    doc.text((doc.splitTextToSize(d.fisco, 63) as string[]).slice(0, 10), M + 131, ya + 5.5);
 
   const folhas = doc.getNumberOfPages();
   posicaoFolha.forEach((p, k) => {

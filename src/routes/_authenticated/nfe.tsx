@@ -342,7 +342,9 @@ function Nfe() {
 
   /** Texto do XML que chega do servidor como endereço de dados (base64). */
   function textoDoXml(dados: string) {
-    const bytes = Uint8Array.from(atob(dados.slice(dados.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+    const bytes = Uint8Array.from(atob(dados.slice(dados.indexOf(",") + 1)), (c) =>
+      c.charCodeAt(0),
+    );
     return new TextDecoder().decode(bytes);
   }
 
@@ -354,7 +356,9 @@ function Nfe() {
   }
 
   /** PDF da nota: o DANFE da nota autorizada; antes da autorização, só o espelho para conferência. */
-  async function baixarPdf(n: NotaArquivo & { pdf_url?: string | null; provider_id?: string | null }) {
+  async function baixarPdf(
+    n: NotaArquivo & { pdf_url?: string | null; provider_id?: string | null },
+  ) {
     if (n.pdf_url) {
       window.open(n.pdf_url, "_blank");
       return;
@@ -378,12 +382,16 @@ function Nfe() {
     }
     gerarPdfNota(n, (itensNota ?? []) as ItemArquivo[]);
     toast.success(
-      n.situacao === "autorizada" ? "PDF da nota baixado" : "Espelho da nota baixado (não é o DANFE)",
+      n.situacao === "autorizada"
+        ? "PDF da nota baixado"
+        : "Espelho da nota baixado (não é o DANFE)",
     );
   }
 
   /** XML da nota: o autorizado pela Sefaz quando existir, senão o gerado com os dados da nota. */
-  async function baixarXml(n: NotaArquivo & { xml_url?: string | null; provider_id?: string | null }) {
+  async function baixarXml(
+    n: NotaArquivo & { xml_url?: string | null; provider_id?: string | null },
+  ) {
     const salvar = (href: string) => {
       const a = document.createElement("a");
       a.href = href;

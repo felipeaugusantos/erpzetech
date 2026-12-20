@@ -56,22 +56,34 @@ export function EntregadoresDialog({ roles, onFechar }: { roles: string[]; onFec
 
 function Acerto() {
   const [data, setData] = useState(hojeSP());
-  const { data: linhas = [], isLoading, error } = useQuery({
+  const {
+    data: linhas = [],
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: [CHAVE_REST, "entregadores-acerto", data],
-    queryFn: () => rpcRestaurante<LinhaAcerto[]>("restaurante_entregadores_acerto", { p_data: data }),
+    queryFn: () =>
+      rpcRestaurante<LinhaAcerto[]>("restaurante_entregadores_acerto", { p_data: data }),
   });
   return (
     <div className="space-y-3">
       <div className="flex items-end gap-2">
         <div>
           <Label htmlFor="acerto-data">Dia</Label>
-          <Input id="acerto-data" type="date" value={data} onChange={(e) => setData(e.target.value)} />
+          <Input
+            id="acerto-data"
+            type="date"
+            value={data}
+            onChange={(e) => setData(e.target.value)}
+          />
         </div>
       </div>
       {isLoading && <p className="text-sm text-muted-foreground">Carregando...</p>}
       {error && <p className="text-sm text-destructive">{(error as Error).message}</p>}
       {!isLoading && linhas.length === 0 && (
-        <p className="text-sm text-muted-foreground">Nenhuma entrega concluída por entregador cadastrado neste dia.</p>
+        <p className="text-sm text-muted-foreground">
+          Nenhuma entrega concluída por entregador cadastrado neste dia.
+        </p>
       )}
       {linhas.length > 0 && (
         <div className="overflow-x-auto">
@@ -131,7 +143,9 @@ function Cadastro({ gestao }: { gestao: boolean }) {
         ativo: e.ativo ?? true,
       };
       const r = e.id
-        ? await tabela("restaurante_entregadores").update(dados as never).eq("id", e.id)
+        ? await tabela("restaurante_entregadores")
+            .update(dados as never)
+            .eq("id", e.id)
         : await tabela("restaurante_entregadores").insert(dados as never);
       if (r.error) throw new Error(r.error.message);
     },
@@ -154,33 +168,56 @@ function Cadastro({ gestao }: { gestao: boolean }) {
         <div className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2">
           <div>
             <Label htmlFor="ent-nome">Nome</Label>
-            <Input id="ent-nome" value={edit.nome ?? ""} maxLength={80}
-              onChange={(e) => setEdit({ ...edit, nome: e.target.value })} />
+            <Input
+              id="ent-nome"
+              value={edit.nome ?? ""}
+              maxLength={80}
+              onChange={(e) => setEdit({ ...edit, nome: e.target.value })}
+            />
           </div>
           <div>
             <Label htmlFor="ent-fone">Telefone</Label>
-            <Input id="ent-fone" value={edit.telefone ?? ""}
-              onChange={(e) => setEdit({ ...edit, telefone: e.target.value })} />
+            <Input
+              id="ent-fone"
+              value={edit.telefone ?? ""}
+              onChange={(e) => setEdit({ ...edit, telefone: e.target.value })}
+            />
           </div>
           <div>
             <Label htmlFor="ent-diaria">Diária fixa (R$)</Label>
-            <Input id="ent-diaria" inputMode="decimal" defaultValue={String(edit.diaria ?? 0).replace(".", ",")}
-              onChange={(e) => setEdit({ ...edit, diaria: numero(e.target.value) })} />
+            <Input
+              id="ent-diaria"
+              inputMode="decimal"
+              defaultValue={String(edit.diaria ?? 0).replace(".", ",")}
+              onChange={(e) => setEdit({ ...edit, diaria: numero(e.target.value) })}
+            />
           </div>
           <div>
             <Label htmlFor="ent-taxa">Valor por entrega (R$)</Label>
-            <Input id="ent-taxa" inputMode="decimal" defaultValue={String(edit.taxa_por_entrega ?? 0).replace(".", ",")}
-              onChange={(e) => setEdit({ ...edit, taxa_por_entrega: numero(e.target.value) })} />
+            <Input
+              id="ent-taxa"
+              inputMode="decimal"
+              defaultValue={String(edit.taxa_por_entrega ?? 0).replace(".", ",")}
+              onChange={(e) => setEdit({ ...edit, taxa_por_entrega: numero(e.target.value) })}
+            />
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={edit.ativo ?? true}
-              onChange={(e) => setEdit({ ...edit, ativo: e.target.checked })} />
+            <input
+              type="checkbox"
+              checked={edit.ativo ?? true}
+              onChange={(e) => setEdit({ ...edit, ativo: e.target.checked })}
+            />
             Ativo
           </label>
           <div className="flex justify-end gap-2 sm:col-span-2">
-            <Button variant="outline" size="sm" onClick={() => setEdit(null)}>Cancelar</Button>
-            <Button size="sm" disabled={(edit.nome ?? "").trim().length < 2 || salvar.isPending}
-              onClick={() => salvar.mutate(edit)}>
+            <Button variant="outline" size="sm" onClick={() => setEdit(null)}>
+              Cancelar
+            </Button>
+            <Button
+              size="sm"
+              disabled={(edit.nome ?? "").trim().length < 2 || salvar.isPending}
+              onClick={() => salvar.mutate(edit)}
+            >
               Salvar
             </Button>
           </div>
@@ -194,14 +231,17 @@ function Cadastro({ gestao }: { gestao: boolean }) {
             <li key={e.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-2">
               <span className="min-w-0">
                 <span className="block truncate font-medium">
-                  {e.nome} {!e.ativo && <span className="text-xs text-muted-foreground">(inativo)</span>}
+                  {e.nome}{" "}
+                  {!e.ativo && <span className="text-xs text-muted-foreground">(inativo)</span>}
                 </span>
                 <span className="block text-xs text-muted-foreground">
                   Diária {brl(Number(e.diaria))} · por entrega {brl(Number(e.taxa_por_entrega))}
                 </span>
               </span>
               {gestao && (
-                <Button size="sm" variant="outline" onClick={() => setEdit(e)}>Editar</Button>
+                <Button size="sm" variant="outline" onClick={() => setEdit(e)}>
+                  Editar
+                </Button>
               )}
             </li>
           ))}

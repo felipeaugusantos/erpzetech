@@ -21,7 +21,11 @@ export function AgingReceber({ titulos, hoje }: { titulos: TituloAging[]; hoje: 
               </p>
               <div className="mt-2 h-1.5 rounded bg-muted">
                 <div
-                  className={f.id === "a_vencer" ? "h-1.5 rounded bg-primary" : "h-1.5 rounded bg-destructive"}
+                  className={
+                    f.id === "a_vencer"
+                      ? "h-1.5 rounded bg-primary"
+                      : "h-1.5 rounded bg-destructive"
+                  }
                   style={{ width: `${pct}%` }}
                 />
               </div>
