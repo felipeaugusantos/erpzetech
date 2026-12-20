@@ -76,8 +76,25 @@ export type DecisaoAcesso =
   "carregando" | "liberado" | "sem_clinica" | "sem_perfil" | "sem_confirmacao";
 
 /**
- * Com a sessão conhecida (da rede ou do cache de 24 horas), ela decide. Sem ela (sem sinal e cache vencido), vale o que foi guardado
- * para este usuário; sem isso, a pessoa precisa entrar com internet ao menos uma vez.
+ * O que o servidor respondeu agora, com internet: "confirmado" (a conta existe e os perfis foram lidos), "negado" (a conta saiu ou o
+ * servidor recusou), "pendente" (ainda perguntando) ou "sem_rede" (sem sinal: não dá para perguntar).
+ */
+export type RespostaServidor = "pendente" | "confirmado" | "negado" | "sem_rede";
+
+/** Traduz a resposta do servidor: só falha de rede conta como "sem sinal"; qualquer outra recusa é acesso retirado. */
+export function respostaDoServidor(r: {
+  erroDeRede: boolean;
+  usuario: boolean;
+  erro: boolean;
+}): Exclude<RespostaServidor, "pendente"> {
+  if (r.erroDeRede) return "sem_rede";
+  return r.usuario && !r.erro ? "confirmado" : "negado";
+}
+
+/**
+ * Com internet, quem decide é a resposta de agora do servidor: acesso retirado bloqueia na hora, mesmo com o que foi guardado no
+ * notebook ainda dentro dos 7 dias. Com a sessão conhecida (da rede ou do cache de 24 horas), ela decide. Sem ela (sem sinal e cache
+ * vencido), vale o que foi guardado para este usuário; sem isso, a pessoa precisa entrar com internet ao menos uma vez.
  */
 export function decidirAcesso(e: {
   carregando: boolean;
@@ -85,12 +102,18 @@ export function decidirAcesso(e: {
   clinica: boolean;
   veterinario: boolean;
   local: AcessoLocal | null;
+  servidor?: RespostaServidor;
 }): DecisaoAcesso {
+  const servidor = e.servidor ?? "sem_rede";
+  if (servidor === "negado") return "sem_perfil";
+  if (servidor === "pendente") return "carregando";
   if (e.sessaoConfirmada) {
     if (!e.clinica) return "sem_clinica";
     if (!e.veterinario) return "sem_perfil";
     return "liberado";
   }
   if (e.carregando) return "carregando";
+  // com a resposta do servidor em mãos, o que foi guardado não passa por cima dela
+  if (servidor === "confirmado" && !e.veterinario) return "sem_perfil";
   return e.local?.clinica && e.local.veterinario ? "liberado" : "sem_confirmacao";
 }

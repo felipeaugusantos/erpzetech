@@ -6,6 +6,7 @@ import {
   decidirAcesso,
   lerAcessoLocal,
   limparAcessoLocal,
+  respostaDoServidor,
   salvarAcessoLocal,
   type MiniArmazem,
 } from "../src/lib/acesso-clinica.ts";
@@ -90,6 +91,37 @@ describe("decidirAcesso", () => {
     assert.equal(
       decidirAcesso({ ...base, sessaoConfirmada: false, carregando: true }),
       "carregando",
+    );
+  });
+  it("com internet, acesso retirado bloqueia mesmo com o que foi guardado dentro dos 7 dias", () => {
+    const guardado = { clinica: true, veterinario: true };
+    const semSessao = { ...base, sessaoConfirmada: false, clinica: false, veterinario: false };
+    // conta removida: o servidor nega
+    assert.equal(
+      decidirAcesso({ ...semSessao, local: guardado, servidor: "negado" }),
+      "sem_perfil",
+    );
+    assert.equal(decidirAcesso({ ...base, local: guardado, servidor: "negado" }), "sem_perfil");
+    // perfil de veterinário retirado: o servidor confirma a conta, sem o perfil
+    assert.equal(
+      decidirAcesso({ ...semSessao, local: guardado, servidor: "confirmado" }),
+      "sem_perfil",
+    );
+    // enquanto o servidor não responde, não abre
+    assert.equal(decidirAcesso({ ...base, local: guardado, servidor: "pendente" }), "carregando");
+    // sem sinal, continua valendo o que foi guardado
+    assert.equal(
+      decidirAcesso({ ...semSessao, local: guardado, servidor: "sem_rede" }),
+      "liberado",
+    );
+  });
+  it("só falha de rede conta como sem sinal; outra recusa é acesso retirado", () => {
+    assert.equal(respostaDoServidor({ erroDeRede: true, usuario: false, erro: true }), "sem_rede");
+    assert.equal(respostaDoServidor({ erroDeRede: false, usuario: false, erro: true }), "negado");
+    assert.equal(respostaDoServidor({ erroDeRede: false, usuario: true, erro: true }), "negado");
+    assert.equal(
+      respostaDoServidor({ erroDeRede: false, usuario: true, erro: false }),
+      "confirmado",
     );
   });
 });

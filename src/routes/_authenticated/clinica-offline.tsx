@@ -35,6 +35,8 @@ import {
   decidirAcesso,
   lerAcessoLocal,
   limparAcessoLocal,
+  respostaDoServidor,
+  type RespostaServidor,
   salvarAcessoLocal,
 } from "@/lib/acesso-clinica";
 import { useModulosCnae } from "@/lib/cnae";
@@ -98,16 +100,78 @@ function OfflineModulo() {
     void supabase.auth.getSession().then(({ data }) => setIdLocal(data.session?.user.id ?? null));
   }, []);
   const userId = sessao?.user?.id ?? idLocal ?? null;
-  const veterinario = (sessao?.roles ?? []).includes("veterinario");
   const sessaoConfirmada = !!sessao?.user;
+
+  // Com internet, pergunta ao servidor agora quem é a pessoa e quais perfis ela tem: o cache e o que foi guardado no notebook
+  // não valem contra essa resposta. Sem sinal (ou se a rede falhar), não há como perguntar e vale a regra dos 7 dias.
+  const online = useOnline();
+  const [servidor, setServidor] = useState<{
+    resposta: RespostaServidor;
+    veterinario: boolean;
+  }>({ resposta: "pendente", veterinario: false });
+  useEffect(() => {
+    if (!online) {
+      setServidor({ resposta: "sem_rede", veterinario: false });
+      return;
+    }
+    let vivo = true;
+    void (async () => {
+      let resposta: Exclude<RespostaServidor, "pendente"> = "sem_rede";
+      let vet = false;
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        const falhaRede = (m?: string | null) => !!m && ehErroDeRede(m);
+        if (!data.user) {
+          resposta = respostaDoServidor({
+            erroDeRede: falhaRede(error?.message) || error?.name === "AuthRetryableFetchError",
+            usuario: false,
+            erro: true,
+          });
+        } else {
+          const perfis = await supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", data.user.id);
+          resposta = respostaDoServidor({
+            erroDeRede: falhaRede(perfis.error?.message),
+            usuario: true,
+            erro: !!perfis.error,
+          });
+          vet = (perfis.data ?? []).some((r) => r.role === "veterinario");
+        }
+      } catch (e) {
+        resposta = respostaDoServidor({
+          erroDeRede: ehErroDeRede((e as Error)?.message ?? ""),
+          usuario: false,
+          erro: true,
+        });
+      }
+      if (vivo) setServidor({ resposta, veterinario: vet });
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, [online, userId]);
+
+  const confirmado = servidor.resposta === "confirmado";
+  const veterinario = confirmado
+    ? servidor.veterinario
+    : (sessao?.roles ?? []).includes("veterinario");
+
+  // acesso retirado: apaga o que foi guardado, para não voltar a valer quando o sinal cair
+  useEffect(() => {
+    if (servidor.resposta === "negado" || (confirmado && !servidor.veterinario))
+      limparAcessoLocal();
+  }, [servidor.resposta, confirmado, servidor.veterinario]);
 
   // com a sessão conhecida, guarda (ou apaga) os dois sins e nãos que valem por 7 dias, como a cópia da visita
   useEffect(() => {
-    if (!sessaoConfirmada || !userId) return;
+    if (!sessaoConfirmada || !userId || servidor.resposta === "pendente") return;
+    if (servidor.resposta === "negado") return;
     if (modulos.clinica && veterinario)
       salvarAcessoLocal(userId, { clinica: true, veterinario: true });
     else limparAcessoLocal();
-  }, [sessaoConfirmada, userId, modulos.clinica, veterinario]);
+  }, [sessaoConfirmada, userId, modulos.clinica, veterinario, servidor.resposta]);
 
   const decisao = decidirAcesso({
     carregando: isLoading || idLocal === undefined,
@@ -115,6 +179,7 @@ function OfflineModulo() {
     clinica: modulos.clinica,
     veterinario,
     local: userId ? lerAcessoLocal(userId) : null,
+    servidor: servidor.resposta,
   });
   if (decisao === "carregando") return <div className="panel h-40 animate-pulse" />;
   if (decisao === "sem_clinica") return <ModuloBloqueado modulo="clinica" />;
