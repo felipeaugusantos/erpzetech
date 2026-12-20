@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/boas-vindas")({
+  staticData: { sitemap: false },
   ssr: false,
   head: () => ({
     meta: [{ title: "Boas-vindas — EZRA ERP" }, { name: "robots", content: "noindex" }],

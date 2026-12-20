@@ -61,6 +61,7 @@ import { atendimentoAbertoDoPaciente } from "@/lib/iniciar-atendimento";
 import { ESPECIES, PELAGENS, PORTES, idadeDoPet, rotulo } from "@/lib/pet";
 
 export const Route = createFileRoute("/_authenticated/clinica-prontuario")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
     pet: typeof search["pet"] === "string" ? (search["pet"] as string) : undefined,
   }),

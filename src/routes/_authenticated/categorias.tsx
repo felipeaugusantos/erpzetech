@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/categorias")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Categorias — EZRA ERP" },

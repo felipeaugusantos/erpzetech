@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { RentabilidadeChinelo } from "@/components/app/RentabilidadeChinelo";
 
 export const Route = createFileRoute("/_authenticated/custo-par")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Custo por par — EZRA ERP" },

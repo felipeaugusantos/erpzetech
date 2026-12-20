@@ -68,6 +68,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/nfe")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Notas fiscais — EZRA ERP" },

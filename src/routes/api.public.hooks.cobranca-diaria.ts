@@ -5,6 +5,7 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 // Rotina diária da cobrança automática: POST /api/public/hooks/cobranca-diaria?lote=20 (com o segredo do cron).
 // Gera as faturas do mês, cria no Asaas as cobranças que faltam e suspende/reativa por inadimplência. Repetir é seguro.
 export const Route = createFileRoute("/api/public/hooks/cobranca-diaria")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-planos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Planos da EZRA — custo e prazo" },

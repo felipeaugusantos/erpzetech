@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/_authenticated/importar-cte")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Importar CT-e de frete — EZRA ERP" },

@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/calculadora-ibs-cbs")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Calculadora IBS/CBS — ERP Ze Tech" },

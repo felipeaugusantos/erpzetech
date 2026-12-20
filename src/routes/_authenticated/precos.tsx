@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/precos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Preços e margens — EZRA ERP" },

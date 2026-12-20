@@ -31,6 +31,7 @@ import {
 import { rotuloSituacao } from "@/lib/whatsapp-despacho";
 
 export const Route = createFileRoute("/_authenticated/lava-whatsapp")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "WhatsApp automático — EZRA ERP" },

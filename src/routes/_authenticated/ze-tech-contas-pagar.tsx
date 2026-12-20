@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-contas-pagar")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Contas a pagar — Painel EZRA" },

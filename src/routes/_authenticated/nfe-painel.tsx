@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/nfe-painel")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Painel de emissões — ERP Ze Tech" },

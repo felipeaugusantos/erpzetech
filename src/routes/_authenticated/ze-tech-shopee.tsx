@@ -16,6 +16,7 @@ const liberacoesQuery = queryOptions({ queryKey: ["ze-tech-shopee"], queryFn: ()
 type Empresa = Awaited<ReturnType<typeof listarLiberacoesShopee>>[number];
 
 export const Route = createFileRoute("/_authenticated/ze-tech-shopee")({
+  staticData: { sitemap: false },
   loader: ({ context }) => context.queryClient.ensureQueryData(liberacoesQuery),
   head: () => ({ meta: [
     { title: "Liberações Shopee — ERP Ze Tech" },

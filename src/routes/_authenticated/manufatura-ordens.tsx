@@ -52,6 +52,7 @@ import {
 } from "@/lib/manufatura";
 
 export const Route = createFileRoute("/_authenticated/manufatura-ordens")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Ordens de produção — EZRA ERP" },

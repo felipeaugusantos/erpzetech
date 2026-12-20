@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/auth")({
+  staticData: { sitemap: false },
   // ?aba=criar abre a tela de acesso direto na aba "Criar conta" (botões de teste grátis da página inicial)
   validateSearch: (busca: Record<string, unknown>): { aba?: "criar" } =>
     busca["aba"] === "criar" ? { aba: "criar" } : {},

@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/app/PageHeader";
 import { useModulosCnae } from "@/lib/cnae";
 
 export const Route = createFileRoute("/_authenticated/clinica-vacinas")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
     agendamento:
       typeof search["agendamento"] === "string" ? (search["agendamento"] as string) : undefined,

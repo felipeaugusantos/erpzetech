@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/frota-mapa")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Onde estão os caminhões — EZRA ERP" },

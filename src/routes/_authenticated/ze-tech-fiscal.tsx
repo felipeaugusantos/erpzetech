@@ -52,6 +52,7 @@ import { decodificar, csvErros } from "@/lib/importacao";
 import { useSaasOperador } from "@/lib/saas";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-fiscal")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Base fiscal (carga) — EZRA ERP" },

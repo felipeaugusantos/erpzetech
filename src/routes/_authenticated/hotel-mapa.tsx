@@ -39,6 +39,7 @@ import type { Hotel, MapaDados, OcupacaoDoMapaDados } from "@/lib/hotelaria-tipo
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/hotel-mapa")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Mapa de ocupação — EZRA ERP" },

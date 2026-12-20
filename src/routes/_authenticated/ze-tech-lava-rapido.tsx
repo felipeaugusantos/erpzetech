@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-lava-rapido")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Lava rápido dos clientes — EZRA" },

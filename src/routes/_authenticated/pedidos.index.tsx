@@ -43,6 +43,7 @@ import { useSessionData } from "@/hooks/useSessionData";
 import { TAMANHOS_CHINELO, montarGrade, totalGrade, type LinhaGrade } from "@/lib/personalizacao";
 
 export const Route = createFileRoute("/_authenticated/pedidos/")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Pedidos — EZRA ERP" },

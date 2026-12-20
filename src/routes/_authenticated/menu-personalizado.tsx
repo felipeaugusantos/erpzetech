@@ -64,6 +64,7 @@ import {
 } from "@/lib/menu-personalizado-editor";
 
 export const Route = createFileRoute("/_authenticated/menu-personalizado")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Menu da empresa — EZRA ERP" },

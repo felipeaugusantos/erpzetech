@@ -33,6 +33,7 @@ import { normalizarBuscaRaca, podeCadastrarRaca } from "@/lib/pet-racas";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/pet-racas")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Raças — ERP Ze Tech" },

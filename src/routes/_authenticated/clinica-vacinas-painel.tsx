@@ -36,6 +36,7 @@ import {
 } from "@/lib/vacinas-painel";
 
 export const Route = createFileRoute("/_authenticated/clinica-vacinas-painel")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Painel de vacinas — ERP Ze Tech" },

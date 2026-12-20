@@ -37,6 +37,7 @@ import { rotuloEvidencia } from "@/lib/relacionamento-clinica";
 import { ROTULO_AVISO_CLINICA } from "@/lib/whatsapp-despacho";
 
 export const Route = createFileRoute("/_authenticated/clinica-whatsapp")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "WhatsApp da clínica — ERP Ze Tech" },

@@ -37,6 +37,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/_authenticated/profissionais")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Profissionais e premiações — EZRA ERP" },

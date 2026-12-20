@@ -40,6 +40,7 @@ import { brl } from "@/lib/format";
 import { CATEGORIAS_SERVICO, TIPOS_VEICULO, rotuloCategoria, rotuloTipo } from "@/lib/lava-rapido";
 
 export const Route = createFileRoute("/_authenticated/lava-servicos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Serviços e preços do lava rápido — EZRA ERP" },

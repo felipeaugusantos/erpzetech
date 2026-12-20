@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/cotacoes")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Cotações de compra — EZRA ERP" },

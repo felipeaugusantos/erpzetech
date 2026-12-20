@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/_authenticated/personalizacao")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Personalização — EZRA ERP" },

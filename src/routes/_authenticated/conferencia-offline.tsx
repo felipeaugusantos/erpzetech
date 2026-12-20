@@ -12,6 +12,7 @@ import { lerRetrato, salvarRetrato, useOnline, type Retrato } from "@/lib/offlin
 import { totalOffline } from "@/lib/offline-restaurante";
 
 export const Route = createFileRoute("/_authenticated/conferencia-offline")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Conferência sem internet — EZRA ERP" },

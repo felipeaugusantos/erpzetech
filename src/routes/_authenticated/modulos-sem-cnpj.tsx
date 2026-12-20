@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/_authenticated/modulos-sem-cnpj")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Módulos sem CNPJ — EZRA ERP" },

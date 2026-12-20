@@ -54,6 +54,7 @@ import {
 import { rotulo } from "@/lib/pet";
 
 export const Route = createFileRoute("/_authenticated/clinica-exames-modelos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Modelos de exame — EZRA ERP" },

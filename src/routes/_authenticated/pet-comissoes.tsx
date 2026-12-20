@@ -29,6 +29,7 @@ import { dateBR } from "@/lib/format";
 import { brl } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/pet-comissoes")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Comissões do pet shop — EZRA ERP" },

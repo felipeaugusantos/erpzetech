@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/nfe-simulacao")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Simulação de nota fiscal — ERP Ze Tech" },

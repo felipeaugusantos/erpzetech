@@ -46,6 +46,7 @@ const opcoesChamados = (page: number) =>
   });
 
 export const Route = createFileRoute("/_authenticated/chamados")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Chamados de suporte — ERP Ze Tech" },

@@ -69,6 +69,7 @@ import { reduzirFoto } from "@/lib/pet-foto";
 import { camposAtivos, erroDosCampos, valoresParaEnvio } from "@/lib/pet-campos";
 
 export const Route = createFileRoute("/_authenticated/pets")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>): { criar?: boolean } =>
     search["criar"] === true || search["criar"] === "true" ? { criar: true } : {},
   head: () => ({

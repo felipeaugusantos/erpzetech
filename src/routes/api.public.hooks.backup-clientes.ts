@@ -6,6 +6,7 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 // Cada chamada faz o backup de até `lote` clientes ainda sem o do dia e aplica a retenção; repetir a chamada é seguro
 // (cliente já feito é pulado). Ver docs/backup-por-cliente.md para o agendamento.
 export const Route = createFileRoute("/api/public/hooks/backup-clientes")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

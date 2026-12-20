@@ -44,6 +44,7 @@ import {
 } from "@/lib/importacao";
 
 export const Route = createFileRoute("/_authenticated/importacao")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Importação por planilha — EZRA ERP" },

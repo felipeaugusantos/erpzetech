@@ -38,6 +38,7 @@ import {
 } from "@/lib/clinica-agenda-exames";
 
 export const Route = createFileRoute("/_authenticated/clinica-agenda-exames")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Agenda de exames — ERP Ze Tech" },

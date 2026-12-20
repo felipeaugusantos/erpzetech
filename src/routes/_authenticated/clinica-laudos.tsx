@@ -36,6 +36,7 @@ import { ESPECIES, rotulo } from "@/lib/pet";
 import { dateBR, dateTimeBR } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/clinica-laudos")({
+  staticData: { sitemap: false },
   validateSearch: (
     search: Record<string, unknown>,
   ): { pet: string | undefined; comparar?: boolean } => ({

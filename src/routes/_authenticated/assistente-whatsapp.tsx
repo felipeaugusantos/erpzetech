@@ -26,6 +26,7 @@ const preferenciasQuery = queryOptions({
 });
 
 export const Route = createFileRoute("/_authenticated/assistente-whatsapp")({
+  staticData: { sitemap: false },
   loader: ({ context }) => context.queryClient.ensureQueryData(preferenciasQuery),
   head: () => ({
     meta: [

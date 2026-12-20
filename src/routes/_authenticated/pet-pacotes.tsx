@@ -42,6 +42,7 @@ import { hojeISO } from "@/lib/financeiro";
 import { VALIDADES_PACOTE, diasParaVencer } from "@/lib/pet";
 
 export const Route = createFileRoute("/_authenticated/pet-pacotes")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Pacotes de banho — EZRA ERP" },

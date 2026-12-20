@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { faltaParaEmitir, validarConfigNfce } from "@/lib/nfce-config";
 
 export const Route = createFileRoute("/_authenticated/nfce-config")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Configuração da NFC-e — EZRA ERP" },

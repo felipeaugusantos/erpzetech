@@ -21,6 +21,7 @@ import { brl, dateBR } from "@/lib/format";
 import { formatarIdentificacao } from "@/lib/lava-rapido";
 
 export const Route = createFileRoute("/_authenticated/lava-clientes")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Clientes e fidelidade do lava rápido — EZRA ERP" },

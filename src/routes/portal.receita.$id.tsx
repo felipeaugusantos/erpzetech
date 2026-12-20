@@ -9,6 +9,7 @@ import { exigirSessaoPortal } from "@/lib/portal-sessao";
 import { avisoDoEstado, chavePortal, type EstadoItem } from "@/lib/portal-tutor";
 
 export const Route = createFileRoute("/portal/receita/$id")({
+  staticData: { sitemap: false },
   ssr: false,
   head: () => ({
     meta: [

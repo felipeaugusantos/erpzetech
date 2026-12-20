@@ -33,6 +33,7 @@ import { useModulosCnae } from "@/lib/cnae";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/clinica-bulario/$id")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Medicamento — Bulário veterinário — EZRA ERP" },

@@ -77,6 +77,7 @@ import {
 import { UFS_CRMV } from "@/lib/pet";
 
 export const Route = createFileRoute("/_authenticated/sngpc")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "SNGPC — EZRA ERP" },

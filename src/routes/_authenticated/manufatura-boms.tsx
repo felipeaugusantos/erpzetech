@@ -37,6 +37,7 @@ import {
 } from "@/lib/manufatura";
 
 export const Route = createFileRoute("/_authenticated/manufatura-boms")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Listas de materiais — EZRA ERP" },

@@ -42,6 +42,7 @@ const dataEnvio = new Intl.DateTimeFormat("pt-BR", {
 const numero = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 
 export const Route = createFileRoute("/_authenticated/backup-historico")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Histórico de backups no Google Drive — ERP Ze Tech" },

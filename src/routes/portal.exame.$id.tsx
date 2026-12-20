@@ -17,6 +17,7 @@ import {
 } from "@/lib/portal-tutor";
 
 export const Route = createFileRoute("/portal/exame/$id")({
+  staticData: { sitemap: false },
   ssr: false,
   head: () => ({
     meta: [{ title: "Exame — Portal do tutor" }, { name: "robots", content: "noindex, nofollow" }],

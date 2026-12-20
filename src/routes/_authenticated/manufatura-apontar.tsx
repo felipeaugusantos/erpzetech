@@ -38,6 +38,7 @@ import {
 } from "@/lib/manufatura";
 
 export const Route = createFileRoute("/_authenticated/manufatura-apontar")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Apontamento de produção — EZRA ERP" },

@@ -14,6 +14,7 @@ import { decodificar } from "@/lib/importacao";
 import { useSaasOperador } from "@/lib/saas";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-bulario")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Bulário veterinário (carga) — EZRA ERP" },

@@ -38,6 +38,7 @@ import { erroDoLink, linkFinal, normalizarSlug } from "@/lib/link-acesso";
 import { useSaasOperador } from "@/lib/saas";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-links")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Links de acesso — EZRA" },

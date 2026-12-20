@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // Retorno da autorização da loja na Shopee. O estado assinado amarra a loja à empresa e ao usuário que iniciou.
 export const Route = createFileRoute("/api/public/shopee/retorno")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ request }) => {

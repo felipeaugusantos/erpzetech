@@ -32,6 +32,7 @@ import { useModulosCnae } from "@/lib/cnae";
 import type { Box } from "@/lib/internacao";
 
 export const Route = createFileRoute("/_authenticated/clinica-boxes")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Boxes de internação — EZRA ERP" },

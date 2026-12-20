@@ -36,6 +36,7 @@ import type { Hotel, HsBloqueio, HsTipoUh, HsUh } from "@/lib/hotelaria-tipos";
 import { isoBrasilia } from "@/lib/fuso";
 
 export const Route = createFileRoute("/_authenticated/hotel-acomodacoes")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Acomodações do hotel — EZRA ERP" },

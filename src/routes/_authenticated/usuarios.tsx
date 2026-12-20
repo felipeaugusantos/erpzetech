@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/usuarios")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Usuários e perfis — EZRA ERP" },

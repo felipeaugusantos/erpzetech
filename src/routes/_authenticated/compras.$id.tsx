@@ -50,6 +50,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/compras/$id")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): { precos?: string } =>
     s["precos"] === "1" || s["precos"] === 1 ? { precos: "1" } : {},
   head: () => ({

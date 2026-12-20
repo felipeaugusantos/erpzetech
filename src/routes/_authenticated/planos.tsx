@@ -36,6 +36,7 @@ import { comNomeDeExibicao, nomeDoPlano } from "@/lib/planos-nomes";
 import { SITUACAO_SAAS, TIPO_FATURA_SAAS } from "@/lib/saas";
 
 export const Route = createFileRoute("/_authenticated/planos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Plano e assinatura — EZRA ERP" },

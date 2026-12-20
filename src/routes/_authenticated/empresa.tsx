@@ -37,6 +37,7 @@ import { normalizarSlug } from "@/lib/link-acesso";
 import { ZerarDadosEmpresa } from "@/components/app/ZerarDadosEmpresa";
 
 export const Route = createFileRoute("/_authenticated/empresa")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Cadastro da empresa — EZRA ERP" },

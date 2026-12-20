@@ -41,6 +41,7 @@ import {
 import { corSituacao, labelSituacao } from "@/lib/pedido";
 
 export const Route = createFileRoute("/_authenticated/obra-historico")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
     obra: typeof search["obra"] === "string" ? (search["obra"] as string) : undefined,
   }),

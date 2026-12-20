@@ -5,6 +5,7 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 // Rotina diária do radar de legislação: POST /api/public/hooks/radar-legislacao (com o segredo do cron).
 // Lê as fontes oficiais do MAPA e da NF-e, registra as publicações novas e abre os chamados. Repetir é seguro.
 export const Route = createFileRoute("/api/public/hooks/radar-legislacao")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

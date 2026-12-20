@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-lojas")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Lojas da rede — Painel EZRA" },

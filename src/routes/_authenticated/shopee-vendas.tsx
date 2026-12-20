@@ -14,6 +14,7 @@ import { listarVendasShopee, reprocessarVendaShopee } from "@/lib/shopee.functio
 const vendasQuery = queryOptions({ queryKey: ["shopee-vendas"], queryFn: () => listarVendasShopee({ data: {} }), refetchInterval: 60_000 });
 
 export const Route = createFileRoute("/_authenticated/shopee-vendas")({
+  staticData: { sitemap: false },
   loader: ({ context }) => context.queryClient.ensureQueryData(vendasQuery),
   head: () => ({ meta: [{ title: "Vendas Shopee — ERP Ze Tech" }, { name: "description", content: "Pedidos recebidos da Shopee com status, venda e nota fiscal." }] }),
   errorComponent: ({ error }) => <p className="text-destructive">{error instanceof Error ? error.message : "Erro ao carregar."}</p>,

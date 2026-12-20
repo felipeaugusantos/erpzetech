@@ -47,6 +47,7 @@ import { hsRpc } from "@/lib/hotelaria-api";
 import type { Hotel, PainelDia, QuartoDoPainel, ResultadoFecharDia } from "@/lib/hotelaria-tipos";
 
 export const Route = createFileRoute("/_authenticated/hotel-recepcao")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Recepção do hotel — EZRA ERP" },

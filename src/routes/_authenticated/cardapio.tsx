@@ -56,6 +56,7 @@ import QRCode from "qrcode";
 import { apagarFotoCardapio, enviarFotoCardapio, urlFotoCardapio } from "@/lib/cardapio-foto";
 
 export const Route = createFileRoute("/_authenticated/cardapio")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Cardápio e mesas — EZRA ERP" },

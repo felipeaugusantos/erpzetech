@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/contador")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "XMLs das notas — EZRA ERP" },

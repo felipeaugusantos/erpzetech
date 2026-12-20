@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/extrato-receber")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Extrato de contas a receber — ERP Ze Tech" },

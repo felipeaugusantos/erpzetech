@@ -29,6 +29,7 @@ import {
 } from "@/lib/pendencias-fiscais";
 
 export const Route = createFileRoute("/_authenticated/pendencias-fiscais")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Pendências fiscais — EZRA ERP" },

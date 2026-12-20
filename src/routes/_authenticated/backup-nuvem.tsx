@@ -28,6 +28,7 @@ const options = queryOptions({
   staleTime: 0,
 });
 export const Route = createFileRoute("/_authenticated/backup-nuvem")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Backup no Google Drive — ERP Ze Tech" },

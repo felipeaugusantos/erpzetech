@@ -19,6 +19,7 @@ import { brl, dateTimeBR } from "@/lib/format";
 import { rotuloSituacaoInternacao } from "@/lib/internacao";
 
 export const Route = createFileRoute("/_authenticated/clinica-cobrancas")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Internações a cobrar — EZRA ERP" },

@@ -4,6 +4,7 @@ import { LegalDocumento } from "@/components/app/LegalDocumento";
 import { montarPrivacidade } from "@/lib/legal";
 
 export const Route = createFileRoute("/privacidade")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Política de Privacidade — EZRA ERP" },

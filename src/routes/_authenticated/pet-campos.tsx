@@ -48,6 +48,7 @@ import {
 import { rotulo } from "@/lib/pet";
 
 export const Route = createFileRoute("/_authenticated/pet-campos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Campos personalizados do pet — EZRA ERP" },

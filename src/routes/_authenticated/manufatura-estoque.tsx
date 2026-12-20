@@ -25,6 +25,7 @@ import {
 } from "@/lib/manufatura";
 
 export const Route = createFileRoute("/_authenticated/manufatura-estoque")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Estoque da fábrica — ERP Ze Tech" },

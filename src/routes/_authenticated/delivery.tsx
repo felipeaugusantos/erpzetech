@@ -28,6 +28,7 @@ import {
 } from "@/lib/restaurante-dados";
 
 export const Route = createFileRoute("/_authenticated/delivery")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Delivery — ERP Ze Tech" },

@@ -40,6 +40,7 @@ import {
 } from "@/lib/lava-rapido";
 
 export const Route = createFileRoute("/_authenticated/lava-avisos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Avisos ao cliente do lava rápido — EZRA ERP" },

@@ -47,6 +47,7 @@ import { avisosDoPlantao, type ItemPlantao } from "@/lib/passagem-turno";
 import { ESPECIES, idadeDoPet, rotulo } from "@/lib/pet";
 
 export const Route = createFileRoute("/_authenticated/clinica-internacao")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Internação — EZRA ERP" },

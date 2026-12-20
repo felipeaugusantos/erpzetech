@@ -40,6 +40,7 @@ import { dateBR } from "@/lib/format";
 import { estadoDoAviso } from "@/lib/relacionamento-clinica";
 
 export const Route = createFileRoute("/_authenticated/clinica-reforcos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Reforços de vacina — EZRA ERP" },

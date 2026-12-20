@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/prefeitura")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Configuração de prefeitura — EZRA ERP" },

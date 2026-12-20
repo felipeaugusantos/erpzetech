@@ -13,6 +13,7 @@ import { periodoDoAtalho, type Periodo } from "@/lib/periodo";
 import { minutosLegiveis } from "@/lib/clinica-veterinarios";
 
 export const Route = createFileRoute("/_authenticated/clinica-veterinarios")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Visão por veterinário — ERP Ze Tech" },

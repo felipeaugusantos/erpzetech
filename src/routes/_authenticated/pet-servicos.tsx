@@ -49,6 +49,7 @@ import {
 } from "@/lib/pet";
 
 export const Route = createFileRoute("/_authenticated/pet-servicos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Serviços e preços do pet shop — ERP Ze Tech" },

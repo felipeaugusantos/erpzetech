@@ -32,6 +32,7 @@ import { useModulosCnae } from "@/lib/cnae";
 import { brl, dateTimeBR } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/lava-lavadores")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Lavadores e comissões — EZRA ERP" },

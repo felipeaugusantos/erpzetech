@@ -32,6 +32,7 @@ import { hsRpc } from "@/lib/hotelaria-api";
 import type { Hotel, ReservaResumo } from "@/lib/hotelaria-tipos";
 
 export const Route = createFileRoute("/_authenticated/hotel-estadia/$id")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Reserva e conta do hóspede — EZRA ERP" },

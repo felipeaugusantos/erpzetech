@@ -75,6 +75,7 @@ import { aplicarLeitura, mensagemLeitura } from "@/lib/leitura-pedido";
 import { planejadoPorItem, saldoItem, validaSaida } from "@/lib/saldo-pedido";
 
 export const Route = createFileRoute("/_authenticated/pedidos/$id")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Pedido — EZRA ERP" },

@@ -23,6 +23,7 @@ import { usePeriodo } from "@/lib/periodo";
 import { PERFIS_GESTAO_MANUFATURA, margemDoPedido } from "@/lib/manufatura";
 
 export const Route = createFileRoute("/_authenticated/manufatura-margem")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Margem por pedido — EZRA ERP" },

@@ -30,6 +30,7 @@ const opcoes = (filtros: Busca) => queryOptions({
 });
 
 export const Route = createFileRoute("/_authenticated/clinica-lembretes")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>): Busca => busca.parse(search),
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(opcoes(deps)),

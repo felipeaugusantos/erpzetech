@@ -32,6 +32,7 @@ import { brl } from "@/lib/format";
 import { PERFIS_GESTAO_MANUFATURA } from "@/lib/manufatura";
 
 export const Route = createFileRoute("/_authenticated/manufatura-etapas")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Roteiro e custo por hora — EZRA ERP" },

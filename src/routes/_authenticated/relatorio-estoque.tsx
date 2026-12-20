@@ -37,6 +37,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/_authenticated/relatorio-estoque")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Relatório de estoque por depósito — EZRA ERP" },

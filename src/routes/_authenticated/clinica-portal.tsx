@@ -25,6 +25,7 @@ import { dateTimeBR } from "@/lib/format";
 import { linkDoConvite, mensagemConvite } from "@/lib/portal-tutor";
 
 export const Route = createFileRoute("/_authenticated/clinica-portal")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Portal do tutor — EZRA ERP" },

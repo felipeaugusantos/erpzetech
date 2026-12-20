@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/devolucoes")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
     pedido: typeof search["pedido"] === "string" ? (search["pedido"] as string) : undefined,
   }),

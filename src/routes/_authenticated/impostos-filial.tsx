@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/impostos-filial")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Impostos por filial — EZRA ERP" },

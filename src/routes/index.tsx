@@ -31,6 +31,7 @@ const WHATSAPP = "https://wa.me/5516988547561?text=Ol%C3%A1!%20Quero%20conhecer%
 const WHATSAPP_LABEL = "(16) 98854-7561";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "EZRA ERP — varejo, serviços, locação e restaurante em um só sistema" },

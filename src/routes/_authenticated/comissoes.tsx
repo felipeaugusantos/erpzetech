@@ -38,6 +38,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/_authenticated/comissoes")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Comissão por vendedor — EZRA ERP" },

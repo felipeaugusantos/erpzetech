@@ -15,6 +15,7 @@ import { camposAtivos, valorLegivel } from "@/lib/pet-campos";
 import { ESPECIES, PELAGENS, PORTES, idadeDoPet, rotulo } from "@/lib/pet";
 
 export const Route = createFileRoute("/_authenticated/clinica-ficha")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
     pet: typeof search["pet"] === "string" ? (search["pet"] as string) : undefined,
   }),

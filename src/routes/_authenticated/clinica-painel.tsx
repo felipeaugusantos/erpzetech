@@ -26,6 +26,7 @@ import { usePeriodo } from "@/lib/periodo";
 import { ESPECIES, rotulo } from "@/lib/pet";
 
 export const Route = createFileRoute("/_authenticated/clinica-painel")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Painel da clínica — ERP Ze Tech" },

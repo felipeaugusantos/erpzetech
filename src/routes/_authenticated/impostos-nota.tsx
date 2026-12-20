@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/impostos-nota")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Impostos por nota fiscal — EZRA ERP" },

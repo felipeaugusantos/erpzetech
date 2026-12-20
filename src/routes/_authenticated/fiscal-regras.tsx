@@ -49,6 +49,7 @@ import {
 } from "@/lib/fiscal-empresa-dados";
 
 export const Route = createFileRoute("/_authenticated/fiscal-regras")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Regras fiscais por NCM — EZRA ERP" },

@@ -8,6 +8,7 @@ import { ContadorShell } from "@/components/app/ContadorShell";
 import { registrarLinkDeEntrada } from "@/lib/link-uso";
 
 export const Route = createFileRoute("/_authenticated")({
+  staticData: { sitemap: "exclude-subtree" },
   ssr: false,
   beforeLoad: async ({ location }) => {
     // Sem internet: vale a sessão já guardada neste computador (o banco confere tudo ao reconectar).

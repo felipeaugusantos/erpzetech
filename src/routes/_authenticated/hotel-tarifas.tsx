@@ -35,6 +35,7 @@ import type { CotacaoResposta, Hotel, HsTarifaLinha, HsTipoUh } from "@/lib/hote
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/hotel-tarifas")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Tarifas do hotel — EZRA ERP" },

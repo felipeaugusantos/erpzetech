@@ -15,6 +15,7 @@ import { hsDb, hsRpc } from "@/lib/hotelaria-api";
 import type { Hotel, HsConfig } from "@/lib/hotelaria-tipos";
 
 export const Route = createFileRoute("/_authenticated/hotel-configuracoes")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Configurações do hotel — EZRA ERP" },

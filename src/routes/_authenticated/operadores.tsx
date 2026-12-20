@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/operadores")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Operadores de caixa — EZRA ERP" },

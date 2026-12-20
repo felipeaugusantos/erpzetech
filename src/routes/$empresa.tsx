@@ -14,6 +14,7 @@ import { buscarMarcaLogin } from "@/lib/marca-login.functions";
 import { guardarLinkDeEntrada } from "@/lib/link-uso";
 
 export const Route = createFileRoute("/$empresa")({
+  staticData: { sitemap: false },
   loader: async ({ params }) => {
     const marca = await buscarMarcaLogin({ data: { slug: params.empresa } });
     if (!marca) throw notFound();

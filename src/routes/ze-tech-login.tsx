@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/ze-tech-login")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Acesso EZRA — área do fabricante" },

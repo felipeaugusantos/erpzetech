@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/locacao-balcao")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Balcão de locação — EZRA ERP" },

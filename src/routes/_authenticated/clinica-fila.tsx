@@ -49,6 +49,7 @@ import { timeBR } from "@/lib/format";
 import { ESPECIES, rotulo } from "@/lib/pet";
 
 export const Route = createFileRoute("/_authenticated/clinica-fila")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Fila do dia — EZRA ERP" },

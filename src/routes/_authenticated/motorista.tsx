@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/motorista")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Minhas entregas — EZRA ERP" },

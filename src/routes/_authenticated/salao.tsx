@@ -39,6 +39,7 @@ import {
 } from "@/lib/restaurante-dados";
 
 export const Route = createFileRoute("/_authenticated/salao")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "PDV do restaurante — EZRA ERP" },

@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-equipe")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Equipe Ze Tech — ERP Ze Tech" },

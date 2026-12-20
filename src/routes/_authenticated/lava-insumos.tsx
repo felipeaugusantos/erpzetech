@@ -40,6 +40,7 @@ import { dateTimeBR } from "@/lib/format";
 import { formatarQuantidade } from "@/lib/lava-rapido";
 
 export const Route = createFileRoute("/_authenticated/lava-insumos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Insumos do lava rápido — EZRA ERP" },

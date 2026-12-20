@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-notas")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Notas emitidas pelos clientes — EZRA" },

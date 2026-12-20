@@ -9,6 +9,7 @@ import { createFileRoute } from "@tanstack/react-router";
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export const Route = createFileRoute("/api/public/propaganda-login/$id")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ params }) => {

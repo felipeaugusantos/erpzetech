@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/painel-locacao")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Painel de locação — EZRA ERP" },

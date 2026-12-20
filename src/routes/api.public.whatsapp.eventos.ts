@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 // A senha é derivada da instância com WHATSAPP_WEBHOOK_SECRET (ver src/lib/whatsapp.server.ts); sem ela nada é gravado.
 // Qualquer formato desconhecido responde 200 e é ignorado, para o Evolution não ficar repetindo o envio.
 export const Route = createFileRoute("/api/public/whatsapp/eventos")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

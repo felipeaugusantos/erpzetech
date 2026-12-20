@@ -53,6 +53,7 @@ import {
 } from "@/lib/nfe-recebidas";
 
 export const Route = createFileRoute("/_authenticated/nfe-recebidas")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Notas contra o CNPJ — ERP Ze Tech" },

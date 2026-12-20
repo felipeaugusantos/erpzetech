@@ -23,6 +23,7 @@ import { dateTimeBR } from "@/lib/format";
 import { periodoDoAtalho, type Periodo } from "@/lib/periodo";
 
 export const Route = createFileRoute("/_authenticated/clinica-receitas")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Receitas — ERP Ze Tech" },

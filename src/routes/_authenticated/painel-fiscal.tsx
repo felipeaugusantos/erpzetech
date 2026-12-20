@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/painel-fiscal")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Painel fiscal por loja — EZRA ERP" },

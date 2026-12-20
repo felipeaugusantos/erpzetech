@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/transferencias")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Transferência entre lojas — EZRA ERP" },

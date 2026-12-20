@@ -21,6 +21,7 @@ import {
 } from "@/lib/portal-tutor";
 
 export const Route = createFileRoute("/portal/")({
+  staticData: { sitemap: false },
   ssr: false,
   head: () => ({
     meta: [

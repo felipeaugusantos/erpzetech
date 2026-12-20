@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/giro-estoque")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Giro de estoque e sugestão de compra — EZRA ERP" },

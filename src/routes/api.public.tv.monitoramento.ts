@@ -17,6 +17,7 @@ function ipDe(request: Request): string {
 const SEM_CACHE = { "Cache-Control": "no-store" };
 
 export const Route = createFileRoute("/api/public/tv/monitoramento")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ request }) => {

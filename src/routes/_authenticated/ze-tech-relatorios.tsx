@@ -26,6 +26,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-relatorios")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Relatórios da EZRA — assinaturas" },

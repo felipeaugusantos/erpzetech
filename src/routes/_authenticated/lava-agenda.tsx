@@ -67,6 +67,7 @@ import {
 import { formatarIdentificacao, rotuloTipo } from "@/lib/lava-rapido";
 
 export const Route = createFileRoute("/_authenticated/lava-agenda")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Agenda do lava rápido — EZRA ERP" },

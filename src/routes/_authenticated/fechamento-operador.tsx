@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/fechamento-operador")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Fechamento por operador — EZRA ERP" },

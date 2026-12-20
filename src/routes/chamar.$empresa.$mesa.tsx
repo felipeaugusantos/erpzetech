@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { buscarInfoChamado, chamarGarcom } from "@/lib/chamar-garcom.functions";
 
 export const Route = createFileRoute("/chamar/$empresa/$mesa")({
+  staticData: { sitemap: false },
   loader: async ({ params }) => {
     const info = await buscarInfoChamado({ data: { slug: params.empresa, mesa: params.mesa } });
     if (!info) throw notFound();

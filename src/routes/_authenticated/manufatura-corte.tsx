@@ -13,6 +13,7 @@ import { PERFIS_APONTAMENTO } from "@/lib/manufatura";
 import { erroDaChapa, perdaDoPlano, planoDeCorte, type PecaCorte } from "@/lib/plano-corte";
 
 export const Route = createFileRoute("/_authenticated/manufatura-corte")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Plano de corte — EZRA ERP" },

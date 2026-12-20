@@ -24,6 +24,7 @@ import {
 } from "@/lib/restaurante-dados";
 
 export const Route = createFileRoute("/_authenticated/cozinha")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Cozinha — EZRA ERP" },

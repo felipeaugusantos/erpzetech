@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 const shopeeQuery = queryOptions({ queryKey: ["shopee-empresa"], queryFn: () => lerShopee(), staleTime: 0 });
 
 export const Route = createFileRoute("/_authenticated/shopee")({
+  staticData: { sitemap: false },
   loader: ({ context }) => context.queryClient.ensureQueryData(shopeeQuery),
   head: () => ({ meta: [
     { title: "Shopee — ERP Ze Tech" },

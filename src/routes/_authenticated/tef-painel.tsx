@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { CREDENCIADORAS } from "./tef";
 
 export const Route = createFileRoute("/_authenticated/tef-painel")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Painel da maquininha (TEF) — EZRA ERP" },

@@ -30,6 +30,7 @@ import { hsDb, linhas } from "@/lib/hotelaria-api";
 import type { Hotel, HsHospede, HsReserva, HsReservaUh, HsUh } from "@/lib/hotelaria-tipos";
 
 export const Route = createFileRoute("/_authenticated/hotel-reservas")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Reservas do hotel — EZRA ERP" },

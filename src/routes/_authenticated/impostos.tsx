@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/impostos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Impostos da empresa — EZRA ERP" },

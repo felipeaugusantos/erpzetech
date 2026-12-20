@@ -26,6 +26,7 @@ import {
 import { campanhaEnviar } from "@/lib/campanha-whatsapp.functions";
 
 export const Route = createFileRoute("/_authenticated/clinica-campanhas")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Campanhas de WhatsApp — ERP Ze Tech" },

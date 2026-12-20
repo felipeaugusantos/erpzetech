@@ -51,6 +51,7 @@ import {
 } from "@/lib/pet-os";
 
 export const Route = createFileRoute("/_authenticated/pet-os")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Ordens de serviço do pet — EZRA ERP" },

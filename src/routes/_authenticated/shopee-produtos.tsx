@@ -18,6 +18,7 @@ import { enviarProdutoParaShopee, listarProdutosShopee, salvarProdutoShopee } fr
 const produtosQuery = queryOptions({ queryKey: ["shopee-produtos"], queryFn: () => listarProdutosShopee({ data: {} }) });
 
 export const Route = createFileRoute("/_authenticated/shopee-produtos")({
+  staticData: { sitemap: false },
   loader: ({ context }) => context.queryClient.ensureQueryData(produtosQuery),
   head: () => ({ meta: [{ title: "Produtos Shopee — ERP Ze Tech" }, { name: "description", content: "Produtos do ERP ligados aos anúncios da loja Shopee." }] }),
   errorComponent: ({ error }) => <p className="text-destructive">{error instanceof Error ? error.message : "Erro ao carregar."}</p>,

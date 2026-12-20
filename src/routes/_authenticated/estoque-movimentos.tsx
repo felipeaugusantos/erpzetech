@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/estoque-movimentos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Entradas e saídas de estoque — EZRA ERP" },

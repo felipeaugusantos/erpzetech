@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-assistencia")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Assistência técnica dos clientes — EZRA" },

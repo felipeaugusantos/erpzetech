@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-propagandas")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Propagandas do login — EZRA" },

@@ -21,6 +21,7 @@ import { useModulosCnae } from "@/lib/cnae";
 import { brl } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/relatorio-pet-profissionais")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Serviços por profissional — EZRA ERP" },

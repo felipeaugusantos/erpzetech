@@ -17,6 +17,7 @@ import {
 import { ESPECIES, idadeDoPet, rotulo } from "@/lib/pet";
 
 export const Route = createFileRoute("/_authenticated/clinica-internacao-historico")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
     id: typeof search["id"] === "string" ? (search["id"] as string) : undefined,
   }),

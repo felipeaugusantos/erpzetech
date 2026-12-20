@@ -21,6 +21,7 @@ import { FONTE_MAPA, registroInativo, type MedicamentoBulario } from "@/lib/bula
 import { useModulosCnae } from "@/lib/cnae";
 
 export const Route = createFileRoute("/_authenticated/clinica-bulario/")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Bulário veterinário — EZRA ERP" },

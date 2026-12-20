@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/movimento-grade")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Movimento por tamanho — EZRA ERP" },

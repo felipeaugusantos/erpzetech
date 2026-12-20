@@ -38,6 +38,7 @@ import {
 } from "@/lib/manufatura";
 
 export const Route = createFileRoute("/_authenticated/manufatura-agenda")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Agenda de entregas — EZRA ERP" },

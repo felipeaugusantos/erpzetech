@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/pdv")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "PDV — venda rápida — ERP Ze Tech" },

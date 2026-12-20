@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-restauracao")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Restauração de backup — ERP Ze Tech" },

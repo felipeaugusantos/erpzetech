@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-tempo-real")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Tempo real dos clientes — EZRA" },

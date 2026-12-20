@@ -5,6 +5,7 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 // Rotina de envio do WhatsApp: POST /api/public/hooks/whatsapp-despachar (a cada minuto, com o segredo do cron).
 // Enfileira os avisos automáticos, reserva o que está na hora e envia pelo Evolution (ver despachar em whatsapp-despacho.ts).
 export const Route = createFileRoute("/api/public/hooks/whatsapp-despachar")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

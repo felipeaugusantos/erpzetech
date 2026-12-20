@@ -43,6 +43,7 @@ import { dateTimeBR } from "@/lib/format";
 import { ESPECIES, PORTES, idadeDoPet, rotulo } from "@/lib/pet";
 
 export const Route = createFileRoute("/_authenticated/clinica-atendimento")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
     agendamento:
       typeof search["agendamento"] === "string" ? (search["agendamento"] as string) : undefined,

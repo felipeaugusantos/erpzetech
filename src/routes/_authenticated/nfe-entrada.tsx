@@ -47,6 +47,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/nfe-entrada")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Importar XML da nota de entrada — EZRA ERP" },

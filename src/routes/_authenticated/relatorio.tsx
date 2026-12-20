@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/relatorio")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Relatório do sócio — EZRA ERP" },

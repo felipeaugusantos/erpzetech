@@ -17,6 +17,7 @@ import {
 } from "@/lib/pet-os";
 
 export const Route = createFileRoute("/_authenticated/pet-os-documento")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
     id: typeof search["id"] === "string" ? (search["id"] as string) : undefined,
   }),

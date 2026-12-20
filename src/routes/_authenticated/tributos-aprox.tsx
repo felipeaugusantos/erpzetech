@@ -33,6 +33,7 @@ import {
 import { useSessionData } from "@/hooks/useSessionData";
 
 export const Route = createFileRoute("/_authenticated/tributos-aprox")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Tributos aproximados — EZRA ERP" },

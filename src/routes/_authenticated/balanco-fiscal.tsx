@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/balanco-fiscal")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Balanço fiscal — EZRA ERP" },

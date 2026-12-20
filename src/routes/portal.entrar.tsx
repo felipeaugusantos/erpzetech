@@ -11,6 +11,7 @@ import { guardarCodigoDoConvite } from "@/lib/portal-sessao";
 import { codigoDoFragmento } from "@/lib/portal-tutor";
 
 export const Route = createFileRoute("/portal/entrar")({
+  staticData: { sitemap: false },
   ssr: false,
   head: () => ({
     meta: [{ title: "Entrar — Portal do tutor" }, { name: "robots", content: "noindex, nofollow" }],

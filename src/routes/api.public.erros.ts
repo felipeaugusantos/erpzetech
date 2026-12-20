@@ -12,6 +12,7 @@ function ipDe(request: Request): string {
 }
 
 export const Route = createFileRoute("/api/public/erros")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

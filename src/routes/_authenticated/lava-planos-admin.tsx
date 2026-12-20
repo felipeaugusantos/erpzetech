@@ -41,6 +41,7 @@ import {
 import { rotuloTipo, situacaoDaAssinatura } from "@/lib/lava-rapido";
 
 export const Route = createFileRoute("/_authenticated/lava-planos-admin")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Administração de planos e brindes do lava rápido — EZRA ERP" },

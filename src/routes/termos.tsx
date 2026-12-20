@@ -4,6 +4,7 @@ import { LegalDocumento } from "@/components/app/LegalDocumento";
 import { montarTermos } from "@/lib/legal";
 
 export const Route = createFileRoute("/termos")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Termos de Uso — EZRA ERP" },

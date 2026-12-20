@@ -51,6 +51,7 @@ import { Fidelidade, PlanoDialog } from "@/components/app/PlanosLava";
 import { formDoPlano, planoVazio, type FormPlano } from "@/lib/lava-planos-form";
 
 export const Route = createFileRoute("/_authenticated/lava-planos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Planos e fidelidade do lava rápido — EZRA ERP" },

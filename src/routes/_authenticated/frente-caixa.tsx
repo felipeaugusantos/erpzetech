@@ -37,6 +37,7 @@ import { avisoDepoisDoUso } from "@/lib/pet";
 import { erroDasLinhasCobradas } from "@/lib/pet-cobranca";
 
 export const Route = createFileRoute("/_authenticated/frente-caixa")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Frente de caixa — EZRA ERP" },

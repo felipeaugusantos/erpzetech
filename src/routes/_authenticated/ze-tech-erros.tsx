@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-erros")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Erros do sistema — EZRA" },

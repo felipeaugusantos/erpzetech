@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-clientes")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Clientes da EZRA — histórico e filiais" },

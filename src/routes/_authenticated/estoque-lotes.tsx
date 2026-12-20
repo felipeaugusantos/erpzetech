@@ -12,6 +12,7 @@ import { dateBR, num } from "@/lib/format";
 import { ROTULO_LOTES_CLINICA, ehEmpresaSoClinica } from "@/lib/ramo-clinica";
 
 export const Route = createFileRoute("/_authenticated/estoque-lotes")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Lotes e tonalidades — EZRA ERP" },

@@ -10,6 +10,7 @@ import { num } from "@/lib/format";
 import { lerRetrato, salvarRetrato, useOnline, type Retrato } from "@/lib/offline";
 
 export const Route = createFileRoute("/_authenticated/lotes-offline")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Lotes sem internet — EZRA ERP" },

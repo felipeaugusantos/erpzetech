@@ -37,6 +37,7 @@ import { brl, dateTimeBR, num } from "@/lib/format";
 import { custoDoKg, kgDosSacos, margemDoKg } from "@/lib/granel";
 
 export const Route = createFileRoute("/_authenticated/granel")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Venda a granel — EZRA ERP" },

@@ -35,6 +35,7 @@ import {
 } from "@/lib/internacao";
 
 export const Route = createFileRoute("/_authenticated/clinica-execucoes")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Mapa de execuções — EZRA ERP" },

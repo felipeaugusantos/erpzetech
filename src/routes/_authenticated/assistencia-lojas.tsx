@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/assistencia-lojas")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Assistência técnica por loja — EZRA ERP" },

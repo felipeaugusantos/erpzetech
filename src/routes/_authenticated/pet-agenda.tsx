@@ -56,6 +56,7 @@ import {
 } from "@/lib/pet";
 
 export const Route = createFileRoute("/_authenticated/pet-agenda")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Agenda do pet shop — EZRA ERP" },

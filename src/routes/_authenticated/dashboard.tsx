@@ -58,6 +58,7 @@ import { DashboardChartTooltip } from "@/components/app/DashboardChartTooltip";
 import { serieFaturamento } from "@/lib/dashboard-faturamento";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Dashboard — ERP Ze Tech" },

@@ -27,6 +27,7 @@ import {
 import { htmlTicketPesagem } from "@/lib/ticket-pesagem";
 
 export const Route = createFileRoute("/_authenticated/balanca")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Balança — EZRA ERP" },

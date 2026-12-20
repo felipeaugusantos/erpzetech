@@ -23,6 +23,7 @@ import { dateTimeBR } from "@/lib/format";
 import { periodoDoAtalho, type Periodo } from "@/lib/periodo";
 
 export const Route = createFileRoute("/_authenticated/clinica-fiscalizacao")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Fiscalização de controlados — ERP Ze Tech" },

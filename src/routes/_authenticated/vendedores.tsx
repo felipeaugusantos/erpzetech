@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/vendedores")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Cadastro de vendedores — EZRA ERP" },

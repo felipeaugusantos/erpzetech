@@ -593,3 +593,8 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 ## Ações rápidas e favoritos
 - [x] Ações rápidas no topo para nova venda, produto, cliente e pet/tutor, filtradas pelos acessos existentes.
 - [x] Favoritos pessoais por usuário/empresa neste navegador, sem dados de registros e sem liberar telas ocultas; persistência após recarregar, navegação e abertura dos três cadastros conferidas com sessão autorizada em computador/celular, sem salvar registros e sem erros de tela. Publicação não solicitada.
+
+## SEO — mapa de páginas públicas
+- [x] Manter a marca EZRA ERP na página inicial e no app instalável, conforme escolha do usuário; preferência registrada, sem renomear o site.
+- [x] Sitemap automático com início, funcionalidades, contato, termos e privacidade; áreas internas excluídas por ancestral, portais/acessos/endpoints fora. Três testes passaram; sitemap e robots conferidos no servidor atualizado, cinco páginas respondem 200; sem datas de alteração inventadas. Publicação não realizada nesta tarefa.
+- [x] Correção do aviso de sitemap registrada após conferir a resposta; aguarda reavaliação do scanner.

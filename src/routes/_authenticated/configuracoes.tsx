@@ -48,6 +48,7 @@ import { ConfigBoletosCnab } from "@/components/app/ConfigBoletosCnab";
 import { posicaoMenuEmpresa, type PosicaoMenu } from "@/lib/menu-posicao";
 
 export const Route = createFileRoute("/_authenticated/configuracoes")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Configurações — EZRA ERP" },

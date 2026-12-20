@@ -29,6 +29,7 @@ const WHATSAPP =
   "https://wa.me/5516988547561?text=Ol%C3%A1!%20Quero%20conhecer%20as%20fun%C3%A7%C3%B5es%20do%20EZRA%20ERP";
 
 export const Route = createFileRoute("/funcionalidades")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Funcionalidades do EZRA ERP — tudo o que o sistema faz" },

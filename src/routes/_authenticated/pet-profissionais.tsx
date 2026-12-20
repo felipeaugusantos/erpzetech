@@ -55,6 +55,7 @@ import {
 import { cpfValido } from "@/lib/nfce-consumidor";
 
 export const Route = createFileRoute("/_authenticated/pet-profissionais")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Profissionais do pet shop — EZRA ERP" },

@@ -13,6 +13,7 @@ import { num } from "@/lib/format";
 import { enderecoPedido, labelEntrega } from "@/lib/entrega";
 
 export const Route = createFileRoute("/_authenticated/entregas-motorista")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Entregas do motorista — EZRA ERP" },

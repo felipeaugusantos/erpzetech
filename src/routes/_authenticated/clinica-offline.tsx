@@ -75,6 +75,7 @@ import {
 } from "@/lib/visita";
 
 export const Route = createFileRoute("/_authenticated/clinica-offline")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Trabalho sem internet — EZRA ERP" },

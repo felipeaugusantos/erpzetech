@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/fluxo-caixa")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Fluxo de caixa — ERP Ze Tech" },

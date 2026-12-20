@@ -28,6 +28,7 @@ export const CONTATO = {
 };
 
 export const Route = createFileRoute("/contato")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Falar com o EZRA ERP — planos e demonstração" },

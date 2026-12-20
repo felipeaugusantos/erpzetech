@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/certificado-nfse")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Certificado digital e NFS-e — ERP Ze Tech" },

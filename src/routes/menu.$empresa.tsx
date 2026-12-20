@@ -7,6 +7,7 @@ import { buscarCardapioPublico } from "@/lib/cardapio-publico.functions";
 import { brl } from "@/lib/format";
 
 export const Route = createFileRoute("/menu/$empresa")({
+  staticData: { sitemap: false },
   loader: async ({ params }) => {
     const cardapio = await buscarCardapioPublico({ data: { slug: params.empresa } });
     if (!cardapio) throw notFound();

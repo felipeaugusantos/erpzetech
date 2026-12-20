@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/credito")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Crédito de clientes — EZRA ERP" },

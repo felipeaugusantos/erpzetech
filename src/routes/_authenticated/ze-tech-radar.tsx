@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-radar")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Radar de legislação — EZRA" },

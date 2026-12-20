@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/banco-movimentos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Movimentação bancária — EZRA ERP" },

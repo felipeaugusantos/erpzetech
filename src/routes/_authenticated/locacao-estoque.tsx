@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/locacao-estoque")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Estoque de equipamentos — EZRA ERP" },

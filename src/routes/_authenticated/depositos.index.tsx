@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/depositos/")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Depósitos — EZRA ERP" },

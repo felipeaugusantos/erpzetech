@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/clientes")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>): { editar?: string; criar?: boolean } => ({
     ...(typeof search["editar"] === "string" && search["editar"].trim()
       ? { editar: search["editar"].trim() }

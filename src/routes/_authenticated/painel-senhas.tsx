@@ -11,6 +11,7 @@ import { etapaSenha } from "@/lib/restaurante";
 import { CHAVE_REST, tabela, type Comanda, type ComandaItem } from "@/lib/restaurante-dados";
 
 export const Route = createFileRoute("/_authenticated/painel-senhas")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Painel de senhas — EZRA ERP" },

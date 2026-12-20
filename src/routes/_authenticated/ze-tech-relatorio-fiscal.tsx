@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/ze-tech-relatorio-fiscal")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Relatório fiscal por período — EZRA" },
