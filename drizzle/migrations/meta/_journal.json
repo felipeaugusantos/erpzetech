@@ -1373,6 +1373,13 @@
       "when": 1797715521863,
       "tag": "0195_login_propaganda_contagem_por_visitante",
       "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1797729862950,
+      "tag": "0196_seguranca_restaurante_modulo_suspensao",
+      "breakpoints": true
     }
   ]
 }

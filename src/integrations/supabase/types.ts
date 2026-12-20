@@ -21454,6 +21454,10 @@ export type Database = {
         }
         Returns: Json
       }
+      restaurante_liberado: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       restaurante_movimentar_insumos: {
         Args: { p_item_ids: string[]; p_sentido: string }
         Returns: undefined
