@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- payloads dinâmicos do emissor fiscal (ACBr) e cliente Supabase sem tipos */
 import { createServerFn } from "@tanstack/react-start";
+import { descricaoPagamento } from "./nfe-pagamento";
 import { requireSupabaseAuth } from "@/lib/auth-sem-contador";
 import { cnpjAlfaValido, limparDocumento } from "./cnpj-alfa.ts";
 import {
@@ -798,6 +799,11 @@ export const transmitirNfe = createServerFn({ method: "POST" })
             {
               indPag: primeiroPedido?.condicao_pagamento?.includes("prazo") ? 1 : 0,
               tPag: tPagDe(primeiroPedido?.forma_pagamento ?? null),
+              ...(() => {
+                const forma = primeiroPedido?.forma_pagamento ?? null;
+                const xPag = descricaoPagamento(tPagDe(forma), forma);
+                return xPag ? { xPag } : {};
+              })(),
               vPag: valorTotal,
             },
           ],
