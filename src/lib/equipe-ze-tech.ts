@@ -8,6 +8,14 @@ export function exigirAdminEquipe(userId: string, operador: unknown) {
     throw new Error("Somente o administrador da Ze Tech gerencia a equipe.");
 }
 
+/** Quem recebe os avisos do radar por WhatsApp é decisão só do administrador principal: os números saem pelo WhatsApp da equipe. */
+export function exigirAdminDosAvisos(userId: string, operador: unknown) {
+  if (userId !== ADMIN_EQUIPE_ZE_TECH || operador !== true)
+    throw new Error(
+      "Somente o administrador da Ze Tech define quem recebe os avisos e envia o teste.",
+    );
+}
+
 export function validarRemocaoEquipe(userId: string) {
   if (userId === ADMIN_EQUIPE_ZE_TECH)
     throw new Error("O acesso do administrador principal não pode ser removido.");

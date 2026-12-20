@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   ADMIN_EQUIPE_ZE_TECH,
   exigirAdminEquipe,
+  exigirAdminDosAvisos,
   validarRemocaoEquipe,
   cadastroEquipe,
 } from "../src/lib/equipe-ze-tech.ts";
@@ -33,4 +34,10 @@ test("conta nova exige senha com 12 caracteres, conta existente não altera senh
     cadastroEquipe.safeParse({ ...entrada, modo: "existente", senha: "" }).success,
     true,
   );
+});
+
+test("só o administrador principal define quem recebe os avisos do radar e envia o teste", () => {
+  assert.doesNotThrow(() => exigirAdminDosAvisos(ADMIN_EQUIPE_ZE_TECH, true));
+  assert.throws(() => exigirAdminDosAvisos("outro-operador", true));
+  assert.throws(() => exigirAdminDosAvisos(ADMIN_EQUIPE_ZE_TECH, false));
 });

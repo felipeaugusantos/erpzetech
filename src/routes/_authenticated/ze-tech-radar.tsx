@@ -68,8 +68,7 @@ type Avisos = {
 };
 type Canal = { situacao: string; erro: string | null };
 
-const mostrarNumero = (n: string) =>
-  n.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
+const mostrarNumero = (n: string) => n.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
 
 function resultadoDoCanal(nome: string, c: Canal) {
   if (c.situacao === "enviado") toast.success(`${nome}: aviso de teste enviado.`);
@@ -101,7 +100,9 @@ function AvisosDaEquipe({ avisos, aoSalvar }: { avisos: Avisos; aoSalvar: () => 
       toast.error(
         /Número inválido|no máximo/.test(e.message)
           ? "Confira os números: use DDD e número, um por linha, no máximo 10."
-          : "Não foi possível salvar os avisos.",
+          : /administrador da Ze Tech/.test(e.message)
+            ? e.message
+            : "Não foi possível salvar os avisos.",
       ),
   });
   const teste = useMutation({
@@ -110,7 +111,12 @@ function AvisosDaEquipe({ avisos, aoSalvar }: { avisos: Avisos; aoSalvar: () => 
       resultadoDoCanal("WhatsApp", r.whatsapp);
       resultadoDoCanal("E-mail", r.email);
     },
-    onError: () => toast.error("Não foi possível enviar o aviso de teste."),
+    onError: (e) =>
+      toast.error(
+        /administrador da Ze Tech/.test(e.message)
+          ? e.message
+          : "Não foi possível enviar o aviso de teste.",
+      ),
   });
 
   return (
@@ -125,7 +131,11 @@ function AvisosDaEquipe({ avisos, aoSalvar }: { avisos: Avisos; aoSalvar: () => 
       <div className="mt-4 grid gap-5 md:grid-cols-2">
         <div className="min-w-0 space-y-2">
           <div className="flex items-center gap-2">
-            <Switch id="aviso-whatsapp" checked={whatsappAtivo} onCheckedChange={setWhatsappAtivo} />
+            <Switch
+              id="aviso-whatsapp"
+              checked={whatsappAtivo}
+              onCheckedChange={setWhatsappAtivo}
+            />
             <Label htmlFor="aviso-whatsapp">Avisar por WhatsApp</Label>
           </div>
           <Label htmlFor="aviso-telefones" className="text-xs text-muted-foreground">

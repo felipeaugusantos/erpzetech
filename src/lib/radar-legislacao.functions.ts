@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/lib/auth-sem-contador";
+import { exigirAdminDosAvisos } from "@/lib/equipe-ze-tech";
 import { LIMITE_TELEFONES_AVISO, lerTelefonesDeAviso } from "@/lib/radar-legislacao";
 
 // Painel do radar de legislação: só a equipe Ze Tech. As tabelas são exclusivas da chave de serviço,
@@ -10,6 +11,12 @@ type Cliente = { rpc: (f: "eh_saas_operador") => PromiseLike<{ data: unknown; er
 async function exigirEquipe(supabase: unknown) {
   const acesso = await (supabase as Cliente).rpc("eh_saas_operador");
   if (acesso.error || acesso.data !== true) throw new Error("Área exclusiva da equipe Ze Tech.");
+}
+// Destinatários e envio de teste: só o administrador principal, para que nenhum outro operador
+// consiga mandar mensagem pelo WhatsApp da equipe a um número qualquer.
+async function exigirAdminAvisos(supabase: unknown, userId: string) {
+  const acesso = await (supabase as Cliente).rpc("eh_saas_operador");
+  exigirAdminDosAvisos(userId, acesso.error ? false : acesso.data);
 }
 
 export const consultarRadar = createServerFn({ method: "POST" })
@@ -74,7 +81,7 @@ export const salvarAvisosRadar = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await exigirEquipe(context.supabase);
+    await exigirAdminAvisos(context.supabase, context.userId);
     const { salvarConfigDosAvisos } = await import("@/lib/radar-legislacao.server");
     await salvarConfigDosAvisos(data, context.userId);
     return { ok: true };
@@ -83,7 +90,7 @@ export const salvarAvisosRadar = createServerFn({ method: "POST" })
 export const testarAvisosRadar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await exigirEquipe(context.supabase);
+    await exigirAdminAvisos(context.supabase, context.userId);
     const { enviarAvisoDeTeste } = await import("@/lib/radar-legislacao.server");
     return enviarAvisoDeTeste();
   });
