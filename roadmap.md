@@ -33,8 +33,8 @@ Decidido em 19/12: o ACBr Pro é pago e o Cloudflare do Lovable não envia certi
 - [x] Passo a passo de implantação do serviço de envio (`docs/implantacao-servico-envio.md`, com arquivos de systemd, nginx e ambiente em `servicos/sefaz-relay/implantacao/`); partida do serviço conferida localmente, não numa VPS
 - [x] Nota AUTORIZADA em homologação pela Sefaz-SP: Firmino Brindes, nº 000244, protocolo 135260011722492 (19/12). Endereço `envionfe.zeregistra.com.br` já aponta para a VPS (conferido nos servidores de nomes em 20/12).
 - [x] Painel de emissões (`/nfe-painel`): situações, movimento por dia, taxa de autorização, pendentes e últimas notas, atualizado a cada 30 s. 3 testes; tela conferida com a conta da Firmino.
-- [ ] Segunda nota de teste da Firmino (pedido nº 0003, R$ 624,00) está em rascunho: faltam CSOSN dos 5 produtos, NCM da Sacolinha Voil e inscrição estadual do cliente (ou indicação de não contribuinte): depende do usuário/contador.
-- [ ] Nota com CBS autorizada em homologação: empresa fictícia não é aceita pela Sefaz (o certificado tem de ser do CNPJ emitente) e a Firmino é MEI; aguarda decisão do usuário.
+- [ ] Segunda nota de teste da Firmino (pedido nº 0003, R$ 624,00): CSOSN 102 registrado e conferido nos cinco produtos e itens do rascunho, conforme resposta do usuário; Sacolinha Voil sem NCM informado, não inventar; indicação fiscal do cliente aguarda resposta.
+- [ ] Nota com CBS autorizada em homologação: usuário escolheu Firmino como Simples temporariamente, mas a leitura do emissor confirmou que Simples também não envia CBS. Regime MEI preservado; alternativa aguarda escolha do usuário.
 - [ ] Emissão e download do DANFE no site publicado: não conferidos (a sessão de teste só entra na pré-visualização).
 - [ ] Trocar o token do conector exposto no chat e desligar `SEFAZ_INSEGURO=1` na VPS: depende do usuário.
 - [ ] Cancelamento, carta de correção, inutilização, DANFE em PDF, contingência SVC, NFC-e e outras UFs no emissor próprio
