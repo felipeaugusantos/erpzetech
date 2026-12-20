@@ -479,7 +479,11 @@ async function enviarPorWhatsApp(texto: string, telefones: string[]): Promise<st
 }
 
 /** E-mail ao responsável pelo projeto (único destinatário possível sem domínio de e-mail próprio). */
-async function enviarPorEmail(assunto: string, texto: string, chave: string): Promise<string | null> {
+async function enviarPorEmail(
+  assunto: string,
+  texto: string,
+  chave: string,
+): Promise<string | null> {
   const { notifyOwner } = await import("@lovable.dev/email-js");
   const r = await notifyOwner(
     { subject: assunto, text: texto },
@@ -526,7 +530,11 @@ async function avisarPeloCanal(canal: Canal, cfg: ConfigAvisos): Promise<Resulta
       canal === "whatsapp"
         ? await enviarPorWhatsApp(texto, cfg.telefones)
         : // a chave repete enquanto o lote for o mesmo: uma nova tentativa não manda o e-mail duas vezes
-          await enviarPorEmail(assunto, texto, `radar-${ids[0]}-${ids.length}-${ids[ids.length - 1]}`);
+          await enviarPorEmail(
+            assunto,
+            texto,
+            `radar-${ids[0]}-${ids.length}-${ids[ids.length - 1]}`,
+          );
   } catch (e) {
     erro = (e as Error).message;
   }

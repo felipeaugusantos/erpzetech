@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { exigirOperadorShopee, liberacaoShopeeSchema, podeGerenciarShopee, preferenciasShopeeSchema, shopeeLiberada } from "../src/lib/shopee.ts";
+import {
+  exigirOperadorShopee,
+  liberacaoShopeeSchema,
+  podeGerenciarShopee,
+  preferenciasShopeeSchema,
+  shopeeLiberada,
+} from "../src/lib/shopee.ts";
 import { ehEmpresaPet, ehEmpresaSoClinica } from "../src/lib/ramo-clinica.ts";
 
 test("Shopee é adicional explícito, não incluído nos módulos atuais", () => {
@@ -26,17 +32,48 @@ test("liberação pela equipe exige verificação positiva e sem erro", () => {
 });
 test("preferências não aceitam conexão, preço nem empresa escolhida pelo cliente", () => {
   assert.equal(preferenciasShopeeSchema.safeParse({ estoque: true, pedidos: false }).success, true);
-  assert.equal(preferenciasShopeeSchema.safeParse({ estoque: true, pedidos: false, conectado: true }).success, false);
-  assert.equal(preferenciasShopeeSchema.safeParse({ estoque: true, pedidos: false, valor: 99 }).success, false);
-  assert.equal(preferenciasShopeeSchema.safeParse({ estoque: true, pedidos: false, empresaId: "11111111-1111-1111-1111-111111111111" }).success, false);
+  assert.equal(
+    preferenciasShopeeSchema.safeParse({ estoque: true, pedidos: false, conectado: true }).success,
+    false,
+  );
+  assert.equal(
+    preferenciasShopeeSchema.safeParse({ estoque: true, pedidos: false, valor: 99 }).success,
+    false,
+  );
+  assert.equal(
+    preferenciasShopeeSchema.safeParse({
+      estoque: true,
+      pedidos: false,
+      empresaId: "11111111-1111-1111-1111-111111111111",
+    }).success,
+    false,
+  );
 });
 test("liberação valida empresa e escolha booleana", () => {
-  assert.equal(liberacaoShopeeSchema.safeParse({ empresaId: "11111111-1111-1111-1111-111111111111", liberado: true }).success, true);
-  assert.equal(liberacaoShopeeSchema.safeParse({ empresaId: "invalido", liberado: true }).success, false);
-  assert.equal(liberacaoShopeeSchema.safeParse({ empresaId: "11111111-1111-1111-1111-111111111111", liberado: "sim" }).success, false);
+  assert.equal(
+    liberacaoShopeeSchema.safeParse({
+      empresaId: "11111111-1111-1111-1111-111111111111",
+      liberado: true,
+    }).success,
+    true,
+  );
+  assert.equal(
+    liberacaoShopeeSchema.safeParse({ empresaId: "invalido", liberado: true }).success,
+    false,
+  );
+  assert.equal(
+    liberacaoShopeeSchema.safeParse({
+      empresaId: "11111111-1111-1111-1111-111111111111",
+      liberado: "sim",
+    }).success,
+    false,
+  );
 });
 test("contratar Shopee não muda o painel pet nem o contrato só clínica", () => {
-  const empresa = { ramo_atividade: "clinica", modulos_liberados: ["clinica", "sem_petshop", "shopee"] };
+  const empresa = {
+    ramo_atividade: "clinica",
+    modulos_liberados: ["clinica", "sem_petshop", "shopee"],
+  };
   assert.equal(ehEmpresaSoClinica(empresa), true);
   assert.equal(ehEmpresaPet(empresa), true);
   assert.equal(ehEmpresaPet({ modulos_liberados: ["petshop", "shopee"] }), true);

@@ -104,7 +104,7 @@ it("abre o arquivo ativo da consulta mesmo sem exames com resultados, sem oferec
       await new Promise((r) => setTimeout(r, 30));
     });
     expect(rpc).toHaveBeenCalledWith("clinica_anexo_abrir", { p_id: "arquivo-ativo" });
-    expect(createSignedUrl).toHaveBeenCalledWith("privado/ultrassom.pdf", 120);
+    expect(createSignedUrl).toHaveBeenCalledWith("privado/ultrassom.pdf", 10);
     expect(janela.location.href).toBe("https://example.com/arquivo.pdf");
   } finally {
     await act(async () => tela?.unmount());

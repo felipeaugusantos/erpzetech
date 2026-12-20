@@ -216,9 +216,7 @@ function Delivery() {
         </p>
       )}
 
-      {entregadores && (
-        <EntregadoresDialog roles={roles} onFechar={() => setEntregadores(false)} />
-      )}
+      {entregadores && <EntregadoresDialog roles={roles} onFechar={() => setEntregadores(false)} />}
 
       {novo && (
         <NovoDeliveryDialog

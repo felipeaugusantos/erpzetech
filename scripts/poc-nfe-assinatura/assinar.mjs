@@ -18,9 +18,15 @@ const asn1 = forge.pkcs12.toPkcs12Asn1(par.privateKey, [cert], "senha123", { alg
 const pfxB64 = forge.util.encode64(forge.asn1.toDer(asn1).getBytes());
 
 // ---------- 2. Relê o .pfx como o sistema faria ----------
-const pfx = forge.pkcs12.pkcs12FromAsn1(forge.asn1.fromDer(forge.util.decode64(pfxB64)), true, "senha123");
+const pfx = forge.pkcs12.pkcs12FromAsn1(
+  forge.asn1.fromDer(forge.util.decode64(pfxB64)),
+  true,
+  "senha123",
+);
 const certBag = pfx.getBags({ bagType: forge.pki.oids.certBag })[forge.pki.oids.certBag][0].cert;
-const keyBag = pfx.getBags({ bagType: forge.pki.oids.pkcs8ShroudedKeyBag })[forge.pki.oids.pkcs8ShroudedKeyBag][0].key;
+const keyBag = pfx.getBags({ bagType: forge.pki.oids.pkcs8ShroudedKeyBag })[
+  forge.pki.oids.pkcs8ShroudedKeyBag
+][0].key;
 
 // ---------- 3. XML da nota (esqueleto, sem espaços entre tags como exige a Sefaz) ----------
 const chave = "35261211222333000181550010000000011000000019";
@@ -34,7 +40,8 @@ const infNFe =
 // C14N 1.0 do infNFe: o elemento herda o xmlns do <NFe>, e a forma canônica o declara nele.
 const infNFeC14n = infNFe.replace("<infNFe ", `<infNFe xmlns="${NS}" `);
 
-const sha1B64 = (s) => forge.util.encode64(forge.md.sha1.create().update(forge.util.encodeUtf8(s)).digest().getBytes());
+const sha1B64 = (s) =>
+  forge.util.encode64(forge.md.sha1.create().update(forge.util.encodeUtf8(s)).digest().getBytes());
 const digest = sha1B64(infNFeC14n);
 
 const DS = "http://www.w3.org/2000/09/xmldsig#";
@@ -66,4 +73,6 @@ writeFileSync("cert.pem", forge.pki.certificateToPem(certBag));
 writeFileSync("signedinfo.c14n", signedInfoC14n);
 writeFileSync("infnfe.c14n", infNFeC14n);
 writeFileSync("assinatura.bin", Buffer.from(assinatura, "base64"));
-console.log(`assinatura RSA-SHA1 em ${ms.toFixed(1)} ms; XML ${xml.length} bytes; digest ${digest}`);
+console.log(
+  `assinatura RSA-SHA1 em ${ms.toFixed(1)} ms; XML ${xml.length} bytes; digest ${digest}`,
+);

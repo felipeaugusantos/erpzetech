@@ -11,9 +11,11 @@ export const Route = createFileRoute("/api/public/shopee/retorno")({
         const code = url.searchParams.get("code") ?? "";
         const shopId = Number(url.searchParams.get("shop_id"));
         const estado = url.searchParams.get("estado") ?? "";
-        if (!/^[A-Za-z0-9]{8,128}$/.test(code) || !Number.isSafeInteger(shopId) || shopId <= 0) return destino("shopee=erro");
+        if (!/^[A-Za-z0-9]{8,128}$/.test(code) || !Number.isSafeInteger(shopId) || shopId <= 0)
+          return destino("shopee=erro");
         try {
-          const { credenciaisShopee, concluirAutorizacao } = await import("@/lib/shopee-api.server");
+          const { credenciaisShopee, concluirAutorizacao } =
+            await import("@/lib/shopee-api.server");
           const { lerEstado } = await import("@/lib/shopee-api");
           const dono = await lerEstado(credenciaisShopee().chave, estado);
           if (!dono) return destino("shopee=expirado");

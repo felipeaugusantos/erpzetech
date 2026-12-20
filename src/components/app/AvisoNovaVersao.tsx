@@ -48,7 +48,11 @@ export function AvisoNovaVersao() {
         ))}
       </div>
       {NOVIDADES.length > 1 && !verTudo && (
-        <button type="button" className="mt-2 text-xs text-primary underline" onClick={() => setVerTudo(true)}>
+        <button
+          type="button"
+          className="mt-2 text-xs text-primary underline"
+          onClick={() => setVerTudo(true)}
+        >
           Ver todas as novidades
         </button>
       )}

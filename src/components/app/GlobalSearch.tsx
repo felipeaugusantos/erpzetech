@@ -59,8 +59,19 @@ export function GlobalSearch({
           .limit(5),
         supabase.from("obras").select("id, nome").ilike("nome", like).limit(5),
         veClinica
-          ? supabase.from("pets").select("id, nome, especie, cliente:clientes(nome)").ilike("nome", like).limit(5)
-          : Promise.resolve({ data: [] as { id: string; nome: string; especie: string; cliente: { nome: string } | null }[] }),
+          ? supabase
+              .from("pets")
+              .select("id, nome, especie, cliente:clientes(nome)")
+              .ilike("nome", like)
+              .limit(5)
+          : Promise.resolve({
+              data: [] as {
+                id: string;
+                nome: string;
+                especie: string;
+                cliente: { nome: string } | null;
+              }[],
+            }),
       ]);
       return {
         clientes: clientes.data ?? [],

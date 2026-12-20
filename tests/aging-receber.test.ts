@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { diasAtraso, faixaDoAtraso, montarAging, telefoneWhatsApp, mensagemCobranca } from "../src/lib/aging-receber.ts";
+import {
+  diasAtraso,
+  faixaDoAtraso,
+  montarAging,
+  telefoneWhatsApp,
+  mensagemCobranca,
+} from "../src/lib/aging-receber.ts";
 
 test("faixas de atraso", () => {
   assert.equal(diasAtraso("2026-11-30", "2026-12-07"), 7);
@@ -35,5 +41,14 @@ test("telefone para WhatsApp", () => {
 });
 
 test("mensagem cita atraso", () => {
-  assert.match(mensagemCobranca({ cliente: "Ana Souza", valor: "R$ 10,00", vencimento: "01/12/2026", descricao: "Venda", dias: 1 }), /Olá, Ana!.*1 dia em atraso/);
+  assert.match(
+    mensagemCobranca({
+      cliente: "Ana Souza",
+      valor: "R$ 10,00",
+      vencimento: "01/12/2026",
+      descricao: "Venda",
+      dias: 1,
+    }),
+    /Olá, Ana!.*1 dia em atraso/,
+  );
 });

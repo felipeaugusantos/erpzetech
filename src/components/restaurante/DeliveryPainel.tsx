@@ -223,7 +223,9 @@ export function DeliveryPainel({
               <Button
                 size="sm"
                 disabled={
-                  etapa !== "pronto" || avancar.isPending || (entregadores.length > 0 && !entregadorId)
+                  etapa !== "pronto" ||
+                  avancar.isPending ||
+                  (entregadores.length > 0 && !entregadorId)
                 }
                 title={etapa !== "pronto" ? "Falta enviar ou preparar itens" : undefined}
                 onClick={() => avancar.mutate({ para: "saiu" })}

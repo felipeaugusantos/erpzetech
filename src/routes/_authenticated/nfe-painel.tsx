@@ -220,8 +220,9 @@ function PainelEmissoes() {
         <div className="panel mb-5 flex items-start gap-2 bg-warning/5 p-3 text-sm">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning-foreground" />
           <p>
-            {num(emTeste, 0)} {emTeste === 1 ? "nota do período foi feita" : "notas do período foram feitas"}{" "}
-            em ambiente de teste (homologação) e não {emTeste === 1 ? "tem" : "têm"} valor fiscal.
+            {num(emTeste, 0)}{" "}
+            {emTeste === 1 ? "nota do período foi feita" : "notas do período foram feitas"} em
+            ambiente de teste (homologação) e não {emTeste === 1 ? "tem" : "têm"} valor fiscal.
           </p>
         </div>
       )}
@@ -325,7 +326,10 @@ function PainelEmissoes() {
                       <div className="bg-success" style={{ width: pct(d.autorizadas) }} />
                       <div className="bg-destructive" style={{ width: pct(d.rejeitadas) }} />
                       <div className="bg-primary/40" style={{ width: pct(d.pendentes) }} />
-                      <div className="bg-muted-foreground/40" style={{ width: pct(d.canceladas) }} />
+                      <div
+                        className="bg-muted-foreground/40"
+                        style={{ width: pct(d.canceladas) }}
+                      />
                     </div>
                     <span className="text-numeric whitespace-nowrap text-right">
                       {num(total, 0)} · {brl(d.valor)}
@@ -420,7 +424,9 @@ function TabelaNotas({ linhas, comMotivo = false }: { linhas: Linha[]; comMotivo
                   {n.mensagem ?? "—"}
                 </TableCell>
               )}
-              <TableCell className="text-right text-numeric">{brl(Number(n.valor_total ?? 0))}</TableCell>
+              <TableCell className="text-right text-numeric">
+                {brl(Number(n.valor_total ?? 0))}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

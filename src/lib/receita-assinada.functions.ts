@@ -16,12 +16,24 @@ type Cliente = {
 export const conferirReceitaAssinada = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
-    z.object({ caminho: z.string().min(10).max(300).regex(/^[0-9a-f-]+\/[0-9a-f-]+\/[0-9a-f-]+\.pdf$/i) }).strict().parse(d),
+    z
+      .object({
+        caminho: z
+          .string()
+          .min(10)
+          .max(300)
+          .regex(/^[0-9a-f-]+\/[0-9a-f-]+\/[0-9a-f-]+\.pdf$/i),
+      })
+      .strict()
+      .parse(d),
   )
   .handler(async ({ data, context }) => {
-    const pode = await (context.supabase as unknown as Cliente).rpc("_clinica_assinada_pode_enviar", {
-      p_caminho: data.caminho,
-    });
+    const pode = await (context.supabase as unknown as Cliente).rpc(
+      "_clinica_assinada_pode_enviar",
+      {
+        p_caminho: data.caminho,
+      },
+    );
     if (pode.error || pode.data !== true) throw new Error("Arquivo inválido");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const arq = await supabaseAdmin.storage.from(BUCKET).download(data.caminho);

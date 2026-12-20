@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { primeiroDiaDoMes, propagandasNoAr, situacaoDaPropaganda, taxaDeCliques } from "../src/lib/propagandas-login.ts";
+import {
+  primeiroDiaDoMes,
+  propagandasNoAr,
+  situacaoDaPropaganda,
+  taxaDeCliques,
+} from "../src/lib/propagandas-login.ts";
 
 test("anúncio só fica no ar entre a data de início e a de fim, contando as duas", () => {
   const p = { ativo: true, inicio: "2026-12-10", fim: "2026-12-20" };
@@ -11,8 +16,14 @@ test("anúncio só fica no ar entre a data de início e a de fim, contando as du
 });
 
 test("sem data de fim o anúncio continua no ar; desligado nunca aparece", () => {
-  assert.equal(situacaoDaPropaganda({ ativo: true, inicio: "2026-01-01", fim: null }, "2030-01-01"), "no_ar");
-  assert.equal(situacaoDaPropaganda({ ativo: false, inicio: "2026-01-01", fim: null }, "2026-06-01"), "desligada");
+  assert.equal(
+    situacaoDaPropaganda({ ativo: true, inicio: "2026-01-01", fim: null }, "2030-01-01"),
+    "no_ar",
+  );
+  assert.equal(
+    situacaoDaPropaganda({ ativo: false, inicio: "2026-01-01", fim: null }, "2026-06-01"),
+    "desligada",
+  );
 });
 
 test("rodízio traz só os anúncios no ar, na ordem cadastrada", () => {
@@ -24,7 +35,10 @@ test("rodízio traz só os anúncios no ar, na ordem cadastrada", () => {
     { ...base, id: "b", ordem: 1, created_at: "2026-12-02T10:00:00Z" },
     { ...base, id: "off", ordem: 0, ativo: false },
   ];
-  assert.deepEqual(propagandasNoAr(lista, "2026-12-17").map((p) => p.id), ["a", "b", "c"]);
+  assert.deepEqual(
+    propagandasNoAr(lista, "2026-12-17").map((p) => p.id),
+    ["a", "b", "c"],
+  );
 });
 
 test("taxa de cliques é cliques a cada 100 exibições; sem exibição não há taxa", () => {

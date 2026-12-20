@@ -14,6 +14,8 @@ test("PDF sem assinatura digital é recusado", () => {
 test("PDF com campo de assinatura preenchido é aceito", () => {
   const sig =
     "<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /ETSI.CAdES.detached " +
-    "/ByteRange [0 1200 9400 300] /Contents <" + "3082AB".repeat(400) + "> >>";
+    "/ByteRange [0 1200 9400 300] /Contents <" +
+    "3082AB".repeat(400) +
+    "> >>";
   assert.equal(pdfTemAssinaturaDigital(bytes(corpo + sig)), true);
 });

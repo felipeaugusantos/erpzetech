@@ -1,13 +1,41 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gerarRemessa, lerRetorno, itemBaixa, seuNumeroDoTitulo, chaveDoRetorno } from "../src/lib/cnab240.ts";
+import {
+  gerarRemessa,
+  lerRetorno,
+  itemBaixa,
+  seuNumeroDoTitulo,
+  chaveDoRetorno,
+} from "../src/lib/cnab240.ts";
 
-const empresa = { bancoCodigo: "756", agencia: "3040", conta: "12345", contaDv: "6", convenio: "998877", cnpj: "13.322.613/0001-97", nome: "Firmino Brindes", nsa: 1 };
-const titulo = { id: "a1b2c3d4-e5f6-4711-8899-aabbccddeeff", vencimento: "2026-12-20", emissao: "2026-12-07", valor: 150.5,
-  sacado: { nome: "João da Silva", documento: "123.456.789-09", cep: "14010-000", cidade: "Ribeirão Preto", uf: "SP" } };
+const empresa = {
+  bancoCodigo: "756",
+  agencia: "3040",
+  conta: "12345",
+  contaDv: "6",
+  convenio: "998877",
+  cnpj: "13.322.613/0001-97",
+  nome: "Firmino Brindes",
+  nsa: 1,
+};
+const titulo = {
+  id: "a1b2c3d4-e5f6-4711-8899-aabbccddeeff",
+  vencimento: "2026-12-20",
+  emissao: "2026-12-07",
+  valor: 150.5,
+  sacado: {
+    nome: "João da Silva",
+    documento: "123.456.789-09",
+    cep: "14010-000",
+    cidade: "Ribeirão Preto",
+    uf: "SP",
+  },
+};
 
 test("remessa tem registros de 240 posições e totais do lote", () => {
-  const l = gerarRemessa(empresa, [titulo], new Date("2026-12-07T12:00:00Z")).split("\r\n").filter(Boolean);
+  const l = gerarRemessa(empresa, [titulo], new Date("2026-12-07T12:00:00Z"))
+    .split("\r\n")
+    .filter(Boolean);
   assert.equal(l.length, 6);
   for (const r of l) assert.equal(r.length, 240);
   assert.equal(l[2]!.slice(13, 14), "P");
@@ -18,15 +46,34 @@ test("remessa tem registros de 240 posições e totais do lote", () => {
 });
 
 test("remessa recusa sacado sem CPF/CNPJ e empresa sem convênio", () => {
-  assert.throws(() => gerarRemessa(empresa, [{ ...titulo, sacado: { nome: "X", documento: "" } }]), /CPF\/CNPJ/);
+  assert.throws(
+    () => gerarRemessa(empresa, [{ ...titulo, sacado: { nome: "X", documento: "" } }]),
+    /CPF\/CNPJ/,
+  );
   assert.throws(() => gerarRemessa({ ...empresa, convenio: " " }, [titulo]), /convênio/);
 });
 
 function retorno(mov: string, pago: string, juros: string) {
   const r = (s: string) => s.padEnd(240, " ");
   const h = r("75600000" + " ".repeat(134) + "2");
-  const t = "7560001300001T " + mov + " ".repeat(20) + "00000000000000000001" + " " + seuNumeroDoTitulo(titulo.id) + "20122026" + "000000000015050";
-  const u = "7560001300002U " + mov + juros + "0".repeat(45) + pago + pago + " ".repeat(30) + "1812202619122026";
+  const t =
+    "7560001300001T " +
+    mov +
+    " ".repeat(20) +
+    "00000000000000000001" +
+    " " +
+    seuNumeroDoTitulo(titulo.id) +
+    "20122026" +
+    "000000000015050";
+  const u =
+    "7560001300002U " +
+    mov +
+    juros +
+    "0".repeat(45) +
+    pago +
+    pago +
+    " ".repeat(30) +
+    "1812202619122026";
   return [h, r(t), r(u)].join("\r\n");
 }
 
@@ -56,7 +103,15 @@ test("mesmo arquivo gera a mesma chave", async () => {
 });
 
 test("remessa aplica carteira, espécie, aceite, juros, protesto e baixa da configuração", () => {
-  const cfg = { ...empresa, carteira: "2", especie: "04", aceite: "A" as const, jurosMes: 2.5, diasProtesto: 5, diasBaixa: 30 };
+  const cfg = {
+    ...empresa,
+    carteira: "2",
+    especie: "04",
+    aceite: "A" as const,
+    jurosMes: 2.5,
+    diasProtesto: 5,
+    diasBaixa: 30,
+  };
   const p = gerarRemessa(cfg, [titulo], new Date("2026-12-07T12:00:00Z")).split("\r\n")[2]!;
   assert.equal(p.slice(57, 58), "2");
   assert.equal(p.slice(106, 108), "04");
@@ -65,7 +120,9 @@ test("remessa aplica carteira, espécie, aceite, juros, protesto e baixa da conf
   assert.equal(p.slice(126, 141), "000000000000250");
   assert.equal(p.slice(220, 223), "105");
   assert.equal(p.slice(223, 227), "1030");
-  const padrao = gerarRemessa(empresa, [titulo], new Date("2026-12-07T12:00:00Z")).split("\r\n")[2]!;
+  const padrao = gerarRemessa(empresa, [titulo], new Date("2026-12-07T12:00:00Z")).split(
+    "\r\n",
+  )[2]!;
   assert.equal(padrao.slice(117, 118), "3");
   assert.equal(padrao.slice(220, 227), "3000000");
 });

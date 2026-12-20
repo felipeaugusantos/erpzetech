@@ -15,15 +15,19 @@ export function exigirOperadorShopee(operador: unknown, erro: unknown): void {
   if (erro || operador !== true) throw new Error("Área exclusiva da equipe Ze Tech.");
 }
 
-export const liberacaoShopeeSchema = z.object({
-  empresaId: z.guid(),
-  liberado: z.boolean(),
-}).strict();
+export const liberacaoShopeeSchema = z
+  .object({
+    empresaId: z.guid(),
+    liberado: z.boolean(),
+  })
+  .strict();
 
-export const preferenciasShopeeSchema = z.object({
-  estoque: z.boolean(),
-  pedidos: z.boolean(),
-}).strict();
+export const preferenciasShopeeSchema = z
+  .object({
+    estoque: z.boolean(),
+    pedidos: z.boolean(),
+  })
+  .strict();
 
 export function contatoShopee(empresa: string): string {
   const texto = `Olá! Quero contratar o módulo adicional Shopee para a empresa ${empresa}. Gostaria de saber os valores e as condições de ativação.`;

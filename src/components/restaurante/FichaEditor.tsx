@@ -8,7 +8,13 @@ import { Input } from "@/components/ui/input";
 import { useCardapio } from "@/hooks/useCardapio";
 import { useFichaTecnica } from "@/hooks/useFichaTecnica";
 import { brl } from "@/lib/format";
-import { consumoReal, custoDoPrato, custoExtraDoPrato, faixaCmv, margemDoPrato } from "@/lib/ficha-tecnica";
+import {
+  consumoReal,
+  custoDoPrato,
+  custoExtraDoPrato,
+  faixaCmv,
+  margemDoPrato,
+} from "@/lib/ficha-tecnica";
 import { CHAVE_REST, tabela, type FichaTecnica } from "@/lib/restaurante-dados";
 
 const paraNumero = (v: string) => Number(v.replace(",", ".")) || 0;
@@ -103,7 +109,9 @@ export function FichaEditor({
   const extra = item ? custoExtraDoPrato(item) : 0;
   const salvarExtra = useMutation({
     mutationFn: async (dados: Record<string, number>) => {
-      const r = await tabela("cardapio_itens").update(dados as never).eq("id", alvo.id);
+      const r = await tabela("cardapio_itens")
+        .update(dados as never)
+        .eq("id", alvo.id);
       if (r.error) throw new Error(r.error.message);
     },
     onSuccess: atualizar,

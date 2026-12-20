@@ -8,7 +8,14 @@ export const SHOPEE_HOST = "https://partner.shopeemobile.com";
 export const URL_WEBHOOK_SHOPEE_PADRAO = "https://erpzetech.lovable.app/api/public/webhooks/shopee";
 
 /** Status em que o pedido já está pago e pode virar venda. */
-const STATUS_PAGOS = new Set(["READY_TO_SHIP", "PROCESSED", "RETRY_SHIP", "SHIPPED", "TO_CONFIRM_RECEIVE", "COMPLETED"]);
+const STATUS_PAGOS = new Set([
+  "READY_TO_SHIP",
+  "PROCESSED",
+  "RETRY_SHIP",
+  "SHIPPED",
+  "TO_CONFIRM_RECEIVE",
+  "COMPLETED",
+]);
 const STATUS_CANCELADOS = new Set(["CANCELLED", "IN_CANCEL", "TO_RETURN"]);
 
 export function pedidoPago(status: string): boolean {
@@ -44,7 +51,12 @@ export function assinarChamada(
 }
 
 /** Push da Shopee: cabeçalho Authorization = HMAC-SHA256(partner_key, url + "|" + corpo). */
-export async function pushValido(chave: string, url: string, corpo: string, autorizacao: string | null): Promise<boolean> {
+export async function pushValido(
+  chave: string,
+  url: string,
+  corpo: string,
+  autorizacao: string | null,
+): Promise<boolean> {
   if (!chave || !autorizacao) return false;
   const esperada = await calcularHmac(chave, `${url}|${corpo}`);
   return compararSeguro(esperada, autorizacao.trim().toLowerCase());
@@ -60,18 +72,33 @@ export function lerPushPedido(payload: unknown): PushPedido | null {
   const shopId = Number(p.shop_id);
   const orderSn = typeof p.data["ordersn"] === "string" ? p.data["ordersn"] : "";
   const status = typeof p.data["status"] === "string" ? p.data["status"] : "";
-  if (!Number.isSafeInteger(shopId) || shopId <= 0 || !/^[A-Za-z0-9]{6,40}$/.test(orderSn) || !/^[A-Z_]{3,30}$/.test(status)) return null;
+  if (
+    !Number.isSafeInteger(shopId) ||
+    shopId <= 0 ||
+    !/^[A-Za-z0-9]{6,40}$/.test(orderSn) ||
+    !/^[A-Z_]{3,30}$/.test(status)
+  )
+    return null;
   return { shopId, orderSn, status, atualizado: Number(p.data["update_time"]) || 0 };
 }
 
 /** Estado do OAuth: empresa.usuario.expiração.assinatura — impede que outra empresa receba a loja. */
-export async function criarEstado(chave: string, empresaId: string, usuarioId: string, agoraMs = Date.now()): Promise<string> {
+export async function criarEstado(
+  chave: string,
+  empresaId: string,
+  usuarioId: string,
+  agoraMs = Date.now(),
+): Promise<string> {
   const exp = Math.floor(agoraMs / 1000) + 15 * 60;
   const base = `${empresaId}.${usuarioId}.${exp}`;
   return `${base}.${await calcularHmac(chave, `estado:${base}`)}`;
 }
 
-export async function lerEstado(chave: string, estado: string, agoraMs = Date.now()): Promise<{ empresaId: string; usuarioId: string } | null> {
+export async function lerEstado(
+  chave: string,
+  estado: string,
+  agoraMs = Date.now(),
+): Promise<{ empresaId: string; usuarioId: string } | null> {
   const partes = estado.split(".");
   if (partes.length !== 4) return null;
   const [empresaId, usuarioId, exp, sig] = partes as [string, string, string, string];

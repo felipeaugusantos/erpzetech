@@ -35,7 +35,10 @@ const req = https.request(
     res.on("data", (d) => (texto += d));
     res.on("end", () => {
       console.log("HTTP", res.statusCode);
-      console.log(texto.match(/<cStat>(\d+)<\/cStat>/)?.[0] ?? "", texto.match(/<xMotivo>.*?<\/xMotivo>/)?.[0] ?? texto.slice(0, 500));
+      console.log(
+        texto.match(/<cStat>(\d+)<\/cStat>/)?.[0] ?? "",
+        texto.match(/<xMotivo>.*?<\/xMotivo>/)?.[0] ?? texto.slice(0, 500),
+      );
     });
   },
 );

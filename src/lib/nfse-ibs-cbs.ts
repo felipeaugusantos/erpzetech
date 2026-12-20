@@ -36,7 +36,8 @@ export function ibsCbsDaNfse(e: {
       baseCalculo: e.baseCalculo,
       ano: Number(e.competencia.slice(0, 4)),
     });
-    if (!r.grupo) return { exigido: true, ok: false, aviso: `CST ${cst} não leva o grupo IBS/CBS.` };
+    if (!r.grupo)
+      return { exigido: true, ok: false, aviso: `CST ${cst} não leva o grupo IBS/CBS.` };
     return { exigido: true, ok: true, resultado: r };
   } catch (erro) {
     const motivo = erro instanceof Error ? erro.message : "cálculo indisponível";

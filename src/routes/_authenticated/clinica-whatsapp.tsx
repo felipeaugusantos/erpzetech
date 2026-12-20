@@ -13,7 +13,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -185,10 +191,15 @@ function WhatsAppClinica() {
   }, [config]);
   const horario = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc("clinica_wa_horario_salvar", { p_minutos: Number(minutosRetorno) });
+      const { error } = await supabase.rpc("clinica_wa_horario_salvar", {
+        p_minutos: Number(minutosRetorno),
+      });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Lembrete por horário salvo."); refresh(); },
+    onSuccess: () => {
+      toast.success("Lembrete por horário salvo.");
+      refresh();
+    },
     onError: (e: Error) => toast.error(e.message),
   });
   useEffect(() => {
@@ -242,7 +253,16 @@ function WhatsAppClinica() {
       <PageHeader
         title="WhatsApp da clínica"
         description="Lembretes de vacina e de retorno enviados pelo sistema, na mesma conexão de WhatsApp da empresa. Use um número só da clínica: a conexão é pelo WhatsApp Web, não oficial, e o WhatsApp pode restringir números que enviam em excesso."
-        actions={<Button variant="outline" asChild><Link to="/clinica-lembretes" search={{ inicio: "", fim: "", status: "todos", pagina: 1 }}>Lembretes enviados</Link></Button>}
+        actions={
+          <Button variant="outline" asChild>
+            <Link
+              to="/clinica-lembretes"
+              search={{ inicio: "", fim: "", status: "todos", pagina: 1 }}
+            >
+              Lembretes enviados
+            </Link>
+          </Button>
+        }
       />
 
       <div className="panel mb-6 max-w-2xl space-y-3 p-4">
@@ -308,8 +328,9 @@ function WhatsAppClinica() {
         <p className="text-xs text-muted-foreground">
           Envia sozinho entre 8h e 20h, com uma pausa entre as mensagens. Tutor que não aceita
           mensagens ou que responde SAIR não recebe. A vacina já agendada não gera lembrete, e o
-          lembrete enviado tira o pet da lista manual de reforços. A mensagem que a clínica salvar sai
-          exatamente como escrita: use {"{hora}"} para o horário e, se quiser, avise como parar de receber.
+          lembrete enviado tira o pet da lista manual de reforços. A mensagem que a clínica salvar
+          sai exatamente como escrita: use {"{hora}"} para o horário e, se quiser, avise como parar
+          de receber.
         </p>
         {[
           {
@@ -342,8 +363,14 @@ function WhatsAppClinica() {
           <h3 className="text-xs font-semibold">Regras de envio</h3>
           <div className="space-y-2 border-b pb-3">
             <Label htmlFor="retorno-minutos">Consulta agendada: antecedência do lembrete</Label>
-            <Select value={minutosRetorno} onValueChange={setMinutosRetorno} disabled={!podeRegras || horario.isPending}>
-              <SelectTrigger id="retorno-minutos"><SelectValue /></SelectTrigger>
+            <Select
+              value={minutosRetorno}
+              onValueChange={setMinutosRetorno}
+              disabled={!podeRegras || horario.isPending}
+            >
+              <SelectTrigger id="retorno-minutos">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="120">2 horas antes</SelectItem>
                 <SelectItem value="90">1 hora e 30 minutos antes</SelectItem>
@@ -351,8 +378,21 @@ function WhatsAppClinica() {
                 <SelectItem value="0">Desligado</SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">Também aos sábados, domingos e segundas-feiras, entre 8h e 20h (Brasília). Verificação a cada 5 minutos; o envio depende da conexão e pode atrasar. Consultas sem horário mantêm o aviso por data.</p>
-            {podeRegras && <Button size="sm" variant="outline" disabled={estado !== "conectada" || horario.isPending} onClick={() => horario.mutate()}>{horario.isPending ? "Salvando…" : "Salvar antecedência"}</Button>}
+            <p className="text-xs text-muted-foreground">
+              Também aos sábados, domingos e segundas-feiras, entre 8h e 20h (Brasília). Verificação
+              a cada 5 minutos; o envio depende da conexão e pode atrasar. Consultas sem horário
+              mantêm o aviso por data.
+            </p>
+            {podeRegras && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={estado !== "conectada" || horario.isPending}
+                onClick={() => horario.mutate()}
+              >
+                {horario.isPending ? "Salvando…" : "Salvar antecedência"}
+              </Button>
+            )}
           </div>
           <div className="grid items-end gap-3 sm:grid-cols-3">
             {[

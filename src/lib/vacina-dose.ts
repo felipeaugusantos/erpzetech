@@ -7,7 +7,10 @@ export const DOSES_APLICACAO = [
 ] as const;
 
 /** Omissão preserva a sequência anterior; seleção explícita registra a dose informada pelo veterinário. */
-export function dadosDoseAplicacao(valor: string): { dose_tipo?: "serie" | "reforco"; dose_numero?: number } {
+export function dadosDoseAplicacao(valor: string): {
+  dose_tipo?: "serie" | "reforco";
+  dose_numero?: number;
+} {
   if (valor === "auto") return {};
   if (valor === "reforco") return { dose_tipo: "reforco", dose_numero: 1 };
   if (valor === "1" || valor === "2" || valor === "3") {

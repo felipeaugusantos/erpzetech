@@ -51,10 +51,13 @@ const PROVEDORES: Record<string, ProvedorWebhook> = {
     nome: "shopee",
     segredo: () => process.env["SHOPEE_PARTNER_KEY"],
     cabecalhoAssinatura: "authorization",
-    textoAssinado: (corpo) => `${process.env["SHOPEE_WEBHOOK_URL"] || URL_WEBHOOK_SHOPEE_PADRAO}|${corpo}`,
+    textoAssinado: (corpo) =>
+      `${process.env["SHOPEE_WEBHOOK_URL"] || URL_WEBHOOK_SHOPEE_PADRAO}|${corpo}`,
     extrair: (payload) => {
       const p = lerPushPedido(payload);
-      return p ? { id: `${p.shopId}:${p.orderSn}:${p.status}:${p.atualizado}` } : { id: `aviso:${Date.now()}` };
+      return p
+        ? { id: `${p.shopId}:${p.orderSn}:${p.status}:${p.atualizado}` }
+        : { id: `aviso:${Date.now()}` };
     },
     processar: async (evento) => {
       const p = lerPushPedido(evento.payload);
