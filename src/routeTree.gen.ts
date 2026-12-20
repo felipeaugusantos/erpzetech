@@ -17,6 +17,7 @@ import { Route as BoasVindasRouteImport } from './routes/boas-vindas'
 import { Route as ContatoRouteImport } from './routes/contato'
 import { Route as FuncionalidadesRouteImport } from './routes/funcionalidades'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as ZeTechLoginRouteImport } from './routes/ze-tech-login'
 import { Route as AuthenticatedAjusteLotesRouteImport } from './routes/_authenticated/ajuste-lotes'
@@ -290,6 +291,11 @@ const FuncionalidadesRoute = FuncionalidadesRouteImport.update({
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermosRoute = TermosRouteImport.update({
@@ -1631,6 +1637,7 @@ export interface FileRoutesByFullPath {
   '/contato': typeof ContatoRoute
   '/funcionalidades': typeof FuncionalidadesRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/ze-tech-login': typeof ZeTechLoginRoute
   '/ajuste-lotes': typeof AuthenticatedAjusteLotesRoute
@@ -1875,6 +1882,7 @@ export interface FileRoutesByTo {
   '/contato': typeof ContatoRoute
   '/funcionalidades': typeof FuncionalidadesRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/ze-tech-login': typeof ZeTechLoginRoute
   '/ajuste-lotes': typeof AuthenticatedAjusteLotesRoute
@@ -2121,6 +2129,7 @@ export interface FileRoutesById {
   '/contato': typeof ContatoRoute
   '/funcionalidades': typeof FuncionalidadesRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/ze-tech-login': typeof ZeTechLoginRoute
   '/_authenticated/ajuste-lotes': typeof AuthenticatedAjusteLotesRoute
@@ -2367,6 +2376,7 @@ export interface FileRouteTypes {
     | '/contato'
     | '/funcionalidades'
     | '/privacidade'
+    | '/sitemap.xml'
     | '/termos'
     | '/ze-tech-login'
     | '/ajuste-lotes'
@@ -2611,6 +2621,7 @@ export interface FileRouteTypes {
     | '/contato'
     | '/funcionalidades'
     | '/privacidade'
+    | '/sitemap.xml'
     | '/termos'
     | '/ze-tech-login'
     | '/ajuste-lotes'
@@ -2856,6 +2867,7 @@ export interface FileRouteTypes {
     | '/contato'
     | '/funcionalidades'
     | '/privacidade'
+    | '/sitemap.xml'
     | '/termos'
     | '/ze-tech-login'
     | '/_authenticated/ajuste-lotes'
@@ -3102,6 +3114,7 @@ export interface RootRouteChildren {
   ContatoRoute: typeof ContatoRoute
   FuncionalidadesRoute: typeof FuncionalidadesRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermosRoute: typeof TermosRoute
   ZeTechLoginRoute: typeof ZeTechLoginRoute
   MenuEmpresaRoute: typeof MenuEmpresaRoute
@@ -3181,6 +3194,13 @@ declare module '@tanstack/react-router' {
       path: '/privacidade'
       fullPath: '/privacidade'
       preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/termos': {
@@ -5285,6 +5305,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContatoRoute: ContatoRoute,
   FuncionalidadesRoute: FuncionalidadesRoute,
   PrivacidadeRoute: PrivacidadeRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermosRoute: TermosRoute,
   ZeTechLoginRoute: ZeTechLoginRoute,
   MenuEmpresaRoute: MenuEmpresaRoute,
