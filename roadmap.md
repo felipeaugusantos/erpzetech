@@ -31,7 +31,12 @@ Decidido em 19/12: o ACBr Pro é pago e o Cloudflare do Lovable não envia certi
 - [x] Gerador do XML da NF-e (`src/lib/nfe-xml-emissao.ts`) e assinatura (`src/lib/nfe-assinatura.ts`): usa o mesmo objeto `infNFe` do emissor atual; chave, cNF/DV, fuso da UF, endereço do emitente e ordem dos campos (tabela gerada do XSD por `scripts/gerar-ordem-nfe.py`). Lote `enviNFe` validado contra o XSD oficial (venda e devolução, com IBS/CBS); 8 testes
 - [x] Emissão ligada ao serviço de envio, opt-in por empresa (`fiscal_config.emissor = 'proprio'`, só homologação e SP): monta, assina, grava a chave antes de enviar, lê protocolo, consulta por chave e entrega o XML autorizado (`nfeProc`); conversão dos grupos ICMS (SN103/300/400→SN102, 41/50→40) achada pela validação no XSD; 13 variações validam no schema. Guia em `docs/emissor-proprio.md`
 - [x] Passo a passo de implantação do serviço de envio (`docs/implantacao-servico-envio.md`, com arquivos de systemd, nginx e ambiente em `servicos/sefaz-relay/implantacao/`); partida do serviço conferida localmente, não numa VPS
-- [ ] Provar uma nota AUTORIZADA em homologação pela Sefaz-SP (falta: serviço de envio no ar, chaves cadastradas, empresa SP de teste): depende do usuário
+- [x] Nota AUTORIZADA em homologação pela Sefaz-SP: Firmino Brindes, nº 000244, protocolo 135260011722492 (19/12). Endereço `envionfe.zeregistra.com.br` já aponta para a VPS (conferido nos servidores de nomes em 20/12).
+- [x] Painel de emissões (`/nfe-painel`): situações, movimento por dia, taxa de autorização, pendentes e últimas notas, atualizado a cada 30 s. 3 testes; tela conferida com a conta da Firmino.
+- [ ] Segunda nota de teste da Firmino (pedido nº 0003, R$ 624,00) está em rascunho: faltam CSOSN dos 5 produtos, NCM da Sacolinha Voil e inscrição estadual do cliente (ou indicação de não contribuinte): depende do usuário/contador.
+- [ ] Nota com CBS autorizada em homologação: empresa fictícia não é aceita pela Sefaz (o certificado tem de ser do CNPJ emitente) e a Firmino é MEI; aguarda decisão do usuário.
+- [ ] Emissão e download do DANFE no site publicado: não conferidos (a sessão de teste só entra na pré-visualização).
+- [ ] Trocar o token do conector exposto no chat e desligar `SEFAZ_INSEGURO=1` na VPS: depende do usuário.
 - [ ] Cancelamento, carta de correção, inutilização, DANFE em PDF, contingência SVC, NFC-e e outras UFs no emissor próprio
 - [ ] Botão na tela para escolher o emissor da empresa (hoje só por SQL, pela equipe)
 - [ ] Cancelamento, carta de correção, inutilização e consulta pelo serviço; demais UFs; NFC-e
