@@ -2688,6 +2688,8 @@ BEGIN
   PERFORM ci.exige((SELECT total = 22 FROM compras WHERE id = compra), 'total da compra acompanha ao alterar o item');
   DELETE FROM compra_itens WHERE compra_id = compra AND custo_unitario = 7;
   PERFORM ci.exige((SELECT total = 15 FROM compras WHERE id = compra), 'total da compra acompanha ao remover o item');
+  -- compra: só administrador, gestor ou comprador grava direto (o fornecedor da conta a pagar sai daqui)
+  PERFORM ci.deve_falhar(est, format($c$INSERT INTO compras (tenant_id, deposito_id) VALUES (%L, %L)$c$, demo, dep), 'estoquista cria pedido de compra direto na tabela');
 END $$;
 
 -- 26. Importação do XML de entrada: lotes na mesma transação e nota repetida recusada
@@ -8757,6 +8759,11 @@ BEGIN
   PERFORM ci.exige(n = 1, 'produção enxerga a ordem em produção pela função');
   SELECT count(*) INTO n FROM mf_ordem_insumos_producao(op);
   PERFORM ci.exige(n = 2, 'produção enxerga os insumos da ordem pela função');
+  -- a lista de materiais (receita) é da gestão: a produção não lê direto na tabela
+  SELECT count(*) INTO n FROM mf_boms;
+  PERFORM ci.exige(n = 0, 'produção não lê a lista de materiais direto na tabela');
+  SELECT count(*) INTO n FROM mf_bom_itens;
+  PERFORM ci.exige(n = 0, 'produção não lê os itens da lista de materiais direto na tabela');
   PERFORM ci.sair();
   PERFORM ci.deve_falhar(gest, format($c$SELECT mf_ordem_cancelar(%L)$c$, op), 'cancelar ordem em produção');
 

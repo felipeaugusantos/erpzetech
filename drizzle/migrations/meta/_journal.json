@@ -1387,6 +1387,13 @@
       "when": 1797730339244,
       "tag": "0197_nfe_painel_emissoes",
       "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1797964473668,
+      "tag": "0198_seguranca_manufatura_leitura_compras_escrita",
+      "breakpoints": true
     }
   ]
 }

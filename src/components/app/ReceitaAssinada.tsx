@@ -18,6 +18,16 @@ export type Assinada = {
 
 const BUCKET = "clinica-receitas-assinadas";
 
+const MOTIVOS_RECUSA = {
+  sem_assinatura: "Este PDF não tem assinatura digital. Assine o arquivo e envie de novo.",
+  alterado:
+    "A assinatura deste PDF não confere com o arquivo: ele foi alterado depois de assinado ou a assinatura não cobre o arquivo inteiro. Assine de novo e envie o arquivo como saiu do assinador.",
+  nao_confiavel:
+    "A assinatura deste PDF não foi emitida pelo gov.br nem por certificado ICP-Brasil válido na data da assinatura.",
+  nao_suportada:
+    "Não foi possível conferir este tipo de assinatura. Assine pelo gov.br ou com certificado ICP-Brasil e envie de novo.",
+} as const;
+
 /** Arquivos assinados (gov.br ou certificado) dos documentos listados, por id do documento. */
 export function useReceitasAssinadas(ids: string[]) {
   return useQuery({
@@ -66,8 +76,7 @@ export function ReceitaAssinada({
         .upload(caminho, f, { contentType: "application/pdf" });
       if (up.error) throw new Error("Não foi possível enviar o arquivo");
       const conf = await conferir({ data: { caminho } });
-      if (!conf.assinado)
-        throw new Error("Este PDF não tem assinatura digital. Assine o arquivo e envie de novo.");
+      if (!conf.assinado) throw new Error(MOTIVOS_RECUSA[conf.motivo]);
       const { error } = await supabase.rpc("clinica_receita_assinada_registrar", {
         p_documento: documento.id,
         p_caminho: caminho,
