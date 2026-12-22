@@ -107,7 +107,7 @@ export function nItemDaVenda(
  * `entrada` true: devolução de venda (a empresa recebe a mercadoria, tpNF 0); false: devolução de compra
  * (a empresa devolve ao fornecedor, tpNF 1).
  */
-export function ideDevolucao(chaves: string[], entrada = true) {
+export function ideDevolucao(chaves: readonly string[], entrada = true) {
   return {
     finNFe: 4,
     tpNF: entrada ? 0 : 1,

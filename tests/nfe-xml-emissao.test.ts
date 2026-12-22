@@ -241,6 +241,12 @@ test("campo fora do leiaute é recusado em vez de enviado errado", () => {
   assert.throws(() => montarInfNfe(nota, EMITENTE), /campoInventado não existe em infNFe\/ide/);
 });
 
+test("venda normal sai sem NFref", () => {
+  const n = montarInfNfe(notaDoSistema(), EMITENTE, { cNF: "00001234" });
+  assert.match(n.infNFe, /<finNFe>1<\/finNFe>/);
+  assert.doesNotMatch(n.infNFe, /<NFref>|<refNFe>/);
+});
+
 test("devolução leva NFref com a chave referenciada", () => {
   const n = montarInfNfe(notaDoSistema({ devolucao: true }), EMITENTE, { cNF: "00001234" });
   assert.match(n.infNFe, /<finNFe>4<\/finNFe><indFinal>1<\/indFinal><indPres>0<\/indPres>/);

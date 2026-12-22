@@ -3107,7 +3107,7 @@ DECLARE
   gest constant uuid := 'a0000000-0000-0000-0000-000000000005';
   gar  constant uuid := 'a0000000-0000-0000-0000-000000000006';
   cxa  constant uuid := 'a0000000-0000-0000-0000-0000000000a1';
-  dep uuid; prod uuid; cli uuid; ped uuid; ped2 uuid; ped3 uuid; ped4 uuid; ped5 uuid; ped6 uuid; ped7 uuid; ped8 uuid; n7 uuid; n8 uuid; aut1 uuid; aut2 uuid; aut3 uuid; fil_emit uuid; n1 uuid; n1b uuid; n2 uuid; n3 uuid; emp uuid; cfg uuid; tb uuid;
+  dep uuid; prod uuid; cli uuid; ped uuid; ped2 uuid; ped3 uuid; ped4 uuid; ped5 uuid; ped6 uuid; ped7 uuid; ped8 uuid; ped_livre uuid; n7 uuid; n8 uuid; aut1 uuid; aut2 uuid; aut3 uuid; fil_emit uuid; n1 uuid; n1b uuid; n2 uuid; n3 uuid; emp uuid; cfg uuid; tb uuid;
   n_linhas bigint;
 BEGIN
   INSERT INTO depositos (tenant_id, nome) VALUES (demo, 'NFC-e CI') RETURNING id INTO dep;
@@ -3240,6 +3240,17 @@ BEGIN
   PERFORM gerar_nfe(ped4);
   PERFORM ci.sair();
   PERFORM ci.deve_falhar(adm, format($c$SELECT nfce_criar(%L)$c$, ped4), 'NFC-e de pedido que já tem NF-e');
+  -- a tela de NF-e emite por gerar_nfe_agrupada: um pedido com NFC-e no grupo barra o grupo inteiro
+  PERFORM ci.entrar(adm);
+  ped_livre := criar_pedido_direto(cli, dep, jsonb_build_array(jsonb_build_object('produto_id', prod, 'quantidade', 1, 'preco_unitario', 11)));
+  BEGIN
+    PERFORM gerar_nfe_agrupada(ARRAY[ped_livre, ped3]);
+    RAISE EXCEPTION 'FALHA: gerou NF-e agrupada com pedido que já tem NFC-e';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'Um dos pedidos já tem nota fiscal gerada' THEN RAISE; END IF;
+  END;
+  PERFORM gerar_nfe_agrupada(ARRAY[ped_livre]); -- sozinho, o pedido sem nota emite
+  PERFORM ci.sair();
 
   -- número de NFC-e nunca repete na série
   BEGIN
