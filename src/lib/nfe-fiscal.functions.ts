@@ -26,21 +26,17 @@ import {
 import { erroIcmsCrt } from "./crt.ts";
 import { calcularDifal, exigeDifal, type RegraUf, type ResultadoDifal } from "./difal.ts";
 import { grupoPisCofins } from "./pis-cofins.ts";
-import { chaveDaOrigemAjuste, ideAjuste } from "./nfe-ajuste.ts";
-import {
-  chaveDaOrigemComplementar,
-  ideComplementar,
-  itemComplementar,
-} from "./nfe-complementar.ts";
+import { chaveDaOrigemAjuste } from "./nfe-ajuste.ts";
+import { chaveDaOrigemComplementar, itemComplementar } from "./nfe-complementar.ts";
 import { carregarNota, cnpjsDaEmpresa, exigirPapelFiscal, filtrarPorCnpj } from "./nfe-escopo.ts";
 import {
   cfopDevolucaoCompra,
   cfopDevolucaoVenda,
   chaveDaCompra,
   chavesDaVenda,
-  ideDevolucao,
   nItemDaVenda,
 } from "./nfe-devolucao.ts";
+import { ideReferencias } from "./nfe-referencias.ts";
 import {
   identEmissao,
   servicoEmOperacao,
@@ -730,10 +726,12 @@ export const transmitirNfe = createServerFn({ method: "POST" })
           indPres: 1,
           procEmi: 0,
           verProc: "ERP Ze Tech 1.0",
-          ...(devolucao ? ideDevolucao(chavesVenda) : {}),
-          ...(chaveCompra ? ideDevolucao([chaveCompra], false) : {}),
-          ...(chaveComplementada ? ideComplementar(chaveComplementada) : {}),
-          ...(chaveAjustada ? ideAjuste(chaveAjustada) : {}),
+          ...ideReferencias({
+            chavesVenda: devolucao ? chavesVenda : null,
+            chaveCompra,
+            chaveComplementada,
+            chaveAjustada,
+          }),
         },
         emit: {
           CNPJ: cnpjEmitente,
