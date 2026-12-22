@@ -15,7 +15,13 @@ import {
   type Obj,
 } from "./nfe-xml-emissao.ts";
 
-export type StatusEmissao = "autorizado" | "denegado" | "rejeitado" | "processando" | "cancelado";
+export type StatusEmissao =
+  | "autorizado"
+  | "denegado"
+  | "rejeitado"
+  | "processando"
+  | "cancelado"
+  | "nao_consta";
 
 export type RetornoEmissao = {
   id: string;
@@ -103,10 +109,17 @@ export function interpretarConsulta(corpo: string, chave: string): RetornoEmissa
       autorizacao: { numero_protocolo: null, motivo_status: motivo },
     };
   }
-  // 217 (não consta na base) e demais: ainda sem resposta final; a pessoa decide se reenvia.
+  // 217 (não consta na base): a nota não chegou à Sefaz e pode ser reenviada.
+  if (cStat === "217") {
+    return {
+      ...base,
+      status: "nao_consta",
+      autorizacao: { numero_protocolo: null, motivo_status: motivo },
+    };
+  }
   return {
     ...base,
-    status: cStat === "217" ? "processando" : "rejeitado",
+    status: "rejeitado",
     autorizacao: { numero_protocolo: null, motivo_status: motivo },
   };
 }

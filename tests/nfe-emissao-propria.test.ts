@@ -81,7 +81,7 @@ test("consulta por chave: autorizada, cancelada, não consta", () => {
   assert.equal(
     interpretarConsulta(ret("217", "Rejeicao: NF-e nao consta na base de dados da SEFAZ"), CHAVE)
       .status,
-    "processando",
+    "nao_consta",
   );
 });
 

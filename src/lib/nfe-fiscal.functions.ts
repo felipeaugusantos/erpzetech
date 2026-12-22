@@ -955,11 +955,12 @@ export const consultarNfe = createServerFn({ method: "POST" })
     const autorizada = status === "autorizado" || status === "autorizada";
     const cancelada = status === "cancelado" || status === "cancelada";
     const rejeitada = status === "rejeitado" || status === "denegado";
+    const naoConsta = status === "nao_consta";
     const mensagem = retorno?.autorizacao?.motivo_status ?? retorno?.autorizacao?.mensagem ?? null;
 
     const erroConsulta = await gravarNota(nota, {
       provider_status: status || null,
-      chave: retorno?.chave ?? nota.chave,
+      chave: naoConsta ? null : (retorno?.chave ?? nota.chave),
       protocolo: retorno?.autorizacao?.numero_protocolo ?? nota.protocolo,
       situacao: autorizada
         ? "autorizada"
@@ -967,7 +968,9 @@ export const consultarNfe = createServerFn({ method: "POST" })
           ? "cancelada"
           : rejeitada
             ? "rejeitada"
-            : "transmitida",
+            : naoConsta
+              ? "pronta"
+              : "transmitida",
       ...(autorizada && !nota.chave ? { autorizada_em: new Date().toISOString() } : {}),
       mensagem,
       retorno,
@@ -977,7 +980,12 @@ export const consultarNfe = createServerFn({ method: "POST" })
         `Não foi possível gravar o retorno da nota: ${erroConsulta}. Use Consultar para atualizá-la.`,
       );
 
-    return { ok: true, status: status || "pendente", chave: retorno?.chave ?? null, mensagem };
+    return {
+      ok: true,
+      status: status || "pendente",
+      chave: naoConsta ? null : (retorno?.chave ?? null),
+      mensagem,
+    };
   });
 
 export const cancelarNfeSefaz = createServerFn({ method: "POST" })
