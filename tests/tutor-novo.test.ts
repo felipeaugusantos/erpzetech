@@ -7,6 +7,7 @@ import {
   erroDoTutorNovo,
   nomeParaComparar,
   tutoresParecidos,
+  tutorTemTelefone,
 } from "../src/lib/tutor-novo.ts";
 
 test("CPF do tutor salva como pessoa física, sem CNPJ", () => {
@@ -72,6 +73,22 @@ test("confere nome e telefone do tutor novo", () => {
   assert.match(erroDoTutorNovo("M", "") ?? "", /nome do tutor/);
   assert.match(erroDoTutorNovo("a".repeat(121), "") ?? "", /nome do tutor/);
   assert.match(erroDoTutorNovo("Maria", "9999") ?? "", /Telefone inválido/);
+});
+
+test("na clínica o tutor novo precisa de telefone ou WhatsApp com DDD", () => {
+  assert.match(erroDoTutorNovo("Maria", "", true) ?? "", /lembrete/);
+  assert.equal(erroDoTutorNovo("Maria", "(16) 99999-0000", true), null);
+  assert.equal(erroDoTutorNovo("Maria", "", true, "16 99999 0000"), null);
+  assert.match(erroDoTutorNovo("Maria", "", true, "9999") ?? "", /lembrete/);
+});
+
+test("tutor tem telefone para o lembrete: vale o WhatsApp quando preenchido, senão o telefone", () => {
+  assert.equal(tutorTemTelefone("(16) 3333-4444", null), true);
+  assert.equal(tutorTemTelefone(null, "16999990000"), true);
+  assert.equal(tutorTemTelefone(null, null), false);
+  assert.equal(tutorTemTelefone("  ", ""), false);
+  assert.equal(tutorTemTelefone("99999-0000", ""), false);
+  assert.equal(tutorTemTelefone("(16) 99999-0000", "9999"), false);
 });
 
 test("compara nomes sem acento, caixa nem espaços repetidos", () => {

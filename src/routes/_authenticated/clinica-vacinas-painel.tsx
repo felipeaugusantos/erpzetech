@@ -24,6 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TelefoneDoTutor } from "@/components/app/AvisoTutorSemTelefone";
 import { supabase } from "@/integrations/supabase/client";
 import { useModulosCnae } from "@/lib/cnae";
 import { linkWhatsApp } from "@/lib/contato-pet";
@@ -178,9 +179,7 @@ function Painel() {
                     </TableCell>
                     <TableCell>
                       {l.tutor}
-                      <span className="block text-xs text-muted-foreground">
-                        {l.telefone ?? "sem telefone"}
-                      </span>
+                      <TelefoneDoTutor telefone={l.telefone} />
                     </TableCell>
                     <TableCell>{l.vacina}</TableCell>
                     <TableCell className="whitespace-nowrap">{dateBR(l.aplicada_em)}</TableCell>

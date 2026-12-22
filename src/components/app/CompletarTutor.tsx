@@ -7,10 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useConsultaCep } from "@/hooks/useConsultaCep";
+import { AVISO_TUTOR_SEM_TELEFONE, tutorTemTelefone } from "@/lib/tutor-novo";
 
 type Tutor = {
   id: string;
   nome: string;
+  telefone?: string | null;
+  whatsapp?: string | null;
   cep: string | null;
   endereco: string | null;
   numero: string | null;
@@ -20,12 +23,21 @@ type Tutor = {
   estado: string | null;
 };
 type Dados = Record<
-  "nome" | "cep" | "endereco" | "numero" | "complemento" | "bairro" | "cidade" | "estado",
+  | "nome"
+  | "telefone"
+  | "cep"
+  | "endereco"
+  | "numero"
+  | "complemento"
+  | "bairro"
+  | "cidade"
+  | "estado",
   string
 >;
 
 const doTutor = (t: Tutor): Dados => ({
   nome: t.nome ?? "",
+  telefone: t.telefone ?? "",
   cep: t.cep ?? "",
   endereco: t.endereco ?? "",
   numero: t.numero ?? "",
@@ -47,17 +59,29 @@ function enderecoTutorIncompleto(t: Tutor) {
   );
 }
 
-export function CompletarTutor({ tutor }: { tutor: Tutor }) {
+export function CompletarTutor({
+  tutor,
+  avisaTelefone = false,
+}: {
+  tutor: Tutor;
+  /** Na clínica: avisa quando o tutor não tem telefone para receber o lembrete de vacina. */
+  avisaTelefone?: boolean;
+}) {
   const qc = useQueryClient();
   const [aberto, setAberto] = useState(false);
   const [d, setD] = useState<Dados>(() => doTutor(tutor));
   const cep = useConsultaCep(d, setD, aberto, tutor.id);
   const incompleto = enderecoTutorIncompleto(tutor);
+  const semTelefone = avisaTelefone && !tutorTemTelefone(tutor.telefone, tutor.whatsapp);
 
   const salvar = useMutation({
     mutationFn: async () => {
       const nome = d.nome.trim();
       if (nome.length < 2) throw new Error("Informe o nome do tutor.");
+      const fone = d.telefone.trim();
+      const foneNum = fone.replace(/\D/g, "");
+      if (fone && (foneNum.length < 10 || foneNum.length > 13 || fone.length > 30))
+        throw new Error("Telefone inválido: informe com DDD.");
       const cepNum = d.cep.replace(/\D/g, "");
       if (!d.endereco.trim() || !d.numero.trim() || !d.bairro.trim() || !d.cidade.trim())
         throw new Error("Preencha rua, número, bairro e cidade.");
@@ -67,6 +91,7 @@ export function CompletarTutor({ tutor }: { tutor: Tutor }) {
         .from("clientes")
         .update({
           nome,
+          telefone: fone || null,
           cep: cepNum,
           endereco: d.endereco.trim(),
           numero: d.numero.trim(),
@@ -91,6 +116,9 @@ export function CompletarTutor({ tutor }: { tutor: Tutor }) {
   if (!aberto)
     return (
       <div className="space-y-1">
+        {semTelefone && (
+          <p className="text-xs font-medium text-amber-700">{AVISO_TUTOR_SEM_TELEFONE}</p>
+        )}
         {incompleto && (
           <p className="text-xs font-medium text-amber-700">
             Endereço incompleto: a receita precisa de rua, número, bairro, cidade, UF e CEP.
@@ -99,13 +127,13 @@ export function CompletarTutor({ tutor }: { tutor: Tutor }) {
         <Button
           type="button"
           size="sm"
-          variant={incompleto ? "default" : "outline"}
+          variant={incompleto || semTelefone ? "default" : "outline"}
           onClick={() => {
             setD(doTutor(tutor));
             setAberto(true);
           }}
         >
-          <MapPin className="size-4" /> Completar nome e endereço do tutor
+          <MapPin className="size-4" /> Completar nome, telefone e endereço do tutor
         </Button>
       </div>
     );
@@ -120,6 +148,7 @@ export function CompletarTutor({ tutor }: { tutor: Tutor }) {
         value={d[k]}
         maxLength={k === "estado" ? 2 : 160}
         {...(k === "cep" ? { mascara: "cep" as const, inputMode: "numeric" as const } : {})}
+        {...(k === "telefone" ? { mascara: "telefone" as const } : {})}
         onChange={(e) =>
           setD({ ...d, [k]: k === "estado" ? e.target.value.toUpperCase() : e.target.value })
         }
@@ -129,9 +158,10 @@ export function CompletarTutor({ tutor }: { tutor: Tutor }) {
 
   return (
     <div className="mt-2 space-y-2 rounded-md border bg-background p-3 text-foreground">
-      <p className="text-sm font-semibold">Nome e endereço do tutor</p>
+      <p className="text-sm font-semibold">Nome, telefone e endereço do tutor</p>
       <div className="grid grid-cols-6 gap-2">
-        {campo("nome", "Nome completo", "col-span-6")}
+        {campo("nome", "Nome completo", "col-span-6 sm:col-span-4")}
+        {campo("telefone", "Telefone (com DDD)", "col-span-6 sm:col-span-2")}
         {campo("cep", "CEP", "col-span-6 sm:col-span-2")}
         {campo("endereco", "Rua", "col-span-6 sm:col-span-4")}
         {campo("numero", "Número", "col-span-2")}

@@ -1,6 +1,7 @@
 // Tutor novo cadastrado dentro do cadastro do pet (sem passar por Clientes). Sem dependência de tela nem de banco.
 
 import { limparDocumento } from "./cnpj-alfa.ts";
+import { telefoneWhatsApp } from "./contato-pet.ts";
 
 export type DadosTutor = {
   documento: string;
@@ -71,8 +72,26 @@ export function nomeParaComparar(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-/** Mensagem do primeiro problema do tutor novo (nome e telefone opcional com DDD), ou nulo. */
-export function erroDoTutorNovo(nome: string, telefone: string): string | null {
+export const AVISO_TUTOR_SEM_TELEFONE =
+  "Tutor sem telefone com DDD no cadastro: o lembrete de vacina pelo WhatsApp não será enviado.";
+export const ERRO_TUTOR_SEM_TELEFONE =
+  "Informe o telefone ou o WhatsApp do tutor com DDD: sem ele o lembrete de vacina não é enviado";
+
+/** O tutor tem número que serve para o lembrete? Como no envio: vale o WhatsApp quando preenchido, senão o telefone. */
+export function tutorTemTelefone(
+  telefone: string | null | undefined,
+  whatsapp?: string | null,
+): boolean {
+  return telefoneWhatsApp(whatsapp?.trim() || telefone) !== null;
+}
+
+/** Mensagem do primeiro problema do tutor novo, ou nulo. Na clínica (`exigeTelefone`) o telefone ou o WhatsApp com DDD é obrigatório. */
+export function erroDoTutorNovo(
+  nome: string,
+  telefone: string,
+  exigeTelefone = false,
+  whatsapp = "",
+): string | null {
   const n = nome.trim();
   if (n.length < 2 || n.length > 120) return "Informe o nome do tutor (de 2 a 120 letras)";
   const fone = telefone.trim();
@@ -81,6 +100,7 @@ export function erroDoTutorNovo(nome: string, telefone: string): string | null {
     if (d.length < 10 || d.length > 13 || fone.length > 30)
       return "Telefone inválido: informe com DDD";
   }
+  if (exigeTelefone && !tutorTemTelefone(fone, whatsapp)) return ERRO_TUTOR_SEM_TELEFONE;
   return null;
 }
 

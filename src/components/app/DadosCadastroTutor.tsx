@@ -11,9 +11,17 @@ type Props = {
   telefone: string;
   onChange: (dados: DadosTutor) => void;
   onTelefone: (valor: string) => void;
+  /** Na clínica: telefone ou WhatsApp é obrigatório (é por ele que o lembrete chega). */
+  telefoneObrigatorio?: boolean;
 };
 
-export function DadosCadastroTutor({ dados, telefone, onChange, onTelefone }: Props) {
+export function DadosCadastroTutor({
+  dados,
+  telefone,
+  onChange,
+  onTelefone,
+  telefoneObrigatorio = false,
+}: Props) {
   const situacaoCep = useConsultaCep(dados, onChange);
   const campo = (chave: keyof DadosTutor, titulo: string, classe = "", tipo = "text") => (
     <div className={classe}>
@@ -79,7 +87,7 @@ export function DadosCadastroTutor({ dados, telefone, onChange, onTelefone }: Pr
           {campo("complemento", "Complemento", "sm:col-span-5")}
           <div className="sm:col-span-3">
             <Label htmlFor="tutor-fone" className="text-xs">
-              Telefone (com DDD)
+              Telefone (com DDD){telefoneObrigatorio ? " *" : ""}
             </Label>
             <Input
               id="tutor-fone"
@@ -90,6 +98,11 @@ export function DadosCadastroTutor({ dados, telefone, onChange, onTelefone }: Pr
             />
           </div>
           {campo("whatsapp", "WhatsApp", "sm:col-span-3")}
+          {telefoneObrigatorio && (
+            <p className="text-xs text-muted-foreground sm:col-span-6">
+              * Informe o telefone ou o WhatsApp: é por ele que o lembrete de vacina chega ao tutor.
+            </p>
+          )}
           {campo("email", "E-mail", "sm:col-span-6", "email")}
         </div>
       </TabsContent>

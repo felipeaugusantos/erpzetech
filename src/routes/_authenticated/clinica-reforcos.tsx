@@ -27,6 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useSessionData } from "@/hooks/useSessionData";
+import { TelefoneDoTutor } from "@/components/app/AvisoTutorSemTelefone";
 import { supabase } from "@/integrations/supabase/client";
 import { useModulosCnae } from "@/lib/cnae";
 import {
@@ -277,9 +278,7 @@ function Reforcos() {
                     <TableCell className="font-medium">{l.pet}</TableCell>
                     <TableCell>
                       {l.tutor}
-                      <span className="block text-xs text-muted-foreground">
-                        {l.telefone ?? "sem telefone"}
-                      </span>
+                      <TelefoneDoTutor telefone={l.telefone} />
                     </TableCell>
                     <TableCell>
                       {l.itens.map((i) => i.nome).join(", ")}

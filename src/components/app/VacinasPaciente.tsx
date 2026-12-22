@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Printer, Syringe } from "lucide-react";
 import { toast } from "sonner";
 
+import { AvisoTutorSemTelefone } from "@/components/app/AvisoTutorSemTelefone";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -307,6 +308,8 @@ export function VacinasPaciente({
           </>
         }
       />
+
+      {petId && <AvisoTutorSemTelefone petId={petId} />}
 
       {(agendamento || avulso) && (
         <div className="mb-4 grid gap-3 border-y border-border py-4">

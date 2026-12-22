@@ -86,6 +86,7 @@ export function CamposCadastroRapido({
               telefone={form.tutorTelefone}
               onChange={(tutorDados) => mexe({ tutorDados })}
               onTelefone={(tutorTelefone) => mexe({ tutorTelefone })}
+              telefoneObrigatorio
             />
             <div className="mt-3 flex items-center gap-2">
               <Switch

@@ -188,7 +188,7 @@ function Pets() {
         supabase
           .from("clientes")
           .select(
-            "id, nome, cpf, cnpj, telefone, cep, endereco, numero, complemento, bairro, cidade, estado",
+            "id, nome, cpf, cnpj, telefone, whatsapp, cep, endereco, numero, complemento, bairro, cidade, estado",
           )
           .is("deleted_at", null)
           .eq("ativo", true)
@@ -236,7 +236,12 @@ function Pets() {
   const salvar = useMutation({
     mutationFn: async () => {
       if (form.tutor_novo) {
-        const erroTutor = erroDoTutorNovo(form.novo_tutor_nome, form.novo_tutor_telefone);
+        const erroTutor = erroDoTutorNovo(
+          form.novo_tutor_nome,
+          form.novo_tutor_telefone,
+          clinica,
+          form.novo_tutor_dados.whatsapp ?? "",
+        );
         if (erroTutor) throw new Error(erroTutor);
       } else if (!form.cliente_id) throw new Error("Escolha o tutor (cliente) do pet.");
       if (!form.nome.trim()) throw new Error("Informe o nome do pet.");
@@ -612,6 +617,7 @@ function Pets() {
                     onTelefone={(telefone) =>
                       setForm((f) => ({ ...f, novo_tutor_telefone: telefone }))
                     }
+                    telefoneObrigatorio={clinica}
                   />
                 </div>
               ) : (
@@ -629,7 +635,7 @@ function Pets() {
                       return (
                         <div className="mt-2 space-y-1 text-xs text-muted-foreground">
                           <p className="break-words text-sm font-semibold text-foreground">
-                            Telefone: {t.telefone?.trim() || "Não informado"}
+                            Telefone: {t.telefone?.trim() || t.whatsapp?.trim() || "Não informado"}
                           </p>
                           <p>
                             {t.cpf
@@ -651,7 +657,9 @@ function Pets() {
                               .filter(Boolean)
                               .join(" · ") || "Endereço não informado"}
                           </p>
-                          {podeEditar && <CompletarTutor key={t.id} tutor={t} />}
+                          {podeEditar && (
+                            <CompletarTutor key={t.id} tutor={t} avisaTelefone={clinica} />
+                          )}
                           <Button asChild variant="link" size="sm" className="h-auto p-0">
                             <Link to="/clientes" search={{ editar: form.cliente_id }}>
                               Editar cadastro do tutor em Clientes

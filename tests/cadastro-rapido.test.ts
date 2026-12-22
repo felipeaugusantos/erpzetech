@@ -9,6 +9,7 @@ import {
   type FormCadastroRapido,
 } from "../src/lib/cadastro-rapido.ts";
 import { novaOperacao } from "../src/lib/fila-clinica.ts";
+import { dadosTutorVazios } from "../src/lib/tutor-novo.ts";
 
 const hoje = new Date("2026-10-20T12:00:00");
 const ok: FormCadastroRapido = {
@@ -19,9 +20,22 @@ const ok: FormCadastroRapido = {
 };
 
 describe("erroDoCadastroRapido", () => {
-  it("tutor novo com nome e pet passa; telefone é opcional", () => {
+  it("tutor novo com nome, telefone e pet passa", () => {
     assert.equal(erroDoCadastroRapido(ok, hoje), null);
-    assert.equal(erroDoCadastroRapido({ ...ok, tutorTelefone: "" }, hoje), null);
+  });
+  it("tutor novo sem telefone é recusado; só o WhatsApp com DDD já basta", () => {
+    assert.match(erroDoCadastroRapido({ ...ok, tutorTelefone: "" }, hoje) ?? "", /lembrete/);
+    assert.equal(
+      erroDoCadastroRapido(
+        {
+          ...ok,
+          tutorTelefone: "",
+          tutorDados: { ...dadosTutorVazios, whatsapp: "(16) 98888-1111" },
+        },
+        hoje,
+      ),
+      null,
+    );
   });
   it("tutor existente não pede nome nem telefone", () => {
     assert.equal(

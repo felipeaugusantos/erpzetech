@@ -1,7 +1,12 @@
 // Cadastro rápido de tutor e pet pelo veterinário, feito sem internet: regras do formulário (as mesmas do banco), a operação que vai para a
 // fila e os pacientes que ainda só existem no notebook. Os identificadores nascem aqui, para o pet novo já poder receber atendimento.
 import { novaOperacao, type OperacaoFila } from "./fila-clinica.ts";
-import { dadosTutorParaSalvar, type DadosTutor } from "./tutor-novo.ts";
+import {
+  dadosTutorParaSalvar,
+  ERRO_TUTOR_SEM_TELEFONE,
+  tutorTemTelefone,
+  type DadosTutor,
+} from "./tutor-novo.ts";
 
 export const TIPO_CADASTRO_RAPIDO = "cadastro_rapido";
 
@@ -58,6 +63,7 @@ export function erroDoCadastroRapido(
       if (digitos.length < 10 || digitos.length > 13 || fone.length > 30)
         return "Telefone inválido: informe com DDD";
     }
+    if (!tutorTemTelefone(fone, f.tutorDados?.whatsapp)) return ERRO_TUTOR_SEM_TELEFONE;
   }
   const pet = f.petNome.trim();
   if (!pet || pet.length > 80) return "Informe o nome do pet (até 80 letras)";
