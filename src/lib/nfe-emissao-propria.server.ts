@@ -16,12 +16,7 @@ import {
 } from "./nfe-xml-emissao.ts";
 
 export type StatusEmissao =
-  | "autorizado"
-  | "denegado"
-  | "rejeitado"
-  | "processando"
-  | "cancelado"
-  | "nao_consta";
+  "autorizado" | "denegado" | "rejeitado" | "processando" | "cancelado" | "nao_consta";
 
 export type RetornoEmissao = {
   id: string;
