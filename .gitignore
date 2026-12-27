@@ -34,3 +34,8 @@ dist-ssr
 # Python (scripts de geração de tabelas)
 __pycache__/
 *.pyc
+
+# Segredos / ambiente
+.env
+.env.*
+!.env.example
