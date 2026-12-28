@@ -36,6 +36,33 @@ test("referência de 2027 não libera emissão antes de confirmar promulgação 
   assert.equal(aliquotasDoAno(2028, "simulacao")?.cbs, null);
 });
 
+// NT 2025.002 v1.62: até 28/02/2027 a produção aceita as alíquotas de 2026 (período só de teste).
+const itemDaNfe = (dataNfe: string) =>
+  calcularItemIbsCbs({
+    cst: "000",
+    cClassTrib: "000001",
+    baseCalculo: 1000,
+    ano: Number(dataNfe.slice(0, 4)),
+    dataNfe,
+  });
+
+test("NF-e até 28/02/2027 sai com as alíquotas de 2026", () => {
+  for (const data of ["2026-12-31", "2027-01-01", "2027-02-28"]) {
+    const r = itemDaNfe(data);
+    assert.ok(r.grupo);
+    assert.deepEqual([r.pIBSUF, r.pIBSMun, r.pCBS, r.vCBS], [0.1, 0, 0.9, 9], data);
+  }
+});
+
+test("NF-e de 01/03/2027 em diante sai com as alíquotas de 2027, sem se estender a 2028", () => {
+  for (const data of ["2027-03-01", "2027-12-31"]) {
+    const r = itemDaNfe(data);
+    assert.ok(r.grupo);
+    assert.deepEqual([r.pIBSUF, r.pIBSMun, r.pCBS, r.vCBS], [0.05, 0.05, 10.4, 104], data);
+  }
+  assert.throws(() => itemDaNfe("2028-01-01"), /ainda não foram publicadas/);
+});
+
 test("quem precisa informar o grupo IBS/CBS", () => {
   assert.equal(crtDoRegime("presumido"), 3);
   assert.equal(crtDoRegime("simples"), 1);
