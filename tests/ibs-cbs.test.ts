@@ -14,6 +14,7 @@ import {
   motivoNaoSuportada,
   totaisIbsCbs,
 } from "../src/lib/ibs-cbs.ts";
+import { anoDaNfe } from "../src/lib/nfe-xml-emissao.ts";
 
 test("tabelas do Informe Técnico carregadas", () => {
   assert.equal(CLASSIFICACOES.length, 182);
@@ -28,42 +29,21 @@ test("tabelas do Informe Técnico carregadas", () => {
 
 test("alíquotas de transição", () => {
   assert.deepEqual(aliquotasDoAno(2026), { ibsUF: 0.1, ibsMun: 0, cbs: 0.9 });
-  assert.equal(aliquotasDoAno(2027)?.cbs, null);
+  assert.deepEqual(aliquotasDoAno(2027), { ibsUF: 0.05, ibsMun: 0.05, cbs: 10.4 });
   assert.equal(aliquotasDoAno(2030), null);
 });
 
-test("referência de 2027 não libera emissão antes de confirmar promulgação nem se estende a 2028", () => {
+test("CBS de 2027 é a referência menos o ajuste e não se estende a 2028", () => {
   assert.equal(CBS_REFERENCIA_2027, 10.5);
-  assert.deepEqual(aliquotasDoAno(2027, "simulacao"), { ibsUF: 0.05, ibsMun: 0.05, cbs: 10.4 });
-  assert.equal(aliquotasDoAno(2027)?.cbs, null);
-  assert.equal(aliquotasDoAno(2028, "simulacao")?.cbs, null);
+  assert.equal(aliquotasDoAno(2028)?.cbs, null);
 });
 
-// NT 2025.002 v1.62: até 28/02/2027 a produção aceita as alíquotas de 2026 (período só de teste).
-const itemDaNfe = (dataNfe: string) =>
-  calcularItemIbsCbs({
-    cst: "000",
-    cClassTrib: "000001",
-    baseCalculo: 1000,
-    ano: Number(dataNfe.slice(0, 4)),
-    dataNfe,
-  });
-
-test("NF-e até 28/02/2027 sai com as alíquotas de 2026", () => {
-  for (const data of ["2026-12-31", "2027-01-01", "2027-02-28"]) {
-    const r = itemDaNfe(data);
-    assert.ok(r.grupo);
-    assert.deepEqual([r.pIBSUF, r.pIBSMun, r.pCBS, r.vCBS], [0.1, 0, 0.9, 9], data);
-  }
-});
-
-test("NF-e de 01/03/2027 em diante sai com as alíquotas de 2027, sem se estender a 2028", () => {
-  for (const data of ["2027-03-01", "2027-12-31"]) {
-    const r = itemDaNfe(data);
-    assert.ok(r.grupo);
-    assert.deepEqual([r.pIBSUF, r.pIBSMun, r.pCBS, r.vCBS], [0.05, 0.05, 10.4, 104], data);
-  }
-  assert.throws(() => itemDaNfe("2028-01-01"), /ainda não foram publicadas/);
+// Comunicado conjunto RFB/CGIBS de 23/12/2026: alíquotas reais de 2027 desde 01/01. O ano é o da data local
+// do emitente, a mesma que data o XML.
+test("o ano da alíquota na NF-e vira à meia-noite da UF do emitente", () => {
+  assert.equal(anoDaNfe(new Date("2027-01-01T03:30:00Z"), "SP"), 2027);
+  assert.equal(anoDaNfe(new Date("2027-01-01T03:30:00Z"), "AM"), 2026);
+  assert.equal(anoDaNfe(new Date("2028-01-01T03:30:00Z"), "AM"), 2027);
 });
 
 test("quem precisa informar o grupo IBS/CBS", () => {
@@ -125,7 +105,7 @@ test("combinações que o sistema ainda não calcula são recusadas com o motivo
     calcularItemIbsCbs({ cst: "620", cClassTrib: "620001", baseCalculo: 1, ano: 2026 }),
   );
   assert.throws(
-    () => calcularItemIbsCbs({ cst: "000", cClassTrib: "000001", baseCalculo: 1, ano: 2027 }),
+    () => calcularItemIbsCbs({ cst: "000", cClassTrib: "000001", baseCalculo: 1, ano: 2028 }),
     /ainda não foram publicadas/,
   );
 });

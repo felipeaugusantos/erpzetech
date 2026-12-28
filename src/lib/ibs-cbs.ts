@@ -91,42 +91,22 @@ export const classificacoesDoCst = (cst: string) => CLASSIFICACOES.filter((c) =>
 
 export type AliquotasIbsCbs = { ibsUF: number; ibsMun: number; cbs: number | null };
 
-/** PRS 76/2026 aprovado em 09/12/2026; promulgação ainda não confirmada.
- * Fonte: https://www12.senado.leg.br/noticias/materias/2026/12/09/senado-fixa-em-10-5-a-aliquota-de-referencia-da-cbs-novo-tributo-para-2027
- */
+/** Referência da CBS para 2027; a LC 214/25 desconta 0,1 ponto em 2027 e 2028. */
 export const CBS_REFERENCIA_2027 = 10.5;
 export const CBS_AJUSTE_TRANSICAO_2027 = 0.1;
 
 /**
- * Alíquotas fixadas em lei para o período de transição (LC 214/25, arts. 343, 344 e 346).
- * 2026: CBS 0,9% e IBS 0,1% (estadual). 2027-2028: IBS 0,05% estadual + 0,05% municipal; a CBS passa a ser a
- * alíquota anual de referência. Emissão permanece bloqueada (null) sem publicação confirmada;
- * planejamento de 2027 usa a referência aprovada, com o ajuste transitório. Não se estende a 2028.
+ * Alíquotas do período de transição (LC 214/25, arts. 343, 344 e 346).
+ * 2026: CBS 0,9% e IBS 0,1% (estadual). 2027: IBS 0,05% estadual + 0,05% municipal e CBS 10,4%, as que o
+ * comunicado conjunto RFB/CGIBS de 23/12/2026 manda destacar desde 01/01/2027. 2028: CBS ainda sem
+ * alíquota publicada (null bloqueia o cálculo).
  */
-export function aliquotasDoAno(
-  ano: number,
-  finalidade: "emissao" | "simulacao" = "emissao",
-): AliquotasIbsCbs | null {
+export function aliquotasDoAno(ano: number): AliquotasIbsCbs | null {
   if (ano <= 2026) return { ibsUF: 0.1, ibsMun: 0, cbs: 0.9 };
-  // A referência aprovada é exclusiva de 2027 e só entra no planejamento até a promulgação.
-  if (ano === 2027 && finalidade === "simulacao")
+  if (ano === 2027)
     return { ibsUF: 0.05, ibsMun: 0.05, cbs: CBS_REFERENCIA_2027 - CBS_AJUSTE_TRANSICAO_2027 };
-  if (ano <= 2028) return { ibsUF: 0.05, ibsMun: 0.05, cbs: null };
+  if (ano === 2028) return { ibsUF: 0.05, ibsMun: 0.05, cbs: null };
   return null;
-}
-
-/** NT 2025.002 v1.62: último dia em que a produção aceita na NF-e as alíquotas de 2026. */
-export const FIM_ALIQUOTAS_2026_NFE = "2027-02-28";
-
-/**
- * Alíquotas da NF-e pela data de emissão (Brasília). Até 28/02/2027 vale a tabela de 2026 (a NT trata o
- * período como teste, sem cobrança do comprador). De 01/03 a 31/12/2027 valem as de 2027 que a NT lista
- * (IBS 0,05% + 0,05% e CBS 10,40%).
- */
-export function aliquotasDaNfe(dataEmissao: string): AliquotasIbsCbs | null {
-  if (dataEmissao <= FIM_ALIQUOTAS_2026_NFE) return aliquotasDoAno(2026);
-  if (dataEmissao <= "2027-12-31") return aliquotasDoAno(2027, "simulacao");
-  return aliquotasDoAno(Number(dataEmissao.slice(0, 4)));
 }
 
 export type CrtEmitente = 1 | 2 | 3 | 4;
@@ -163,8 +143,6 @@ export type EntradaItemIbsCbs = {
   /** Soma dos valores que compõem a base (vProd + frete + seguro + outros − desconto − PIS − COFINS − ICMS …). */
   baseCalculo: number;
   ano: number;
-  /** Só na NF-e: data de emissão (AAAA-MM-DD, Brasília), que decide a alíquota no lugar do ano. */
-  dataNfe?: string;
 };
 
 export type ReducaoAliquota = { pRedAliq: number; pAliqEfet: number };
@@ -211,18 +189,12 @@ export function motivoNaoSuportada(cst: string, cClassTrib: string): string | nu
 }
 
 /** Calcula o grupo IBS/CBS de um item (UB12 a UB67). Devolve só CST e cClassTrib quando o CST não leva grupo. */
-export function calcularItemIbsCbs(
-  e: EntradaItemIbsCbs,
-  finalidade: "emissao" | "simulacao" = "emissao",
-): ResultadoItemIbsCbs {
+export function calcularItemIbsCbs(e: EntradaItemIbsCbs): ResultadoItemIbsCbs {
   const motivo = motivoNaoSuportada(e.cst, e.cClassTrib);
   if (motivo) throw new Error(motivo);
   const s = situacaoDoCst(e.cst)!;
   if (!s.grupoIbsCbs) return { grupo: false, cst: e.cst, cClassTrib: e.cClassTrib };
-  const base =
-    e.dataNfe && finalidade === "emissao"
-      ? aliquotasDaNfe(e.dataNfe)
-      : aliquotasDoAno(e.ano, finalidade);
+  const base = aliquotasDoAno(e.ano);
   if (!base || base.cbs === null)
     throw new Error(`As alíquotas de IBS e CBS de ${e.ano} ainda não foram publicadas.`);
   const c = classificacaoDe(e.cClassTrib)!;

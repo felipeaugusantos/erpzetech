@@ -5,7 +5,7 @@ Base: NT 2025.002-RTC v1.52 (setembro/2026) e Informe Técnico 2025.002 (tabelas
 ## Prazos que valem para o sistema
 - **Regime normal (CRT 3):** grupo IBS/CBS obrigatório na NF-e em produção desde 03/08/2026. Em 2026: CBS 0,9% e IBS 0,1% (estadual), municipal 0%.
 - **Simples Nacional e MEI:** o grupo só passa a valer em 04/01/2027, com orientação em NT futura. Até lá o sistema **não envia** o grupo para eles.
-- **Prorrogação (NT 2025.002 v1.62, dez/2026):** implantação em 01/03/2027. Até 28/02/2027 a produção aceita as alíquotas de 2026 ou de 2027, e o período é só de teste (sem cobrança do adquirente). A NF-e do sistema usa as de 2026 até 28/02/2027 e, de 01/03 a 31/12/2027, IBS 0,05% + 0,05% e CBS 10,40% (`aliquotasDaNfe`, data de Brasília). A NFS-e não é tratada pela NT e segue sem alíquota de 2027. Pendente: revisar as datas do Simples/MEI.
+- **Prorrogação (NT 2025.002 v1.62, dez/2026):** implantação em 01/03/2027. Até 28/02/2027 a produção aceita as alíquotas de 2026 ou de 2027, e o período é só de teste (sem cobrança do adquirente). NF-e e NFS-e usam IBS 0,05% + 0,05% e CBS 10,4% desde 01/01/2027, como manda o comunicado conjunto RFB/CGIBS de 23/12/2026 (cobrança só a partir de 01/03). Na NF-e o ano é o da data local do emitente; na NFS-e, o da competência. O Balanço fiscal soma o destaque de janeiro e fevereiro como qualquer outro, apesar de ser teste. Pendente: revisar as datas do Simples/MEI.
 - 2027–2028: IBS 0,05% estadual + 0,05% municipal; a alíquota da CBS passa a ser a de referência (ainda não publicada).
 
 ## Entregue (fase 1)

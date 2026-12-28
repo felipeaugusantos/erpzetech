@@ -124,7 +124,7 @@ function Calculadora() {
     new Date(),
   );
   const situacao = situacaoIbsCbs(regime, ano === hoje.slice(0, 4) ? hoje : `${ano}-01-04`);
-  const aliq = aliquotasDoAno(Number(ano), "simulacao");
+  const aliq = aliquotasDoAno(Number(ano));
 
   const campo = (id: string, rotulo: string, v: string, set: (s: string) => void) => (
     <div className="space-y-1">
@@ -251,7 +251,7 @@ function Calculadora() {
           </p>
           <p className="text-xs text-muted-foreground">
             {ano === "2027"
-              ? "2027: referência CBS de 10,5% aprovada pelo Senado; após o ajuste transitório de 0,1 ponto percentual, CBS padrão de 10,4% e IBS de 0,1% (0,05% estadual + 0,05% municipal). Estimativa para planejamento; promulgação ainda não confirmada. Não libera emissão fiscal."
+              ? "2027: CBS padrão de 10,4% (referência de 10,5% menos o ajuste transitório de 0,1 ponto percentual) e IBS de 0,1% (0,05% estadual + 0,05% municipal). Cobrança a partir de 01/03/2027; em janeiro e fevereiro o destaque é só teste."
               : ano === "2026"
                 ? "2026: CBS 0,9% e IBS 0,1% (alíquotas de teste da transição)."
                 : "2028: IBS de 0,05% estadual + 0,05% municipal; referência CBS ainda não confirmada para este ano."}

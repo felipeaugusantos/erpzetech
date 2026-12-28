@@ -58,10 +58,7 @@ export function simularItemIbsCbs(e: {
     return {
       ok: true,
       base,
-      resultado: calcularItemIbsCbs(
-        { cst, cClassTrib, baseCalculo: base, ano: e.ano },
-        "simulacao",
-      ),
+      resultado: calcularItemIbsCbs({ cst, cClassTrib, baseCalculo: base, ano: e.ano }),
     };
   } catch (erro) {
     return {

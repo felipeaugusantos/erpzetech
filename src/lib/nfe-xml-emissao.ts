@@ -40,6 +40,10 @@ export function dataHoraNfe(valor: Date | string, uf: string): string {
   );
 }
 
+/** Ano da emissão na data local do emitente: é ele que decide as alíquotas de IBS e CBS. */
+export const anoDaNfe = (valor: Date | string, uf: string) =>
+  Number(dataHoraNfe(valor, uf).slice(0, 4));
+
 /** Dígito verificador da chave de acesso (módulo 11, pesos de 2 a 9 da direita para a esquerda). */
 export function digitoVerificador(base43: string): number {
   if (!/^\d{43}$/.test(base43)) throw new Error("Base da chave de acesso inválida.");

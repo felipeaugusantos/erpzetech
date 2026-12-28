@@ -13,7 +13,7 @@ import {
   totaisIbsCbs,
   type ResultadoItemIbsCbs,
 } from "./ibs-cbs.ts";
-import { isoBrasilia } from "./fuso.ts";
+import { anoDaNfe } from "./nfe-xml-emissao.ts";
 import {
   regraVigente,
   somarTributos,
@@ -629,8 +629,7 @@ export const transmitirNfe = createServerFn({ method: "POST" })
                   num(item.valor_icms),
               ),
             ),
-            ano: agora.getFullYear(),
-            dataNfe: isoBrasilia(agora),
+            ano: anoDaNfe(agora, ufEmit),
           });
           resultadosIbsCbs.push(r);
           ibsCbs = grupoIbsCbsDoItem(r);
