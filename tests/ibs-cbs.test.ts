@@ -16,11 +16,14 @@ import {
 } from "../src/lib/ibs-cbs.ts";
 
 test("tabelas do Informe Técnico carregadas", () => {
-  assert.equal(CLASSIFICACOES.length, 173);
+  assert.equal(CLASSIFICACOES.length, 182);
   assert.equal(SITUACOES.length, 18);
   assert.equal(classificacaoDe("000001")?.cst, "000");
   assert.equal(classificacaoDe("200003")?.pRedIBS, 100);
   assert.equal(classificacaoDe("200034")?.pRedCBS, 60);
+  // v1.80 (01/12/2026): veículos para pessoas com deficiência, com redução total, passam a ser emitidos.
+  assert.equal(motivoNaoSuportada("200", "200057"), null);
+  assert.equal(classificacaoDe("200015")?.nfce, false);
 });
 
 test("alíquotas de transição", () => {
