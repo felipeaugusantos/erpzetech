@@ -115,6 +115,20 @@ export function aliquotasDoAno(
   return null;
 }
 
+/** NT 2025.002 v1.62: último dia em que a produção aceita na NF-e as alíquotas de 2026. */
+export const FIM_ALIQUOTAS_2026_NFE = "2027-02-28";
+
+/**
+ * Alíquotas da NF-e pela data de emissão (Brasília). Até 28/02/2027 vale a tabela de 2026 (a NT trata o
+ * período como teste, sem cobrança do comprador). De 01/03 a 31/12/2027 valem as de 2027 que a NT lista
+ * (IBS 0,05% + 0,05% e CBS 10,40%).
+ */
+export function aliquotasDaNfe(dataEmissao: string): AliquotasIbsCbs | null {
+  if (dataEmissao <= FIM_ALIQUOTAS_2026_NFE) return aliquotasDoAno(2026);
+  if (dataEmissao <= "2027-12-31") return aliquotasDoAno(2027, "simulacao");
+  return aliquotasDoAno(Number(dataEmissao.slice(0, 4)));
+}
+
 export type CrtEmitente = 1 | 2 | 3 | 4;
 
 /** CRT do emitente a partir do regime da configuração fiscal (mesma regra do restante da emissão). */
@@ -149,6 +163,8 @@ export type EntradaItemIbsCbs = {
   /** Soma dos valores que compõem a base (vProd + frete + seguro + outros − desconto − PIS − COFINS − ICMS …). */
   baseCalculo: number;
   ano: number;
+  /** Só na NF-e: data de emissão (AAAA-MM-DD, Brasília), que decide a alíquota no lugar do ano. */
+  dataNfe?: string;
 };
 
 export type ReducaoAliquota = { pRedAliq: number; pAliqEfet: number };
@@ -203,7 +219,10 @@ export function calcularItemIbsCbs(
   if (motivo) throw new Error(motivo);
   const s = situacaoDoCst(e.cst)!;
   if (!s.grupoIbsCbs) return { grupo: false, cst: e.cst, cClassTrib: e.cClassTrib };
-  const base = aliquotasDoAno(e.ano, finalidade);
+  const base =
+    e.dataNfe && finalidade === "emissao"
+      ? aliquotasDaNfe(e.dataNfe)
+      : aliquotasDoAno(e.ano, finalidade);
   if (!base || base.cbs === null)
     throw new Error(`As alíquotas de IBS e CBS de ${e.ano} ainda não foram publicadas.`);
   const c = classificacaoDe(e.cClassTrib)!;
