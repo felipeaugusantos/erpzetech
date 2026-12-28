@@ -28,15 +28,13 @@ test("tabelas do Informe Técnico carregadas", () => {
 
 test("alíquotas de transição", () => {
   assert.deepEqual(aliquotasDoAno(2026), { ibsUF: 0.1, ibsMun: 0, cbs: 0.9 });
-  assert.equal(aliquotasDoAno(2027)?.cbs, null);
+  assert.deepEqual(aliquotasDoAno(2027), { ibsUF: 0.05, ibsMun: 0.05, cbs: 10.4 });
   assert.equal(aliquotasDoAno(2030), null);
 });
 
-test("referência de 2027 não libera emissão antes de confirmar promulgação nem se estende a 2028", () => {
+test("CBS de 2027 é a referência menos o ajuste e não se estende a 2028", () => {
   assert.equal(CBS_REFERENCIA_2027, 10.5);
-  assert.deepEqual(aliquotasDoAno(2027, "simulacao"), { ibsUF: 0.05, ibsMun: 0.05, cbs: 10.4 });
-  assert.equal(aliquotasDoAno(2027)?.cbs, null);
-  assert.equal(aliquotasDoAno(2028, "simulacao")?.cbs, null);
+  assert.equal(aliquotasDoAno(2028)?.cbs, null);
 });
 
 // NT 2025.002 v1.62: até 28/02/2027 a produção aceita as alíquotas de 2026 (período só de teste).
@@ -125,7 +123,7 @@ test("combinações que o sistema ainda não calcula são recusadas com o motivo
     calcularItemIbsCbs({ cst: "620", cClassTrib: "620001", baseCalculo: 1, ano: 2026 }),
   );
   assert.throws(
-    () => calcularItemIbsCbs({ cst: "000", cClassTrib: "000001", baseCalculo: 1, ano: 2027 }),
+    () => calcularItemIbsCbs({ cst: "000", cClassTrib: "000001", baseCalculo: 1, ano: 2028 }),
     /ainda não foram publicadas/,
   );
 });

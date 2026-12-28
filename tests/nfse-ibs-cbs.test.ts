@@ -27,3 +27,20 @@ test("classificação não calculável vira aviso, nunca some calada", () => {
   });
   assert.ok(r.exigido && !r.ok);
 });
+
+// Comunicado conjunto RFB/CGIBS de 23/12/2026: a partir de 01/01/2027 os documentos destacam as
+// alíquotas reais (CBS 10,4% e IBS 0,1%), como teste até 28/02/2027.
+test("competência de 2027 sai com as alíquotas de 2027, sem se estender a 2028", () => {
+  for (const competencia of ["2027-01-01", "2027-03-01", "2027-12-31"]) {
+    const r = ibsCbsDaNfse({ competencia, baseCalculo: 1000 });
+    assert.ok(r.exigido && r.ok, competencia);
+    if (!r.exigido || !r.ok) return;
+    assert.deepEqual(
+      [r.resultado.pIBSUF, r.resultado.pIBSMun, r.resultado.pCBS, r.resultado.vCBS],
+      [0.05, 0.05, 10.4, 104],
+      competencia,
+    );
+  }
+  const depois = ibsCbsDaNfse({ competencia: "2028-01-01", baseCalculo: 1000 });
+  assert.ok(depois.exigido && !depois.ok);
+});
