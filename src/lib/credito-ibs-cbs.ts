@@ -2,6 +2,8 @@
 // pode virar crédito para quem está no regime regular; NÃO muda o custo do produto (o IBS/CBS vem por fora do preço)
 // e NÃO é a apuração: a compensação com o débito das vendas e com o PIS/COFINS de 2026 é decisão do contador.
 // Sem tela nem rede, para os testes rodarem no Node.
+import { ehDestaqueDeTeste } from "./apuracao-ibs-cbs.ts";
+import { isoBrasilia } from "./fuso.ts";
 
 const centavos = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
 const valor = (v: unknown) => {
@@ -45,12 +47,18 @@ export function creditoPotencialDaCompra(
 
 /** Soma o crédito potencial de várias compras. Compra cancelada ou rascunho não entra. */
 export function somarCreditoCompras(
-  compras: readonly { situacao: string; nfe_impostos: unknown }[],
+  compras: readonly {
+    situacao: string;
+    nfe_impostos: unknown;
+    nfe_emissao?: string | null;
+    created_at?: string;
+  }[],
   regime: string | null | undefined,
-): CreditoCompra & { compras: number } {
+): CreditoCompra & { compras: number; teste: { ibs: number; cbs: number } } {
   let ibs = 0;
   let cbs = 0;
   let n = 0;
+  const teste = { ibs: 0, cbs: 0 };
   for (const c of compras) {
     if (c.situacao === "cancelado" || c.situacao === "rascunho") continue;
     const imp =
@@ -58,6 +66,12 @@ export function somarCreditoCompras(
         ? (c.nfe_impostos as Record<string, unknown>)
         : null;
     const cr = creditoPotencialDaCompra(imp?.["ibs_cbs"], regime);
+    const data = c.nfe_emissao ?? (c.created_at ? isoBrasilia(new Date(c.created_at)) : "");
+    if (ehDestaqueDeTeste(data.slice(0, 10))) {
+      teste.ibs += cr.ibs;
+      teste.cbs += cr.cbs;
+      continue;
+    }
     if (cr.total > 0) n += 1;
     ibs += cr.ibs;
     cbs += cr.cbs;
@@ -68,6 +82,7 @@ export function somarCreditoCompras(
     cbs: centavos(cbs),
     total: centavos(ibs + cbs),
     compras: n,
+    teste: { ibs: centavos(teste.ibs), cbs: centavos(teste.cbs) },
   };
 }
 
