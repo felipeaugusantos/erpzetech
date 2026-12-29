@@ -2980,6 +2980,46 @@ export type Database = {
           },
         ]
       }
+      compra_xml: {
+        Row: {
+          anexado_em: string
+          anexado_por: string | null
+          compra_id: string
+          tenant_id: string
+          xml: string
+        }
+        ComputedFields: never
+        Insert: {
+          anexado_em?: string
+          anexado_por?: string | null
+          compra_id: string
+          tenant_id: string
+          xml: string
+        }
+        Update: {
+          anexado_em?: string
+          anexado_por?: string | null
+          compra_id?: string
+          tenant_id?: string
+          xml?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compra_xml_compra_id_fkey"
+            columns: ["compra_id"]
+            isOneToOne: true
+            referencedRelation: "compras"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compra_xml_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       compras: {
         Row: {
           aprovado_em: string | null
@@ -18492,6 +18532,11 @@ export type Database = {
         Returns: undefined
       }
       _clinica_vet: { Args: Record<PropertyKey, never>; Returns: string }
+      _contabil_empresa: { Args: { p_empresa_id: string }; Returns: string }
+      _contabil_empresa_unica: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       _contador_travas_funcoes: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -19613,6 +19658,10 @@ export type Database = {
         Args: { p_cotacao_id: string }
         Returns: undefined
       }
+      compra_xml_anexar: {
+        Args: { p_compra_id: string; p_xml: string }
+        Returns: undefined
+      }
       conferencia_salvar: {
         Args: { p_itens: Json; p_pedido_id: string }
         Returns: number
@@ -19647,6 +19696,23 @@ export type Database = {
           p_valor: number
         }
         Returns: string[]
+      }
+      contabil_entrada_xml: { Args: { p_compra_id: string }; Returns: string }
+      contabil_entradas: {
+        Args: { p_empresa_id: string; p_mes: string }
+        Returns: {
+          chave: string
+          data: string
+          documento: string
+          id: string
+          numero: string
+          parte: string
+          sem_empresa: boolean
+          serie: string
+          situacao: string
+          tem_xml: boolean
+          valor: number
+        }[]
       }
       contador_acessos_listar: {
         Args: Record<PropertyKey, never>
