@@ -167,8 +167,8 @@ describe("falha de consulta não vira tela zerada", () => {
     expect(t.texto()).toContain("A pagar em aberto");
   });
 
-  it("usuários e permissões", async () => {
-    banco.falhas.add("role_permissoes");
+  it("usuários e perfis", async () => {
+    banco.falhas.add("user_roles");
     const t = await montar(<Usuarios />);
     expect(t.texto()).toContain(ERRO);
     expect(t.texto()).not.toContain("Nenhum usuário encontrado");

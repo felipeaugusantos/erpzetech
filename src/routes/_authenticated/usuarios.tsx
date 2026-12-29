@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, KeyRound, Pencil, Plus, ShieldCheck } from "lucide-react";
+import { Check, KeyRound, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -59,7 +59,7 @@ export const Route = createFileRoute("/_authenticated/usuarios")({
       { title: "Usuários e perfis — EZRA ERP" },
       {
         name: "description",
-        content: "Usuários da empresa, perfis de acesso e permissões por módulo.",
+        content: "Usuários da empresa e perfis de acesso.",
       },
       { property: "og:title", content: "Usuários e perfis — EZRA ERP" },
       { property: "og:description", content: "Controle de acesso da equipe." },
@@ -93,47 +93,19 @@ function Usuarios() {
     queryKey: ["usuarios"],
     enabled: podeAbrir,
     queryFn: async () => {
-      const [perfilsRes, rolesRes, permsRes] = await Promise.all([
+      const [perfilsRes, rolesRes] = await Promise.all([
         supabase
           .from("profiles")
           .select("id, nome, usuario, codigo, email, telefone, ativo, filial_id")
           .order("nome"),
         supabase.from("user_roles").select("user_id, role"),
-        supabase.from("role_permissoes").select("*").order("modulo"),
       ]);
-      lancarSeFalhou(perfilsRes, rolesRes, permsRes);
+      lancarSeFalhou(perfilsRes, rolesRes);
       return {
         usuarios: perfilsRes.data ?? [],
         roles: rolesRes.data ?? [],
-        permissoes: permsRes.data ?? [],
       };
     },
-  });
-
-  const alterarPermissao = useMutation({
-    mutationFn: async ({
-      id,
-      campo,
-      valor,
-    }: {
-      id: string;
-      campo: "pode_ver" | "pode_criar" | "pode_editar" | "pode_excluir";
-      valor: boolean;
-    }) => {
-      const patch: {
-        pode_ver?: boolean;
-        pode_criar?: boolean;
-        pode_editar?: boolean;
-        pode_excluir?: boolean;
-      } = { [campo]: valor };
-      const { error } = await supabase.from("role_permissoes").update(patch).eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Permissão atualizada");
-      qc.invalidateQueries({ queryKey: ["usuarios"] });
-    },
-    onError: (e: Error) => toast.error("Erro", { description: e.message }),
   });
 
   /** Código do vendedor usado no orçamento e no pedido. */
@@ -242,8 +214,6 @@ function Usuarios() {
   const alternarPerfil = (lista: string[], perfil: string) =>
     lista.includes(perfil) ? lista.filter((p) => p !== perfil) : [...lista, perfil];
 
-  const modulos = [...new Set((data?.permissoes ?? []).map((p) => p.modulo))];
-
   if (session && !podeAbrir) {
     return (
       <>
@@ -260,7 +230,7 @@ function Usuarios() {
     <>
       <PageHeader
         title="Usuários e perfis"
-        description="Nove perfis operacionais com permissões configuráveis por módulo."
+        description="Cadastre os usuários da empresa e escolha os perfis de acesso de cada um."
       />
       {isAdmin && session?.profile?.tenant_id && (
         <p className="mb-4 break-words text-sm text-muted-foreground">
@@ -274,7 +244,6 @@ function Usuarios() {
       <Tabs defaultValue="usuarios">
         <TabsList>
           <TabsTrigger value="usuarios">Usuários</TabsTrigger>
-          <TabsTrigger value="permissoes">Permissões</TabsTrigger>
           {isAdmin && <TabsTrigger value="contador">Contador</TabsTrigger>}
         </TabsList>
 
@@ -419,66 +388,6 @@ function Usuarios() {
             <ContadorAcessos />
           </TabsContent>
         )}
-
-        <TabsContent value="permissoes" className="mt-4">
-          {!isAdmin && (
-            <p className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
-              <ShieldCheck className="size-4" /> Somente administradores podem alterar permissões.
-            </p>
-          )}
-          <div className="space-y-4">
-            {!data &&
-              (isError ? (
-                <ErroAoCarregar aoTentar={() => void refetch()} />
-              ) : (
-                <div className="panel h-52 animate-pulse" />
-              ))}
-            {(data ? perfis : []).map((perfil) => (
-              <div key={perfil} className="panel overflow-x-auto">
-                <div className="border-b border-border px-4 py-3">
-                  <p className="font-display text-sm font-semibold capitalize">{perfil}</p>
-                </div>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Módulo</TableHead>
-                      <TableHead className="text-center">Ver</TableHead>
-                      <TableHead className="text-center">Criar</TableHead>
-                      <TableHead className="text-center">Editar</TableHead>
-                      <TableHead className="text-center">Excluir</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {modulos.map((modulo) => {
-                      const p = (data?.permissoes ?? []).find(
-                        (x) => x.role === perfil && x.modulo === modulo,
-                      );
-                      if (!p) return null;
-                      return (
-                        <TableRow key={`${perfil}-${modulo}`}>
-                          <TableCell className="capitalize">{modulo}</TableCell>
-                          {(["pode_ver", "pode_criar", "pode_editar", "pode_excluir"] as const).map(
-                            (campo) => (
-                              <TableCell key={campo} className="text-center">
-                                <Checkbox
-                                  checked={p[campo]}
-                                  disabled={!isAdmin || alterarPermissao.isPending}
-                                  onCheckedChange={(v) =>
-                                    alterarPermissao.mutate({ id: p.id, campo, valor: Boolean(v) })
-                                  }
-                                />
-                              </TableCell>
-                            ),
-                          )}
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            ))}
-          </div>
-        </TabsContent>
       </Tabs>
 
       <Dialog open={openNovo} onOpenChange={setOpenNovo}>
