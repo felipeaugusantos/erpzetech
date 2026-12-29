@@ -23,6 +23,7 @@ import { brl, dateBR, num } from "@/lib/format";
 import { EmptyState, PageHeader, StatCard } from "@/components/app/PageHeader";
 import { DetalhesNotaEntrada, textoComposicao } from "@/components/app/DetalhesNotaEntrada";
 import { creditoPotencialDaCompra, textoCreditoIbsCbs } from "@/lib/credito-ibs-cbs";
+import { guardarXmlDeEntrada } from "@/lib/compra-xml";
 import { custosEntrada, impostosRecuperaveis, lerXmlNfe, type NfeXmlLida } from "@/lib/nfe-xml";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -99,6 +100,13 @@ class ImportacaoAbandonada extends Error {
   }
 }
 
+async function gravarXml(compraId: string, xml: string) {
+  const { error } = await supabase
+    .rpc("compra_xml_anexar", { p_compra_id: compraId, p_xml: xml })
+    .abortSignal(AbortSignal.timeout(20_000));
+  return error?.message ?? null;
+}
+
 function normaliza(v: string | null | undefined) {
   return (v ?? "").trim().toUpperCase();
 }
@@ -114,6 +122,8 @@ function NfeEntrada() {
   // compra que já recebeu esta nota (mesma chave, ou mesmo número, série e fornecedor)
   const [duplicada, setDuplicada] = useState<{ compra_id: string; numero: number } | null>(null);
   const [arquivo, setArquivo] = useState<string>("");
+  // texto do XML escolhido, guardado depois da importação; null quando a nota veio do PDF
+  const [xmlOriginal, setXmlOriginal] = useState<string | null>(null);
   const [depositoId, setDepositoId] = useState("");
   const [mapa, setMapa] = useState<Record<number, string>>({});
   const [gerarConta, setGerarConta] = useState(true);
@@ -233,6 +243,7 @@ function NfeEntrada() {
     try {
       const ehPdf = file.name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf";
       let parsed: NfeXmlLida;
+      let xml: string | null = null;
       if (ehPdf) {
         const t = toast.loading("Lendo o PDF da nota...");
         try {
@@ -245,13 +256,15 @@ function NfeEntrada() {
           "Nota lida do PDF: confira produtos, quantidades e valores antes de importar.",
         );
       } else {
-        parsed = lerXmlNfe(await file.text());
+        xml = await file.text();
+        parsed = lerXmlNfe(xml);
       }
       if (parsed.itens.length === 0) {
         toast.error("O XML não tem itens de produto.");
         return;
       }
       setLida(parsed);
+      setXmlOriginal(xml);
       setArquivo(file.name);
       setDuplicada(null);
       void conferirDuplicada(parsed);
@@ -461,7 +474,11 @@ function NfeEntrada() {
           })
           .abortSignal(controle.signal);
         if (error) throw error;
-        return data as { compra_id: string; numero: number; produtos_criados: number };
+        return {
+          ...(data as { compra_id: string; numero: number; produtos_criados: number }),
+          xml: xmlOriginal,
+          chave: lida.nota.chave,
+        };
       } catch (e) {
         if (controle.signal.aborted) throw new ImportacaoAbandonada();
         throw e;
@@ -476,6 +493,11 @@ function NfeEntrada() {
           ? `Nota importada. Compra nº ${res.numero} criada e ${res.produtos_criados} produto(s) cadastrado(s).`
           : `Nota importada. Compra nº ${res.numero} criada e estoque atualizado.`,
       );
+      // em segundo plano: a nota já entrou, e guardar o XML não segura a tela
+      void guardarXmlDeEntrada(gravarXml, res.compra_id, res.xml, res.chave).then((aviso) => {
+        if (aviso) toast.warning(aviso, { duration: 12_000 });
+        void queryClient.invalidateQueries({ queryKey: ["painel-contabil"] });
+      });
       queryClient.invalidateQueries();
       setLida(null);
       setArquivo("");

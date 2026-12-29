@@ -680,6 +680,8 @@ BEGIN
                            'assinatura_situacao',
                            -- só respondem verdadeiro ou falso e exigem administrador, gestor ou veterinário (nunca o contador)
                            '_shopee_gestao', '_clinica_assinada_pode_ler', '_clinica_assinada_pode_enviar',
+                           -- painel contábil: leitura de entradas; o contador só alcança a própria empresa (ci/contabil.sql)
+                           'contabil_entradas', 'contabil_entrada_xml',
                            -- só responde se a assinatura da própria conta está suspensa
                            '_tenant_suspenso')
      AND pg_get_functiondef(p.oid) NOT LIKE '%exige_nao_contador%'

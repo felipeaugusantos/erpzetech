@@ -27,6 +27,8 @@ export type AbaContabil = NotaContabil["tipo"];
 export type FonteContabil = {
   listar: (mes: string, aba: AbaContabil) => Promise<NotaContabil[]>;
   xml: (n: NotaContabil) => Promise<string>;
+  /** Só quem pode gravar (a empresa): anexa o XML de uma entrada antiga. */
+  anexar?: (n: NotaContabil, xml: string) => Promise<void>;
 };
 
 type Salvar = (nome: string, conteudo: Uint8Array | string, mime: string) => void;
@@ -83,6 +85,8 @@ export function PainelContabil({
   }
 
   async function buscar(n: NotaContabil): Promise<ArquivosDaNota> {
+    if (n.tipo === "entrada" && !n.temXml)
+      return { xml: null, pdf: null, motivo: "XML não anexado" };
     const xml = await fonte.xml(n);
     try {
       return { xml, pdf: pdfDaNota(n, xml) };
@@ -98,7 +102,8 @@ export function PainelContabil({
       const { zip, faltas } = await montarPacote(marcadas, buscar, (f, t) =>
         setProgresso(`${f}/${t}`),
       );
-      salvar(`notas-${mes}.zip`, zip, "application/zip");
+      const nome = aba === "entrada" ? "notas-recebidas" : "notas";
+      salvar(`${nome}-${mes}.zip`, zip, "application/zip");
       if (faltas)
         setAviso(
           `${faltas} ${faltas === 1 ? "nota" : "notas"} sem arquivo — veja o resumo.csv dentro do ZIP.`,
@@ -118,6 +123,24 @@ export function PainelContabil({
       else salvar(`${nomeBase(n)}.pdf`, pdfDaNota(n, xml), "application/pdf");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível baixar");
+    } finally {
+      setProgresso(null);
+    }
+  }
+
+  async function anexar(n: NotaContabil, campo: HTMLInputElement) {
+    const arquivo = campo.files?.[0];
+    campo.value = ""; // permite escolher o mesmo arquivo de novo
+    if (!arquivo || !fonte.anexar) return;
+    setAviso(null);
+    setProgresso("");
+    try {
+      if (arquivo.size > 5_000_000) throw new Error("O XML passa de 5 MB");
+      await fonte.anexar(n, await arquivo.text());
+      await consulta.refetch();
+    } catch (e) {
+      // fica na tela: a recusa diz o que há de errado com o arquivo
+      setAviso(e instanceof Error ? e.message : "Não foi possível anexar o XML");
     } finally {
       setProgresso(null);
     }
@@ -222,6 +245,16 @@ export function PainelContabil({
                         Entrada
                       </Badge>
                     )}
+                    {n.situacao === "compra cancelada" && (
+                      <Badge variant="secondary" className="ml-2">
+                        Compra cancelada
+                      </Badge>
+                    )}
+                    {n.semEmpresa && (
+                      <Badge variant="outline" className="ml-2">
+                        Sem empresa
+                      </Badge>
+                    )}
                     {n.teste && (
                       <Badge variant="outline" className="ml-2">
                         Teste
@@ -248,7 +281,21 @@ export function PainelContabil({
                         </Button>
                       ))
                     ) : (
-                      <span className="text-sm text-muted-foreground">falta XML</span>
+                      <>
+                        <span className="text-sm text-muted-foreground">falta XML</span>
+                        {fonte.anexar && n.chave && (
+                          <label className="ml-2 cursor-pointer text-sm font-medium text-primary underline">
+                            Anexar XML
+                            <input
+                              type="file"
+                              accept=".xml,text/xml,application/xml"
+                              className="sr-only"
+                              disabled={ocupado}
+                              onChange={(e) => void anexar(n, e.target)}
+                            />
+                          </label>
+                        )}
+                      </>
                     )}
                   </TableCell>
                 </TableRow>

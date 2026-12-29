@@ -2,8 +2,13 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 
-import { contadorNotas, contadorXml } from "@/lib/contador.functions";
-import type { NotaContabil } from "@/lib/contabil";
+import {
+  contadorEntradas,
+  contadorNotas,
+  contadorXml,
+  contadorXmlEntrada,
+} from "@/lib/contador.functions";
+import { xmlPelaOrigem, type NotaContabil } from "@/lib/contabil";
 import { PainelContabil, type FonteContabil } from "@/components/app/PainelContabil";
 import { PageHeader } from "@/components/app/PageHeader";
 
@@ -29,13 +34,22 @@ function ContadorNotas() {
   const pegarXml = useServerFn(contadorXml);
   const [empresa, setEmpresa] = useState<Empresa | null>(null);
 
+  const listarRecebidas = useServerFn(contadorEntradas);
+  const pegarXmlRecebida = useServerFn(contadorXmlEntrada);
+  // sem `anexar`: o contador nunca grava
   const fonte: FonteContabil = {
-    listar: async (mes) => {
-      const r = (await listar({ data: { mes } })) as { empresa: Empresa; notas: NotaContabil[] };
+    listar: async (mes, aba) => {
+      const pedir = aba === "saida" ? listar : listarRecebidas;
+      const r = (await pedir({ data: { mes } })) as { empresa: Empresa; notas: NotaContabil[] };
       setEmpresa(r.empresa);
       return r.notas;
     },
-    xml: async (n) => ((await pegarXml({ data: { nfeId: n.id } })) as { xml: string }).xml,
+    xml: (n) =>
+      xmlPelaOrigem(n, {
+        daCompra: async (compraId) =>
+          ((await pegarXmlRecebida({ data: { compraId } })) as { xml: string }).xml,
+        daNota: async (nfeId) => ((await pegarXml({ data: { nfeId } })) as { xml: string }).xml,
+      }),
   };
 
   return (
@@ -48,7 +62,7 @@ function ContadorNotas() {
             : "Notas autorizadas e canceladas da empresa que liberou o seu acesso."
         }
       />
-      <PainelContabil fonte={fonte} chave="contador" abas={["saida"]} />
+      <PainelContabil fonte={fonte} chave="contador" abas={["saida", "entrada"]} />
     </div>
   );
 }

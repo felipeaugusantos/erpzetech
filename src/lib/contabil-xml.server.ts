@@ -79,3 +79,48 @@ export async function xmlAutorizado(nota: {
   if (!resposta.ok) throw new Error(indisponivel);
   return resposta.text();
 }
+
+/** As funções contabil_* recusam com mensagem nossa (P0001); o resto não vai para a tela. */
+function erroDoBanco(error: any, padrao: string) {
+  return new Error(error?.code === "P0001" ? error.message : padrao);
+}
+
+/** Entradas do mês (contabil_entradas confere o acesso), sem o corte de 1000 linhas do PostgREST. */
+export async function listarEntradas(
+  supabase: any,
+  empresaId: string,
+  mes: string,
+): Promise<NotaContabil[]> {
+  const linhas: any[] = [];
+  for (let de = 0; ; de += PAGINA) {
+    const { data, error } = await supabase
+      .rpc("contabil_entradas", { p_empresa_id: empresaId, p_mes: mes })
+      .range(de, de + PAGINA - 1);
+    if (error) throw erroDoBanco(error, "Não foi possível listar as entradas");
+    linhas.push(...(data ?? []));
+    if ((data ?? []).length < PAGINA) break;
+  }
+  return linhas.map((n) => ({
+    id: n.id,
+    tipo: "entrada" as const,
+    modelo: "nfe",
+    numero: n.numero ?? null,
+    serie: n.serie ?? null,
+    data: n.data,
+    parte: n.parte ?? null,
+    documento: n.documento ?? null,
+    valor: Number(n.valor ?? 0),
+    situacao: n.situacao,
+    chave: n.chave ?? null,
+    temXml: n.tem_xml === true,
+    teste: false,
+    semEmpresa: n.sem_empresa === true,
+    compra: true,
+  }));
+}
+
+export async function xmlDeEntrada(supabase: any, compraId: string): Promise<string> {
+  const { data, error } = await supabase.rpc("contabil_entrada_xml", { p_compra_id: compraId });
+  if (error || !data) throw erroDoBanco(error, "Não foi possível ler o XML");
+  return data as string;
+}

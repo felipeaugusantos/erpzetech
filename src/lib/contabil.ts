@@ -17,7 +17,18 @@ export type NotaContabil = {
   temXml: boolean;
   /** Emitida em homologação: sem valor fiscal. */
   teste: boolean;
+  /** Entrada lançada sem empresa definida (só a gestão vê). */
+  semEmpresa?: boolean;
+  /** Veio das compras (o id é da compra, não da NF-e). Vai na própria nota para sobreviver ao cache. */
+  compra?: boolean;
 };
+
+export function xmlPelaOrigem(
+  n: Pick<NotaContabil, "id" | "compra">,
+  fontes: { daCompra: (id: string) => Promise<string>; daNota: (id: string) => Promise<string> },
+): Promise<string> {
+  return n.compra ? fontes.daCompra(n.id) : fontes.daNota(n.id);
+}
 
 export type ArquivosDaNota = { xml: string | null; pdf: Uint8Array | null; motivo?: string };
 

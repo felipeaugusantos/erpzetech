@@ -7,6 +7,14 @@ export interface Novidade {
 /** Notas de versão para o cliente. Adicione a mais nova no topo a cada publicação. */
 export const NOVIDADES: Novidade[] = [
   {
+    versao: "2026.12.29",
+    data: "2026-12-29",
+    itens: [
+      "Contabilidade: baixe em um ZIP o XML e o PDF das notas emitidas e recebidas do mês, pela empresa (Notas Fiscais → Contabilidade) ou pelo contador.",
+      "Entrada de NF-e: o XML do fornecedor passa a ser guardado; nas notas antigas, anexe o arquivo em Contabilidade.",
+    ],
+  },
+  {
     versao: "2026.12.19",
     data: "2026-12-19",
     itens: [

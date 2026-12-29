@@ -39,6 +39,7 @@ Contabilidade   Mês: [ 2026-12 ]   Empresa: [ ... ]
 - Canceladas: vai o XML da nota; o XML do evento de cancelamento fica para depois.
 - Buscar o XML de entradas antigas na Sefaz (Distribuição DF-e) fica para depois.
 - Compras sem empresa definida aparecem só para a empresa, marcadas; o contador não as vê.
+  Exceção (aprovada depois): em conta com uma só empresa cadastrada, essas compras são dela e o contador as vê.
 
 ## Formas consideradas
 1. **ZIP montado no navegador, uma nota por vez (escolhida).** Reaproveita o gerador de DANFE e não guarda

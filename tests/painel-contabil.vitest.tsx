@@ -97,3 +97,86 @@ it("nota de homologação aparece marcada como teste e começa fora do pacote", 
   await act(async () => caixas(r)[1]!.props.onChange());
   expect(botao(r, /Baixar selecionadas \(2\)/)).toBeTruthy();
 });
+
+const recebida = (extra: Partial<NotaContabil> = {}): NotaContabil => ({
+  ...nota("9", "E9"),
+  tipo: "entrada",
+  temXml: false,
+  ...extra,
+});
+
+async function abrirRecebidas(fonte: FonteContabil, salvar = vi.fn()) {
+  const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  let r!: Arvore;
+  await act(async () => {
+    r = create(
+      <QueryClientProvider client={cliente}>
+        <PainelContabil fonte={fonte} chave="e1" abas={["entrada"]} salvar={salvar} />
+      </QueryClientProvider>,
+    );
+  });
+  await esperar();
+  return r;
+}
+const arquivoInput = (r: Arvore) =>
+  r.root.findAll((n) => n.type === "input" && n.props.type === "file");
+const escolher = (r: Arvore, conteudo: string) =>
+  act(async () =>
+    arquivoInput(r)[0]!.props.onChange({
+      target: { files: [{ size: conteudo.length, text: async () => conteudo }], value: "x" },
+    }),
+  );
+
+it("entrada sem XML mostra falta; sem permissão de anexar não há o botão", async () => {
+  const r = await abrirRecebidas({
+    listar: async () => [recebida({ semEmpresa: true })],
+    xml: async () => "<x/>",
+  });
+  expect(texto(r)).toContain("falta XML");
+  expect(texto(r)).toContain("Sem empresa");
+  expect(texto(r)).not.toContain("Anexar XML");
+  expect(arquivoInput(r)).toHaveLength(0);
+});
+
+it("anexa o XML e recarrega a lista", async () => {
+  let tem = false;
+  const listar = vi.fn(async () => [recebida({ temXml: tem })]);
+  const anexar = vi.fn(async () => {
+    tem = true;
+  });
+  const r = await abrirRecebidas({ listar, xml: async () => "<x/>", anexar });
+  expect(texto(r)).toContain("Anexar XML");
+  await escolher(r, "<nfeProc/>");
+  await esperar();
+  expect(anexar).toHaveBeenCalledWith(expect.objectContaining({ id: "9" }), "<nfeProc/>");
+  expect(listar).toHaveBeenCalledTimes(2);
+  expect(texto(r)).not.toContain("falta XML");
+});
+
+it("recusa do banco aparece na tela", async () => {
+  const r = await abrirRecebidas({
+    listar: async () => [recebida()],
+    xml: async () => "<x/>",
+    anexar: async () => {
+      throw new Error("Este XML é de outra nota");
+    },
+  });
+  await escolher(r, "<nfeProc/>");
+  await esperar();
+  expect(texto(r)).toContain("Este XML é de outra nota");
+  expect(texto(r)).toContain("falta XML");
+});
+
+it("entrada sem XML vai para o resumo do ZIP sem pedir nada ao servidor", async () => {
+  const xml = vi.fn(async () => "<x/>");
+  const salvar = vi.fn();
+  const r = await abrirRecebidas({ listar: async () => [recebida()], xml }, salvar);
+  await act(async () => botao(r, /Baixar selecionadas \(1\)/).props.onClick());
+  await esperar();
+  expect(xml).not.toHaveBeenCalled();
+  const [nome, zip] = salvar.mock.calls[0]!;
+  expect(nome).toMatch(/^notas-recebidas-\d{4}-\d{2}\.zip$/);
+  const arquivos = unzipSync(zip as Uint8Array);
+  expect(Object.keys(arquivos)).toEqual(["resumo.csv"]);
+  expect(strFromU8(arquivos["resumo.csv"]!)).toContain("XML não anexado");
+});
