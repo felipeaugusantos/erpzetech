@@ -41,6 +41,7 @@ export async function usaConsultaDireta(
     .eq("empresa_id", empresaId)
     .eq("distribuicao", "sefaz")
     .limit(1);
-  if (error) throw error;
+  // 42703: a coluna ainda não existe (migração não aplicada); a tela segue pelo emissor, como antes
+  if (error && error.code !== "42703") throw error;
   return (data ?? []).length > 0;
 }
