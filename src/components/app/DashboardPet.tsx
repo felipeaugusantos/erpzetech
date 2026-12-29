@@ -480,12 +480,22 @@ export function DashboardPet({ clinica }: { clinica: boolean }) {
         </div>
         <div className="mt-3 grid max-w-md grid-cols-2 gap-3">
           <div>
-            <Label>De</Label>
-            <Input type="date" value={periodo.de} onChange={(e) => setDe(e.target.value)} />
+            <Label htmlFor="dashboard-pet-de">De</Label>
+            <Input
+              id="dashboard-pet-de"
+              type="date"
+              value={periodo.de}
+              onChange={(e) => setDe(e.target.value)}
+            />
           </div>
           <div>
-            <Label>Até</Label>
-            <Input type="date" value={periodo.ate} onChange={(e) => setAte(e.target.value)} />
+            <Label htmlFor="dashboard-pet-ate">Até</Label>
+            <Input
+              id="dashboard-pet-ate"
+              type="date"
+              value={periodo.ate}
+              onChange={(e) => setAte(e.target.value)}
+            />
           </div>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
