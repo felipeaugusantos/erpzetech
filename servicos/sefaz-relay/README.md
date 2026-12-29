@@ -20,7 +20,8 @@ publicado nem ligado à emissão**, e só `SP / homologacao / status` foi confer
 - O destino vem de uma lista fechada em `relay.ts` (UF × ambiente), nunca do pedido. Hoje só SP; outras UFs entram uma
   a uma, conferidas em homologação.
 - O `.pfx` e a senha vivem só na memória de cada chamada: não são gravados nem entram em log ou erro. O log tem
-  apenas UF, serviço, status HTTP, `cStat` e tempo.
+  apenas UF, serviço, status HTTP, `cStat` e tempo. Na distribuição, também o motivo, a numeração (NSU) e quantos documentos
+  de cada tipo vieram, sem CNPJ nem conteúdo.
 - O serviço **não assina** nada: o sistema assina o XML antes de enviar.
 
 ## Colocar no ar (VPS ou máquina sua, Node 22.18 ou mais novo)

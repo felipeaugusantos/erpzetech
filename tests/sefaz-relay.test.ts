@@ -217,3 +217,39 @@ test("evento no Ambiente Nacional (manifestação), sem mudar o envio de eventos
   assert.equal(destino("AN", "homologacao", "evento")?.host, "hom1.nfe.fazenda.gov.br");
   assert.equal(destino("SP", "homologacao", "evento")?.host, "homologacao.nfe.fazenda.sp.gov.br");
 });
+
+test("na distribuição o log diz o motivo, a numeração e quantos documentos vieram, sem CNPJ nem conteúdo", async () => {
+  const logs: string[] = [];
+  const original = console.log;
+  console.log = (...a: unknown[]) => void logs.push(a.join(" "));
+  try {
+    await comServidor(
+      async () => ({
+        httpStatus: 200,
+        corpo:
+          "<retDistDFeInt><cStat>138</cStat><xMotivo>Documento(s)\nlocalizado(s)</xMotivo><ultNSU>000000000000050</ultNSU>" +
+          '<maxNSU>000000000001534</maxNSU><loteDistDFeInt><docZip NSU="1" schema="resNFe_v1.01.xsd">CONTEUDO1</docZip>' +
+          '<docZip NSU="2" schema="resEvento_v1.01.xsd">CONTEUDO2</docZip></loteDistDFeInt></retDistDFeInt>',
+      }),
+      async (url) => {
+        await chamar(
+          url,
+          pedido({
+            uf: "AN",
+            servico: "distribuicao",
+            xml: "<distDFeInt><CNPJ>12345678000195</CNPJ><distNSU><ultNSU>000000000000000</ultNSU></distNSU></distDFeInt>",
+          }),
+        );
+      },
+    );
+  } finally {
+    console.log = original;
+  }
+  const linha = logs.join("\n");
+  assert.match(linha, /cStat=138/);
+  assert.match(linha, /pedido=000000000000000 ultNSU=000000000000050 maxNSU=000000000001534/);
+  assert.match(linha, /docs=resNFe:1,resEvento:1/);
+  assert.match(linha, /motivo="Documento\(s\) localizado\(s\)"/);
+  assert.equal(logs.length, 1);
+  assert.doesNotMatch(linha, /12345678000195|CONTEUDO|senha-super-secreta/);
+});
