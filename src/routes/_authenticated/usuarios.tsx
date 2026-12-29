@@ -649,51 +649,63 @@ function Usuarios() {
                     onChange={(e) => setEditando({ ...editando, codigo: e.target.value })}
                   />
                 </div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="e-filial">Loja / filial</Label>
-                  <Select
-                    value={editando.filialId}
-                    onValueChange={(v) => setEditando({ ...editando, filialId: v })}
-                  >
-                    <SelectTrigger id="e-filial" aria-label="Loja do usuário">
-                      <SelectValue placeholder="Selecione a loja" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(session?.filiais ?? []).map((f) => (
-                        <SelectItem key={f.id} value={f.id}>
-                          {f.nome}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="sm:col-span-2">
-                  <Label id="e-perfis-rotulo">
-                    Perfis de acesso
-                    <Obrigatorio />
-                  </Label>
-                  <div
-                    id="e-perfis"
-                    role="group"
-                    tabIndex={-1}
-                    aria-labelledby="e-perfis-rotulo"
-                    {...aria("e-perfis", errosEdicao.perfis)}
-                    className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3"
-                  >
-                    {perfis.map((p) => (
-                      <label key={p} className="flex items-center gap-2 text-sm capitalize">
-                        <Checkbox
-                          checked={editando.perfis.includes(p)}
-                          onCheckedChange={() =>
-                            setEditando({ ...editando, perfis: alternarPerfil(editando.perfis, p) })
-                          }
-                        />
-                        {p}
-                      </label>
-                    ))}
-                  </div>
-                  <ErroDoCampo id="e-perfis" erro={errosEdicao.perfis} />
-                </div>
+                {editando.perfis.includes("contador") ? (
+                  <p className="text-sm text-muted-foreground sm:col-span-2">
+                    Conta de contador: não recebe outros perfis nem loja. O acesso é liberado e
+                    revogado na aba Contador.
+                  </p>
+                ) : (
+                  <>
+                    <div className="sm:col-span-2">
+                      <Label htmlFor="e-filial">Loja / filial</Label>
+                      <Select
+                        value={editando.filialId}
+                        onValueChange={(v) => setEditando({ ...editando, filialId: v })}
+                      >
+                        <SelectTrigger id="e-filial" aria-label="Loja do usuário">
+                          <SelectValue placeholder="Selecione a loja" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(session?.filiais ?? []).map((f) => (
+                            <SelectItem key={f.id} value={f.id}>
+                              {f.nome}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Label id="e-perfis-rotulo">
+                        Perfis de acesso
+                        <Obrigatorio />
+                      </Label>
+                      <div
+                        id="e-perfis"
+                        role="group"
+                        tabIndex={-1}
+                        aria-labelledby="e-perfis-rotulo"
+                        {...aria("e-perfis", errosEdicao.perfis)}
+                        className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3"
+                      >
+                        {perfis.map((p) => (
+                          <label key={p} className="flex items-center gap-2 text-sm capitalize">
+                            <Checkbox
+                              checked={editando.perfis.includes(p)}
+                              onCheckedChange={() =>
+                                setEditando({
+                                  ...editando,
+                                  perfis: alternarPerfil(editando.perfis, p),
+                                })
+                              }
+                            />
+                            {p}
+                          </label>
+                        ))}
+                      </div>
+                      <ErroDoCampo id="e-perfis" erro={errosEdicao.perfis} />
+                    </div>
+                  </>
+                )}
                 <div className="flex items-center gap-3 sm:col-span-2">
                   <Switch
                     id="e-ativo"
