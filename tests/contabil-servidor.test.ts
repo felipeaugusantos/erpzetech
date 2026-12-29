@@ -102,3 +102,15 @@ test("saídas: sem data de autorização vale a transmissão; homologação vem 
   assert.ok(ou.includes("and(autorizada_em.is.null,transmitida_em.gte."));
   assert.ok(ou.includes("and(autorizada_em.is.null,transmitida_em.is.null,created_at.gte."));
 });
+
+// devolução de venda é emitida pela empresa como nota de entrada (tpNF 0, CFOP 1202/2202/1411/2411)
+test("saídas: nota emitida com CFOP de entrada sai como entrada", async () => {
+  const { supabase } = banco(
+    ["1202", "2411", "5102", "6202", null].map((cfop, i) => ({ ...linha(i), cfop })),
+  );
+  const r = await listarSaidas(supabase, "e1", "2027-01");
+  assert.deepEqual(
+    r.map((n) => n.tipo),
+    ["entrada", "entrada", "saida", "saida", "saida"],
+  );
+});

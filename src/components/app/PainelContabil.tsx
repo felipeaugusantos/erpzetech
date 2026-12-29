@@ -40,7 +40,7 @@ const baixarNoNavegador: Salvar = (nome, conteudo, mime) => {
   URL.revokeObjectURL(url);
 };
 
-const NOME_ABA: Record<AbaContabil, string> = { saida: "Saídas", entrada: "Entradas" };
+const NOME_ABA: Record<AbaContabil, string> = { saida: "Emitidas", entrada: "Recebidas" };
 
 /** DANFE desenhado do próprio XML autorizado; só existe o layout da NF-e. */
 function pdfDaNota(n: NotaContabil, xml: string): Uint8Array {
@@ -215,6 +215,11 @@ export function PainelContabil({
                     {n.situacao === "cancelada" && (
                       <Badge variant="secondary" className="ml-2">
                         Cancelada
+                      </Badge>
+                    )}
+                    {aba === "saida" && n.tipo === "entrada" && (
+                      <Badge variant="outline" className="ml-2">
+                        Entrada
                       </Badge>
                     )}
                     {n.teste && (

@@ -17,7 +17,7 @@ export async function listarSaidas(
     const { data, error } = await supabase
       .from("nfe")
       .select(
-        "id, modelo, numero, serie, situacao, chave, valor_total, autorizada_em, transmitida_em, created_at, destinatario, provider, provider_id, ambiente",
+        "id, modelo, cfop, numero, serie, situacao, chave, valor_total, autorizada_em, transmitida_em, created_at, destinatario, provider, provider_id, ambiente",
       )
       .eq("empresa_id", empresaId)
       .in("situacao", [...SITUACOES_COM_XML])
@@ -39,7 +39,8 @@ export async function listarSaidas(
   }
   return linhas.map((n) => ({
     id: n.id,
-    tipo: "saida" as const,
+    // devolução de venda é nota emitida pela empresa, mas de entrada: o CFOP (1, 2 ou 3) diz a direção
+    tipo: /^[123]/.test(String(n.cfop ?? "")) ? ("entrada" as const) : ("saida" as const),
     modelo: n.modelo ?? "nfe",
     numero: n.numero == null ? null : String(n.numero),
     serie: n.serie == null ? null : String(n.serie),
