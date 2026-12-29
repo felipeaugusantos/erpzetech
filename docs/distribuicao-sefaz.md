@@ -39,8 +39,13 @@ Ao voltar, a busca automática do emissor fica desligada: religue na tela se qui
 - Sem documento novo, ou se a Sefaz responder "consumo indevido" (656), a próxima consulta só depois de 1 hora.
 - Antes de consultar, o sistema desliga a busca e a ciência automáticas do emissor para o CNPJ; se não conseguir
   confirmar, não consulta. Outro programa que consulte o mesmo CNPJ (contador, ERP antigo) também disputa o NSU.
-- A nota chega como resumo. A ciência, a confirmação e as recusas continuam pelo emissor contratado até a
-  próxima entrega, e o XML completo aparece numa busca seguinte à manifestação.
+- A nota chega como resumo. Ciência, confirmação, desconhecimento e operação não realizada vão direto à Sefaz,
+  sempre por clique (administrador, gestor ou financeiro). O XML completo chega numa busca seguinte à
+  manifestação; a partir daí a tela mostra os botões XML e PDF.
+- Se a resposta da manifestação não voltar, o histórico fica "pendente": envie de novo. A Sefaz responde que já
+  está registrado e o sistema marca como registrado.
+- A manifestação em produção é um ato fiscal de verdade. O serviço da VPS precisa ser atualizado (`pull` e
+  reinício, como acima) antes do primeiro envio.
 
 ## Aviso "documentos não foram recebidos aqui"
 
