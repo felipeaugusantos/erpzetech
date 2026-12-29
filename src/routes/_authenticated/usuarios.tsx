@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -21,6 +21,9 @@ import {
 } from "@/lib/usuario-admin.functions";
 import { telefoneParaSalvar } from "@/lib/usuario-edicao";
 import { podeAbrirUsuarios } from "@/lib/acesso-usuarios";
+import { erroDaSenha, errosDoFormulario, type ErrosUsuario } from "@/lib/usuario-validacao";
+import { aria } from "@/lib/aria-campo";
+import { ErroDoCampo, Obrigatorio } from "@/components/app/ErroDoCampo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -146,6 +149,15 @@ function Usuarios() {
   const [senhaAlvo, setSenhaAlvo] = useState<{ id: string; nome: string } | null>(null);
   const [novaSenha, setNovaSenha] = useState("");
 
+  // os avisos nos campos só aparecem depois da primeira tentativa de envio
+  const [tentouNovo, setTentouNovo] = useState(false);
+  const [tentouEdicao, setTentouEdicao] = useState(false);
+  const [tentouSenha, setTentouSenha] = useState(false);
+  const errosNovo: ErrosUsuario = tentouNovo ? errosDoFormulario(form, { novo: true }) : {};
+  const errosEdicao: ErrosUsuario =
+    tentouEdicao && editando ? errosDoFormulario(editando, { novo: false }) : {};
+  const erroSenha = tentouSenha ? erroDaSenha(novaSenha) : undefined;
+
   const recarregar = () => {
     qc.invalidateQueries({ queryKey: ["usuarios"] });
     qc.invalidateQueries({ queryKey: ["session-data"] });
@@ -211,6 +223,36 @@ function Usuarios() {
     onError: (e: Error) => toast.error("Erro ao redefinir", { description: e.message }),
   });
 
+  const focar = (id: string) => {
+    if (typeof document !== "undefined") document.getElementById(id)?.focus();
+  };
+
+  const enviarNovo = (e: FormEvent) => {
+    e.preventDefault();
+    if (criar.isPending) return;
+    setTentouNovo(true);
+    const [primeiro] = Object.keys(errosDoFormulario(form, { novo: true }));
+    if (primeiro) return focar(`n-${primeiro}`);
+    criar.mutate();
+  };
+
+  const enviarEdicao = (e: FormEvent) => {
+    e.preventDefault();
+    if (!editando || salvarEdicao.isPending) return;
+    setTentouEdicao(true);
+    const [primeiro] = Object.keys(errosDoFormulario(editando, { novo: false }));
+    if (primeiro) return focar(`e-${primeiro}`);
+    salvarEdicao.mutate();
+  };
+
+  const enviarSenha = (e: FormEvent) => {
+    e.preventDefault();
+    if (trocarSenha.isPending) return;
+    setTentouSenha(true);
+    if (erroDaSenha(novaSenha)) return focar("s-nova");
+    trocarSenha.mutate();
+  };
+
   const alternarPerfil = (lista: string[], perfil: string) =>
     lista.includes(perfil) ? lista.filter((p) => p !== perfil) : [...lista, perfil];
 
@@ -250,7 +292,13 @@ function Usuarios() {
         <TabsContent value="usuarios" className="mt-4">
           {isAdmin && (
             <div className="mb-3 flex justify-end">
-              <Button onClick={() => setOpenNovo(true)}>
+              <Button
+                onClick={() => {
+                  setTentouNovo(false);
+                  criar.reset();
+                  setOpenNovo(true);
+                }}
+              >
                 <Plus className="mr-2 size-4" /> Novo usuário
               </Button>
             </div>
@@ -338,7 +386,9 @@ function Usuarios() {
                               variant="ghost"
                               size="icon"
                               aria-label={`Editar ${u.nome || "usuário"}`}
-                              onClick={() =>
+                              onClick={() => {
+                                setTentouEdicao(false);
+                                salvarEdicao.reset();
                                 setEditando({
                                   id: u.id,
                                   nome: u.nome ?? "",
@@ -352,8 +402,8 @@ function Usuarios() {
                                   perfis: data!.roles
                                     .filter((r) => r.user_id === u.id)
                                     .map((r) => r.role as string),
-                                })
-                              }
+                                });
+                              }}
                             >
                               <Pencil className="size-4" />
                             </Button>
@@ -364,6 +414,8 @@ function Usuarios() {
                               onClick={() => {
                                 setSenhaAlvo({ id: u.id, nome: u.nome ?? "" });
                                 setNovaSenha("");
+                                setTentouSenha(false);
+                                trocarSenha.reset();
                               }}
                             >
                               <KeyRound className="size-4" />
@@ -395,167 +447,92 @@ function Usuarios() {
           <DialogHeader>
             <DialogTitle>Novo usuário</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <Label htmlFor="n-nome">Nome</Label>
-              <Input
-                id="n-nome"
-                value={form.nome}
-                onChange={(e) => setForm({ ...form, nome: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label htmlFor="n-usuario">Usuário de acesso</Label>
-              <Input
-                id="n-usuario"
-                autoComplete="off"
-                value={form.usuario}
-                placeholder="ex.: bruna.silva"
-                onChange={(e) => setForm({ ...form, usuario: e.target.value })}
-              />
-              <p className="mt-1 text-xs text-muted-foreground">
-                Letras minúsculas, números, ponto, hífen ou sublinhado. É com ele que a pessoa
-                entra.
-              </p>
-            </div>
-            <div>
-              <Label htmlFor="n-email">E-mail de contato (opcional)</Label>
-              <Input
-                id="n-email"
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-              />
-              <p className="mt-1 text-xs text-muted-foreground">
-                Pode ser o mesmo de outros usuários.
-              </p>
-            </div>
-            <div>
-              <Label htmlFor="n-senha">Senha provisória</Label>
-              <Input
-                id="n-senha"
-                value={form.senha}
-                placeholder="mínimo 8 caracteres"
-                onChange={(e) => setForm({ ...form, senha: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label htmlFor="n-tel">Telefone</Label>
-              <Input
-                mascara="telefone"
-                id="n-tel"
-                value={form.telefone}
-                onChange={(e) => setForm({ ...form, telefone: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label htmlFor="n-cod">Código (vendedor)</Label>
-              <Input
-                id="n-cod"
-                value={form.codigo}
-                onChange={(e) => setForm({ ...form, codigo: e.target.value })}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <Label htmlFor="n-filial">Loja / filial</Label>
-              <Select
-                value={form.filialId}
-                onValueChange={(v) => setForm({ ...form, filialId: v })}
-              >
-                <SelectTrigger id="n-filial" aria-label="Loja do usuário">
-                  <SelectValue placeholder="Selecione a loja" />
-                </SelectTrigger>
-                <SelectContent>
-                  {(session?.filiais ?? []).map((f) => (
-                    <SelectItem key={f.id} value={f.id}>
-                      {f.nome}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="sm:col-span-2">
-              <Label>Perfis de acesso</Label>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {perfis.map((p) => (
-                  <label key={p} className="flex items-center gap-2 text-sm capitalize">
-                    <Checkbox
-                      checked={form.perfis.includes(p)}
-                      onCheckedChange={() =>
-                        setForm({ ...form, perfis: alternarPerfil(form.perfis, p) })
-                      }
-                    />
-                    {p}
-                  </label>
-                ))}
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button onClick={() => criar.mutate()} disabled={criar.isPending}>
-              Cadastrar usuário
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!editando} onOpenChange={(v) => !v && setEditando(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Editar usuário</DialogTitle>
-          </DialogHeader>
-          {editando && (
+          <form className="grid gap-4" noValidate onSubmit={enviarNovo}>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <Label htmlFor="e-nome">Nome</Label>
+                <Label htmlFor="n-nome">
+                  Nome
+                  <Obrigatorio />
+                </Label>
                 <Input
-                  id="e-nome"
-                  value={editando.nome}
-                  onChange={(e) => setEditando({ ...editando, nome: e.target.value })}
+                  id="n-nome"
+                  {...aria("n-nome", errosNovo.nome, true)}
+                  value={form.nome}
+                  onChange={(e) => setForm({ ...form, nome: e.target.value })}
                 />
+                <ErroDoCampo id="n-nome" erro={errosNovo.nome} />
               </div>
               <div>
-                <Label htmlFor="e-usuario">Usuário de acesso</Label>
+                <Label htmlFor="n-usuario">
+                  Usuário de acesso
+                  <Obrigatorio />
+                </Label>
                 <Input
-                  id="e-usuario"
+                  id="n-usuario"
+                  {...aria("n-usuario", errosNovo.usuario, true)}
                   autoComplete="off"
-                  value={editando.usuario}
-                  onChange={(e) => setEditando({ ...editando, usuario: e.target.value })}
+                  value={form.usuario}
+                  placeholder="ex.: bruna.silva"
+                  onChange={(e) => setForm({ ...form, usuario: e.target.value })}
                 />
+                <ErroDoCampo id="n-usuario" erro={errosNovo.usuario} />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Letras minúsculas, números, ponto, hífen ou sublinhado. É com ele que a pessoa
+                  entra.
+                </p>
               </div>
               <div>
-                <Label htmlFor="e-email">E-mail de contato</Label>
+                <Label htmlFor="n-email">E-mail de contato (opcional)</Label>
                 <Input
-                  id="e-email"
+                  id="n-email"
+                  {...aria("n-email", errosNovo.email)}
                   type="email"
-                  value={editando.email}
-                  onChange={(e) => setEditando({ ...editando, email: e.target.value })}
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
                 />
+                <ErroDoCampo id="n-email" erro={errosNovo.email} />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Pode ser o mesmo de outros usuários.
+                </p>
               </div>
               <div>
-                <Label htmlFor="e-tel">Telefone</Label>
+                <Label htmlFor="n-senha">
+                  Senha provisória
+                  <Obrigatorio />
+                </Label>
+                <Input
+                  id="n-senha"
+                  {...aria("n-senha", errosNovo.senha, true)}
+                  value={form.senha}
+                  placeholder="mínimo 8 caracteres"
+                  onChange={(e) => setForm({ ...form, senha: e.target.value })}
+                />
+                <ErroDoCampo id="n-senha" erro={errosNovo.senha} />
+              </div>
+              <div>
+                <Label htmlFor="n-tel">Telefone</Label>
                 <Input
                   mascara="telefone"
-                  id="e-tel"
-                  value={editando.telefone}
-                  onChange={(e) => setEditando({ ...editando, telefone: e.target.value })}
+                  id="n-tel"
+                  value={form.telefone}
+                  onChange={(e) => setForm({ ...form, telefone: e.target.value })}
                 />
               </div>
               <div>
-                <Label htmlFor="e-cod">Código</Label>
+                <Label htmlFor="n-cod">Código (vendedor)</Label>
                 <Input
-                  id="e-cod"
-                  value={editando.codigo}
-                  onChange={(e) => setEditando({ ...editando, codigo: e.target.value })}
+                  id="n-cod"
+                  value={form.codigo}
+                  onChange={(e) => setForm({ ...form, codigo: e.target.value })}
                 />
               </div>
               <div className="sm:col-span-2">
-                <Label htmlFor="e-filial">Loja / filial</Label>
+                <Label htmlFor="n-filial">Loja / filial</Label>
                 <Select
-                  value={editando.filialId}
-                  onValueChange={(v) => setEditando({ ...editando, filialId: v })}
+                  value={form.filialId}
+                  onValueChange={(v) => setForm({ ...form, filialId: v })}
                 >
-                  <SelectTrigger id="e-filial" aria-label="Loja do usuário">
+                  <SelectTrigger id="n-filial" aria-label="Loja do usuário">
                     <SelectValue placeholder="Selecione a loja" />
                   </SelectTrigger>
                   <SelectContent>
@@ -568,36 +545,176 @@ function Usuarios() {
                 </Select>
               </div>
               <div className="sm:col-span-2">
-                <Label>Perfis de acesso</Label>
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <Label id="n-perfis-rotulo">
+                  Perfis de acesso
+                  <Obrigatorio />
+                </Label>
+                <div
+                  id="n-perfis"
+                  role="group"
+                  tabIndex={-1}
+                  aria-labelledby="n-perfis-rotulo"
+                  {...aria("n-perfis", errosNovo.perfis)}
+                  className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3"
+                >
                   {perfis.map((p) => (
                     <label key={p} className="flex items-center gap-2 text-sm capitalize">
                       <Checkbox
-                        checked={editando.perfis.includes(p)}
+                        checked={form.perfis.includes(p)}
                         onCheckedChange={() =>
-                          setEditando({ ...editando, perfis: alternarPerfil(editando.perfis, p) })
+                          setForm({ ...form, perfis: alternarPerfil(form.perfis, p) })
                         }
                       />
                       {p}
                     </label>
                   ))}
                 </div>
-              </div>
-              <div className="flex items-center gap-3 sm:col-span-2">
-                <Switch
-                  id="e-ativo"
-                  checked={editando.ativo}
-                  onCheckedChange={(v) => setEditando({ ...editando, ativo: v })}
-                />
-                <Label htmlFor="e-ativo">Usuário ativo</Label>
+                <ErroDoCampo id="n-perfis" erro={errosNovo.perfis} />
               </div>
             </div>
-          )}
-          <DialogFooter>
-            <Button onClick={() => salvarEdicao.mutate()} disabled={salvarEdicao.isPending}>
-              Salvar alterações
-            </Button>
-          </DialogFooter>
+            {criar.error && (
+              <p role="alert" className="text-sm text-destructive">
+                {criar.error.message}
+              </p>
+            )}
+            <DialogFooter>
+              <Button type="submit" disabled={criar.isPending}>
+                Cadastrar usuário
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editando} onOpenChange={(v) => !v && setEditando(null)}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar usuário</DialogTitle>
+          </DialogHeader>
+          <form className="grid gap-4" noValidate onSubmit={enviarEdicao}>
+            {editando && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <Label htmlFor="e-nome">
+                    Nome
+                    <Obrigatorio />
+                  </Label>
+                  <Input
+                    id="e-nome"
+                    {...aria("e-nome", errosEdicao.nome, true)}
+                    value={editando.nome}
+                    onChange={(e) => setEditando({ ...editando, nome: e.target.value })}
+                  />
+                  <ErroDoCampo id="e-nome" erro={errosEdicao.nome} />
+                </div>
+                <div>
+                  <Label htmlFor="e-usuario">
+                    Usuário de acesso
+                    <Obrigatorio />
+                  </Label>
+                  <Input
+                    id="e-usuario"
+                    {...aria("e-usuario", errosEdicao.usuario, true)}
+                    autoComplete="off"
+                    value={editando.usuario}
+                    onChange={(e) => setEditando({ ...editando, usuario: e.target.value })}
+                  />
+                  <ErroDoCampo id="e-usuario" erro={errosEdicao.usuario} />
+                </div>
+                <div>
+                  <Label htmlFor="e-email">E-mail de contato</Label>
+                  <Input
+                    id="e-email"
+                    {...aria("e-email", errosEdicao.email)}
+                    type="email"
+                    value={editando.email}
+                    onChange={(e) => setEditando({ ...editando, email: e.target.value })}
+                  />
+                  <ErroDoCampo id="e-email" erro={errosEdicao.email} />
+                </div>
+                <div>
+                  <Label htmlFor="e-tel">Telefone</Label>
+                  <Input
+                    mascara="telefone"
+                    id="e-tel"
+                    value={editando.telefone}
+                    onChange={(e) => setEditando({ ...editando, telefone: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="e-cod">Código</Label>
+                  <Input
+                    id="e-cod"
+                    value={editando.codigo}
+                    onChange={(e) => setEditando({ ...editando, codigo: e.target.value })}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Label htmlFor="e-filial">Loja / filial</Label>
+                  <Select
+                    value={editando.filialId}
+                    onValueChange={(v) => setEditando({ ...editando, filialId: v })}
+                  >
+                    <SelectTrigger id="e-filial" aria-label="Loja do usuário">
+                      <SelectValue placeholder="Selecione a loja" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(session?.filiais ?? []).map((f) => (
+                        <SelectItem key={f.id} value={f.id}>
+                          {f.nome}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="sm:col-span-2">
+                  <Label id="e-perfis-rotulo">
+                    Perfis de acesso
+                    <Obrigatorio />
+                  </Label>
+                  <div
+                    id="e-perfis"
+                    role="group"
+                    tabIndex={-1}
+                    aria-labelledby="e-perfis-rotulo"
+                    {...aria("e-perfis", errosEdicao.perfis)}
+                    className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3"
+                  >
+                    {perfis.map((p) => (
+                      <label key={p} className="flex items-center gap-2 text-sm capitalize">
+                        <Checkbox
+                          checked={editando.perfis.includes(p)}
+                          onCheckedChange={() =>
+                            setEditando({ ...editando, perfis: alternarPerfil(editando.perfis, p) })
+                          }
+                        />
+                        {p}
+                      </label>
+                    ))}
+                  </div>
+                  <ErroDoCampo id="e-perfis" erro={errosEdicao.perfis} />
+                </div>
+                <div className="flex items-center gap-3 sm:col-span-2">
+                  <Switch
+                    id="e-ativo"
+                    checked={editando.ativo}
+                    onCheckedChange={(v) => setEditando({ ...editando, ativo: v })}
+                  />
+                  <Label htmlFor="e-ativo">Usuário ativo</Label>
+                </div>
+              </div>
+            )}
+            {salvarEdicao.error && (
+              <p role="alert" className="text-sm text-destructive">
+                {salvarEdicao.error.message}
+              </p>
+            )}
+            <DialogFooter>
+              <Button type="submit" disabled={salvarEdicao.isPending}>
+                Salvar alterações
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 
@@ -606,23 +723,32 @@ function Usuarios() {
           <DialogHeader>
             <DialogTitle>Redefinir senha de {senhaAlvo?.nome}</DialogTitle>
           </DialogHeader>
-          <div>
-            <Label htmlFor="s-nova">Nova senha</Label>
-            <Input
-              id="s-nova"
-              value={novaSenha}
-              placeholder="mínimo 8 caracteres"
-              onChange={(e) => setNovaSenha(e.target.value)}
-            />
-          </div>
-          <DialogFooter>
-            <Button
-              onClick={() => trocarSenha.mutate()}
-              disabled={novaSenha.length < 8 || trocarSenha.isPending}
-            >
-              Redefinir senha
-            </Button>
-          </DialogFooter>
+          <form className="grid gap-4" noValidate onSubmit={enviarSenha}>
+            <div>
+              <Label htmlFor="s-nova">
+                Nova senha
+                <Obrigatorio />
+              </Label>
+              <Input
+                id="s-nova"
+                {...aria("s-nova", erroSenha, true)}
+                value={novaSenha}
+                placeholder="mínimo 8 caracteres"
+                onChange={(e) => setNovaSenha(e.target.value)}
+              />
+              <ErroDoCampo id="s-nova" erro={erroSenha} />
+            </div>
+            {trocarSenha.error && (
+              <p role="alert" className="text-sm text-destructive">
+                {trocarSenha.error.message}
+              </p>
+            )}
+            <DialogFooter>
+              <Button type="submit" disabled={trocarSenha.isPending}>
+                Redefinir senha
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </>
