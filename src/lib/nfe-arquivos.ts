@@ -33,6 +33,8 @@ export type NotaArquivo = {
   iss_retido?: boolean | null;
   emitente: unknown;
   destinatario: unknown;
+  /** Para achar o regime tributário na configuração fiscal (XML da nota de serviço). */
+  empresa_id?: string | null;
 };
 
 /** Nota de serviço (locação) tem documento e XML próprios. */
@@ -79,12 +81,12 @@ export function nomeArquivoNota(nota: NotaArquivo) {
 }
 
 /** XML da nota de serviço (RPS) com prestador, tomador, serviço e ISS. */
-export function gerarXmlNfse(nota: NotaArquivo, itens: ItemArquivo[]) {
+export function gerarXmlNfse(nota: NotaArquivo, itens: ItemArquivo[], regime?: string | null) {
   const e = nota.emitente;
   const d = nota.destinatario;
   const discriminacao = itens.map((i) => `${i.descricao} — ${n(i.total).toFixed(2)}`).join(" | ");
   const competencia = competenciaNfse(nota.created_at);
-  const ibsCbs = ibsCbsDaNfse({ competencia, baseCalculo: n(nota.valor_total) });
+  const ibsCbs = ibsCbsDaNfse({ competencia, baseCalculo: n(nota.valor_total), regime });
   const grupoIbsCbs = !ibsCbs.exigido
     ? ""
     : ibsCbs.ok
@@ -173,8 +175,8 @@ export function baixarTexto(nomeArquivo: string, conteudo: string, mime: string)
 }
 
 /** XML da nota com emitente, destinatário, itens e impostos (serviço sai como RPS). */
-export function gerarXmlNota(nota: NotaArquivo, itens: ItemArquivo[]) {
-  if (ehServico(nota)) return gerarXmlNfse(nota, itens);
+export function gerarXmlNota(nota: NotaArquivo, itens: ItemArquivo[], regime?: string | null) {
+  if (ehServico(nota)) return gerarXmlNfse(nota, itens, regime);
   const e = nota.emitente;
   const d = nota.destinatario;
   const linhas = itens

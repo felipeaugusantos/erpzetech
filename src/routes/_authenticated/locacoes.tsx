@@ -30,6 +30,7 @@ import {
   type ItemArquivo,
   type NotaArquivo,
 } from "@/lib/nfe-arquivos";
+import { regimeDaNota } from "@/lib/nfse-ibs-cbs";
 import { ClienteCombobox } from "@/components/app/ClienteCombobox";
 import { usePlanosManutencao } from "@/hooks/usePlanosManutencao";
 import { equipamentosComManutencaoVencida } from "@/lib/manutencao-locacao";
@@ -186,7 +187,7 @@ function Locacoes() {
       const { data, error } = await supabase
         .from("nfe")
         .select(
-          "id, locacao_id, numero, serie, situacao, ambiente, natureza_operacao, cfop, modelo, codigo_servico, municipio_prestacao, iss_retido, valor_produtos, valor_desconto, valor_frete, valor_total, base_icms, valor_icms, base_icms_st, valor_icms_st, valor_pis, valor_cofins, valor_iss, chave, protocolo, created_at, pdf_url, xml_url, emitente, destinatario, nfe_itens(*)",
+          "id, empresa_id, locacao_id, numero, serie, situacao, ambiente, natureza_operacao, cfop, modelo, codigo_servico, municipio_prestacao, iss_retido, valor_produtos, valor_desconto, valor_frete, valor_total, base_icms, valor_icms, base_icms_st, valor_icms_st, valor_pis, valor_cofins, valor_iss, chave, protocolo, created_at, pdf_url, xml_url, emitente, destinatario, nfe_itens(*)",
         )
         .not("locacao_id", "is", null);
       if (error) throw error;
@@ -195,7 +196,7 @@ function Locacoes() {
   });
 
   /** Baixa o documento da nota de serviço: PDF da prefeitura quando houver, senão o espelho. */
-  function baixarNota(locacaoId: string, tipo: "pdf" | "xml") {
+  async function baixarNota(locacaoId: string, tipo: "pdf" | "xml") {
     const nota = notasServico.find((n) => n.locacao_id === locacaoId);
     if (!nota) {
       toast.error("Gere a nota de serviço desta locação primeiro.");
@@ -222,7 +223,18 @@ function Locacoes() {
       a.click();
       return;
     }
-    baixarTexto(`${nomeArquivoNota(dados)}.xml`, gerarXmlNota(dados, itens), "application/xml");
+    const { data: configs, error } = await supabase
+      .from("fiscal_config")
+      .select("empresa_id, regime_tributario");
+    if (error) {
+      toast.error("Não foi possível ler a configuração fiscal para gerar o XML.");
+      return;
+    }
+    baixarTexto(
+      `${nomeArquivoNota(dados)}.xml`,
+      gerarXmlNota(dados, itens, regimeDaNota(configs ?? [], dados.empresa_id)),
+      "application/xml",
+    );
     toast.success("XML da nota de serviço baixado");
   }
 
