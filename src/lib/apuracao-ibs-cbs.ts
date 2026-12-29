@@ -9,7 +9,12 @@ const valor = (v: unknown) => {
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 
+/** Comunicado conjunto RFB/CGIBS de 23/12/2026: o destaque deste intervalo é só teste, sem cobrança. */
+export const ehDestaqueDeTeste = (data: string) => data >= "2027-01-01" && data <= "2027-02-28";
+
 export type NotaApuracao = {
+  /** Data de emissão (AAAA-MM-DD). */
+  data?: string;
   situacao: string;
   valor_ibs: unknown;
   valor_cbs: unknown;
@@ -33,6 +38,8 @@ export type ApuracaoIbsCbs = {
   saldo: ParIbsCbs;
   /** Notas autorizadas que entraram na conta (as que levaram o grupo IBS/CBS). */
   notas: number;
+  /** Destaque de teste, já sem as devoluções. Não entra em nenhum dos valores acima nem no saldo. */
+  teste: { debito: ParIbsCbs; credito: ParIbsCbs; notas: number };
 };
 
 const par = (): ParIbsCbs => ({ ibs: 0, cbs: 0 });
@@ -45,11 +52,16 @@ const arred = (p: ParIbsCbs): ParIbsCbs => ({ ibs: centavos(p.ibs), cbs: centavo
 export function apurarIbsCbs(e: {
   notas: readonly NotaApuracao[];
   credito: ParIbsCbs;
+  /** Crédito das compras de teste (`somarCreditoCompras(...).teste`). */
+  creditoTeste?: ParIbsCbs;
 }): ApuracaoIbsCbs {
   const debito = par();
   const estornoDebito = par();
   const estornoCredito = par();
+  const debitoTeste = par();
+  const creditoTeste = { ibs: valor(e.creditoTeste?.ibs), cbs: valor(e.creditoTeste?.cbs) };
   let notas = 0;
+  let notasTeste = 0;
   for (const n of e.notas) {
     if (n.situacao !== "autorizada") continue;
     const alvo =
@@ -61,6 +73,15 @@ export function apurarIbsCbs(e: {
             ? estornoCredito
             : null;
     if (!alvo) continue;
+    if (n.data && ehDestaqueDeTeste(n.data)) {
+      // devolução de venda reduz o débito de teste; devolução de compra reduz o crédito de teste
+      const soma = alvo === estornoCredito ? creditoTeste : debitoTeste;
+      const sinal = alvo === debito ? 1 : -1;
+      soma.ibs += sinal * valor(n.valor_ibs);
+      soma.cbs += sinal * valor(n.valor_cbs);
+      notasTeste += 1;
+      continue;
+    }
     alvo.ibs += valor(n.valor_ibs);
     alvo.cbs += valor(n.valor_cbs);
     notas += 1;
@@ -83,5 +104,6 @@ export function apurarIbsCbs(e: {
       cbs: debitoLiquido.cbs - creditoLiquido.cbs,
     }),
     notas,
+    teste: { debito: arred(debitoTeste), credito: arred(creditoTeste), notas: notasTeste },
   };
 }

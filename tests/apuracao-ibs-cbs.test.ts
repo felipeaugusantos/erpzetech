@@ -78,3 +78,30 @@ test("sem notas nem crédito, tudo zero", () => {
   assert.deepEqual(a.saldo, { ibs: 0, cbs: 0 });
   assert.equal(a.notas, 0);
 });
+
+// Comunicado conjunto RFB/CGIBS de 23/12/2026: o destaque de 01/01 a 28/02/2027 é teste, sem cobrança.
+test("destaque de teste (janeiro e fevereiro de 2027) fica fora do saldo, mostrado à parte", () => {
+  const em = (data: string, efeito: string, ibs: number, cbs: number): NotaApuracao => ({
+    ...nota(efeito, ibs, cbs),
+    data,
+  });
+  const a = apurarIbsCbs({
+    notas: [
+      em("2026-12-31", "debito", 1, 9),
+      em("2027-01-01", "debito", 10, 104),
+      em("2027-02-28", "estorno_debito", 2, 20),
+      em("2027-02-10", "estorno_credito", 1, 4),
+      em("2027-03-01", "debito", 5, 52),
+    ],
+    credito: { ibs: 0, cbs: 0 },
+    creditoTeste: { ibs: 3, cbs: 30 },
+  });
+  assert.deepEqual(a.debito, { ibs: 6, cbs: 61 });
+  assert.deepEqual(a.saldo, { ibs: 6, cbs: 61 });
+  assert.equal(a.notas, 2);
+  assert.deepEqual(a.teste, {
+    debito: { ibs: 8, cbs: 84 },
+    credito: { ibs: 2, cbs: 26 },
+    notas: 3,
+  });
+});

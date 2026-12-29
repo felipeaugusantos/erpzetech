@@ -21,6 +21,7 @@ import { EmptyState, PageHeader, StatCard } from "@/components/app/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { apurarIbsCbs } from "@/lib/apuracao-ibs-cbs";
 import { somarCreditoCompras } from "@/lib/credito-ibs-cbs";
+import { isoBrasilia } from "@/lib/fuso";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -116,7 +117,7 @@ function BalancoFiscal() {
         // compras com NF-e de entrada: o IBS/CBS destacado nelas é o crédito potencial do período
         supabase
           .from("compras")
-          .select("id, situacao, filial_id, nfe_impostos")
+          .select("id, situacao, filial_id, nfe_impostos, nfe_emissao, created_at")
           .not("nfe_impostos", "is", null)
           .gte("created_at", `${periodo.de}T00:00:00`)
           .lte("created_at", `${periodo.ate}T23:59:59`),
@@ -165,8 +166,13 @@ function BalancoFiscal() {
         filialDaNota(n as unknown as Parameters<typeof filialDaNota>[0]) === filialSel,
     );
     return apurarIbsCbs({
-      notas,
+      // a data é a da transmissão, quando as alíquotas da nota foram calculadas
+      notas: notas.map((n) => ({
+        ...n,
+        data: isoBrasilia(new Date(n.transmitida_em ?? n.autorizada_em ?? n.created_at)),
+      })),
       credito: { ibs: creditoIbsCbs.ibs, cbs: creditoIbsCbs.cbs },
+      creditoTeste: creditoIbsCbs.teste,
     });
   }, [data?.notas, creditoIbsCbs, filialSel]);
 
@@ -475,6 +481,31 @@ function BalancoFiscal() {
             </TableRow>
           </TableBody>
         </Table>
+        {(apuracaoIbsCbs.teste.notas > 0 ||
+          creditoIbsCbs.teste.ibs > 0 ||
+          creditoIbsCbs.teste.cbs > 0) && (
+          <div className="mt-4 border-t pt-3">
+            <h3 className="text-xs font-semibold">
+              Destaque de teste (01/01 a 28/02/2027): sem cobrança, fora do saldo
+            </h3>
+            <Table className="mt-1">
+              <TableBody>
+                {(
+                  [
+                    ["Vendas, já sem as devoluções", apuracaoIbsCbs.teste.debito],
+                    ["Compras, já sem as devoluções", apuracaoIbsCbs.teste.credito],
+                  ] as const
+                ).map(([conta, v]) => (
+                  <TableRow key={conta} className="text-muted-foreground">
+                    <TableCell>{conta}</TableCell>
+                    <TableCell className="text-right text-numeric">IBS {brl(v.ibs)}</TableCell>
+                    <TableCell className="text-right text-numeric">CBS {brl(v.cbs)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
         <p className="mt-2 text-xs text-muted-foreground">
           IBS e CBS são apurados separados: um não compensa o outro. Saldo positivo é a recolher;
           negativo é crédito a compensar. Entram só notas AUTORIZADAS que levaram o IBS/CBS e foram

@@ -69,6 +69,7 @@ test("somarCreditoCompras soma as compras válidas e conta só as que geraram cr
     cbs: 13.5,
     total: 15,
     compras: 2,
+    teste: { ibs: 0, cbs: 0 },
   });
   assert.deepEqual(somarCreditoCompras(compras, "simples"), {
     disponivel: false,
@@ -76,6 +77,7 @@ test("somarCreditoCompras soma as compras válidas e conta só as que geraram cr
     cbs: 0,
     total: 0,
     compras: 0,
+    teste: { ibs: 0, cbs: 0 },
   });
 });
 
@@ -88,4 +90,28 @@ test("textoCreditoIbsCbs explica o que o valor significa em cada situação", ()
   const t = textoCreditoIbsCbs({ disponivel: true, ibs: 1.5, cbs: 9, total: 10.5 });
   assert.match(t, /Crédito potencial de IBS\/CBS/);
   assert.match(t, /Não muda o custo/);
+});
+
+test("somarCreditoCompras separa as notas de teste (janeiro e fevereiro de 2027)", () => {
+  const compra = (
+    nfe_emissao: string | null,
+    ibs: number,
+    created_at = "2027-05-01T12:00:00Z",
+  ) => ({
+    situacao: "recebido",
+    nfe_emissao,
+    created_at,
+    nfe_impostos: { ibs_cbs: { ibs, cbs: ibs * 10 } },
+  });
+  const r = somarCreditoCompras(
+    [
+      compra("2027-02-28", 1),
+      compra("2027-03-01", 2),
+      // sem data da nota, vale a do lançamento, no dia de Brasília
+      compra(null, 4, "2027-03-01T01:00:00Z"),
+    ],
+    "real",
+  );
+  assert.deepEqual([r.ibs, r.cbs, r.total, r.compras], [2, 20, 22, 1]);
+  assert.deepEqual(r.teste, { ibs: 5, cbs: 50 });
 });
