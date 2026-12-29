@@ -29,6 +29,7 @@ import { calcularDifal, exigeDifal, type RegraUf, type ResultadoDifal } from "./
 import { grupoPisCofins } from "./pis-cofins.ts";
 import { chaveDaOrigemAjuste } from "./nfe-ajuste.ts";
 import { chaveDaOrigemComplementar, itemComplementar } from "./nfe-complementar.ts";
+import { dataDaAutorizacao } from "./contabil.ts";
 import { carregarNota, cnpjsDaEmpresa, exigirPapelFiscal, filtrarPorCnpj } from "./nfe-escopo.ts";
 import {
   cfopDevolucaoCompra,
@@ -970,7 +971,8 @@ export const consultarNfe = createServerFn({ method: "POST" })
             : naoConsta
               ? "pronta"
               : "transmitida",
-      ...(autorizada && !nota.chave ? { autorizada_em: new Date().toISOString() } : {}),
+      // a chave já existe antes da autorização: o que decide é a data ainda não gravada
+      ...(autorizada && !nota.autorizada_em ? { autorizada_em: dataDaAutorizacao(retorno) } : {}),
       mensagem,
       retorno,
     });

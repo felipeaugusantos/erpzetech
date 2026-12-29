@@ -4,11 +4,13 @@ import { strFromU8, unzipSync } from "fflate";
 
 import {
   csvResumo,
+  dataDaAutorizacao,
   intervaloDoMesBrasilia,
   montarPacote,
   nomeBase,
   type NotaContabil,
 } from "../src/lib/contabil.ts";
+import { consultaPersistivel } from "../src/lib/cache-clinico.ts";
 
 const nota = (p: Partial<NotaContabil> = {}): NotaContabil => ({
   id: "n1",
@@ -23,6 +25,7 @@ const nota = (p: Partial<NotaContabil> = {}): NotaContabil => ({
   situacao: "autorizada",
   chave: "K1",
   temXml: true,
+  teste: false,
   ...p,
 });
 
@@ -50,7 +53,9 @@ test("csv do resumo: cabeçalho, valor, fórmula e separadores", () => {
     { nota: nota({ parte: 'Casa; "Azul"\nLtda' }), faltou: "xml e pdf" },
   ]);
   assert.ok(
-    csv.startsWith("\uFEFFtipo;numero;serie;data;parte;documento;valor;situacao;chave;faltou\r\n"),
+    csv.startsWith(
+      "\uFEFFtipo;numero;serie;data;parte;documento;valor;situacao;chave;ambiente;faltou\r\n",
+    ),
   );
   assert.ok(csv.includes(";'=1+1;"));
   assert.ok(csv.includes(';"Casa; ""Azul""\nLtda";'));
@@ -97,4 +102,26 @@ test("pacote: entradas vão na própria pasta", async () => {
     pdf: null,
   }));
   assert.ok("entradas/K1.xml" in unzipSync(zip));
+});
+
+test("csv diz quando a nota é de homologação", () => {
+  const csv = csvResumo([{ nota: nota({ teste: true }), faltou: "" }]);
+  assert.ok(csv.includes(";K1;homologacao;"));
+});
+
+test("data da autorização gravada pela consulta", () => {
+  const agora = new Date("2027-01-02T12:00:00Z");
+  const sefaz = { autorizacao: { data_recebimento: "2026-12-31T22:00:00-03:00" } };
+  const proprio = {
+    xml_protocolo: "<protNFe><dhRecbto>2026-12-30T10:00:00-03:00</dhRecbto></protNFe>",
+  };
+  assert.equal(dataDaAutorizacao(sefaz, agora), "2027-01-01T01:00:00.000Z");
+  assert.equal(dataDaAutorizacao(proprio, agora), "2026-12-30T13:00:00.000Z");
+  assert.equal(dataDaAutorizacao({}, agora), agora.toISOString());
+  assert.equal(dataDaAutorizacao(null, agora), agora.toISOString());
+});
+
+test("consultas do painel não ficam salvas no navegador", () => {
+  assert.equal(consultaPersistivel(["painel-contabil", "contador", "saida", "2026-12"]), false);
+  assert.equal(consultaPersistivel(["contabil-empresas"]), false);
 });

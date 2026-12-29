@@ -15,6 +15,8 @@ export type NotaContabil = {
   situacao: string;
   chave: string | null;
   temXml: boolean;
+  /** Emitida em homologação: sem valor fiscal. */
+  teste: boolean;
 };
 
 export type ArquivosDaNota = { xml: string | null; pdf: Uint8Array | null; motivo?: string };
@@ -29,6 +31,18 @@ export function intervaloDoMesBrasilia(mes: string): { inicio: string; fim: stri
   return { inicio: `${mes}-01T00:00:00-03:00`, fim: `${prox}-01T00:00:00-03:00` };
 }
 
+/** Quando a consulta confirma a autorização: a hora do protocolo da Sefaz; sem ela, agora. */
+export function dataDaAutorizacao(retorno: unknown, agora: Date = new Date()): string {
+  const r = (retorno ?? {}) as {
+    autorizacao?: { data_recebimento?: string };
+    xml_protocolo?: string;
+  };
+  const texto =
+    r.autorizacao?.data_recebimento ?? /<dhRecbto>([^<]+)</.exec(r.xml_protocolo ?? "")?.[1];
+  const quando = texto ? Date.parse(texto) : NaN;
+  return (Number.isNaN(quando) ? agora : new Date(quando)).toISOString();
+}
+
 export function nomeBase(n: NotaContabil): string {
   const base = (n.chave ?? "").replace(/[^0-9A-Za-z]/g, "") || `sem-chave-${n.id}`;
   return n.situacao === "cancelada" ? `${base}-cancelada` : base;
@@ -41,7 +55,7 @@ function campo(valor: string) {
 }
 
 export function csvResumo(linhas: { nota: NotaContabil; faltou: string }[]): string {
-  const cabecalho = "tipo;numero;serie;data;parte;documento;valor;situacao;chave;faltou";
+  const cabecalho = "tipo;numero;serie;data;parte;documento;valor;situacao;chave;ambiente;faltou";
   const corpo = linhas.map(({ nota: n, faltou }) =>
     [
       n.tipo,
@@ -53,6 +67,7 @@ export function csvResumo(linhas: { nota: NotaContabil; faltou: string }[]): str
       n.valor.toFixed(2).replace(".", ","),
       n.situacao,
       n.chave ?? "",
+      n.teste ? "homologacao" : "producao",
       faltou,
     ]
       // o valor é número nosso: o sinal de menos não pode virar texto

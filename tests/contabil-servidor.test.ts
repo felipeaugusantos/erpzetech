@@ -59,6 +59,7 @@ const linha = (i: number) => ({
   destinatario: { nome: "Cliente", cpf: "123" },
   provider: "acbr",
   provider_id: "p",
+  ambiente: "producao",
 });
 
 test("saídas: traz tudo acima de 1000, deixa a NFS-e de fora e data em Brasília", async () => {
@@ -78,7 +79,26 @@ test("saídas: traz tudo acima de 1000, deixa a NFS-e de fora e data em Brasíli
     situacao: "autorizada",
     chave: "K0",
     temXml: true,
+    teste: false,
   });
   assert.ok(filtros.some(([m, c, v]) => m === "neq" && c === "modelo" && v === "nfse"));
   assert.ok(filtros.some(([m, c, v]) => m === "eq" && c === "empresa_id" && v === "e1"));
+});
+
+test("saídas: sem data de autorização vale a transmissão; homologação vem marcada", async () => {
+  const { supabase, filtros } = banco([
+    {
+      ...linha(1),
+      autorizada_em: null,
+      transmitida_em: "2026-12-30T12:00:00Z",
+      created_at: "2026-11-30T12:00:00Z",
+      ambiente: "homologacao",
+    },
+  ]);
+  const [n] = await listarSaidas(supabase, "e1", "2026-12");
+  assert.equal(n!.data, "2026-12-30");
+  assert.equal(n!.teste, true);
+  const ou = filtros.find(([m]) => m === "or")![1] as string;
+  assert.ok(ou.includes("and(autorizada_em.is.null,transmitida_em.gte."));
+  assert.ok(ou.includes("and(autorizada_em.is.null,transmitida_em.is.null,created_at.gte."));
 });

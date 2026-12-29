@@ -17,13 +17,18 @@ export async function listarSaidas(
     const { data, error } = await supabase
       .from("nfe")
       .select(
-        "id, modelo, numero, serie, situacao, chave, valor_total, autorizada_em, created_at, destinatario, provider, provider_id",
+        "id, modelo, numero, serie, situacao, chave, valor_total, autorizada_em, transmitida_em, created_at, destinatario, provider, provider_id, ambiente",
       )
       .eq("empresa_id", empresaId)
       .in("situacao", [...SITUACOES_COM_XML])
       .neq("modelo", "nfse")
       .or(
-        `and(autorizada_em.gte.${inicio},autorizada_em.lt.${fim}),and(autorizada_em.is.null,created_at.gte.${inicio},created_at.lt.${fim})`,
+        // sem a data de autorização (nota confirmada depois, em "Consultar") vale a da transmissão
+        [
+          `and(autorizada_em.gte.${inicio},autorizada_em.lt.${fim})`,
+          `and(autorizada_em.is.null,transmitida_em.gte.${inicio},transmitida_em.lt.${fim})`,
+          `and(autorizada_em.is.null,transmitida_em.is.null,created_at.gte.${inicio},created_at.lt.${fim})`,
+        ].join(","),
       )
       .order("numero", { ascending: true })
       .order("id", { ascending: true })
@@ -38,13 +43,14 @@ export async function listarSaidas(
     modelo: n.modelo ?? "nfe",
     numero: n.numero == null ? null : String(n.numero),
     serie: n.serie == null ? null : String(n.serie),
-    data: isoBrasilia(new Date(n.autorizada_em ?? n.created_at)),
+    data: isoBrasilia(new Date(n.autorizada_em ?? n.transmitida_em ?? n.created_at)),
     parte: n.destinatario?.nome ?? n.destinatario?.razao_social ?? null,
     documento: n.destinatario?.cnpj ?? n.destinatario?.cpf ?? null,
     valor: Number(n.valor_total ?? 0),
     situacao: n.situacao,
     chave: n.chave ?? null,
     temXml: n.provider === "proprio" || !!n.provider_id,
+    teste: n.ambiente !== "producao",
   }));
 }
 

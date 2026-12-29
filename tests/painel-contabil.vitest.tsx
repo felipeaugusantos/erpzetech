@@ -25,6 +25,7 @@ const nota = (id: string, chave: string): NotaContabil => ({
   situacao: "autorizada",
   chave,
   temXml: true,
+  teste: false,
 });
 
 type Arvore = ReturnType<typeof create>;
@@ -84,4 +85,15 @@ it("sem seleção o botão fica desabilitado", async () => {
   const { r } = await montar({ listar: async () => [nota("1", "K1")], xml: async () => "<x/>" });
   await act(async () => caixas(r)[0]!.props.onChange());
   expect(botao(r, /Baixar selecionadas \(0\)/).props.disabled).toBe(true);
+});
+
+it("nota de homologação aparece marcada como teste e começa fora do pacote", async () => {
+  const { r } = await montar({
+    listar: async () => [nota("1", "K1"), { ...nota("2", "K2"), teste: true }],
+    xml: async () => "<x/>",
+  });
+  expect(texto(r)).toContain("Teste");
+  expect(caixas(r).map((c) => c.props.checked)).toEqual([true, false]);
+  await act(async () => caixas(r)[1]!.props.onChange());
+  expect(botao(r, /Baixar selecionadas \(2\)/)).toBeTruthy();
 });

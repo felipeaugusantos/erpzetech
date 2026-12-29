@@ -61,8 +61,8 @@ export function PainelContabil({
 }) {
   const [mes, setMes] = useState(() => isoBrasilia().slice(0, 7));
   const [aba, setAba] = useState<AbaContabil>(abas[0] ?? "saida");
-  // guarda o que foi desmarcado: tudo que aparece começa marcado
-  const [fora, setFora] = useState<Set<string>>(new Set());
+  // guarda o que a pessoa trocou: nota real começa marcada, nota de teste começa fora
+  const [trocadas, setTrocadas] = useState<Set<string>>(new Set());
   const [progresso, setProgresso] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const mesValido = /^\d{4}-(0[1-9]|1[0-2])$/.test(mes);
@@ -73,11 +73,12 @@ export function PainelContabil({
     queryFn: () => fonte.listar(mes, aba),
   });
   const notas = consulta.data ?? [];
-  const marcadas = notas.filter((n) => !fora.has(n.id));
+  const marcada = (n: NotaContabil) => trocadas.has(n.id) === n.teste;
+  const marcadas = notas.filter(marcada);
   const ocupado = progresso !== null;
 
   function limpar() {
-    setFora(new Set());
+    setTrocadas(new Set());
     setAviso(null);
   }
 
@@ -197,10 +198,10 @@ export function PainelContabil({
                     <input
                       type="checkbox"
                       aria-label={`Selecionar nota ${n.numero ?? ""}`}
-                      checked={!fora.has(n.id)}
+                      checked={marcada(n)}
                       disabled={ocupado}
                       onChange={() =>
-                        setFora((antes) => {
+                        setTrocadas((antes) => {
                           const novo = new Set(antes);
                           if (!novo.delete(n.id)) novo.add(n.id);
                           return novo;
@@ -214,6 +215,11 @@ export function PainelContabil({
                     {n.situacao === "cancelada" && (
                       <Badge variant="secondary" className="ml-2">
                         Cancelada
+                      </Badge>
+                    )}
+                    {n.teste && (
+                      <Badge variant="outline" className="ml-2">
+                        Teste
                       </Badge>
                     )}
                   </TableCell>
