@@ -96,6 +96,13 @@ describe("quem abre a tela Usuários e perfis", () => {
     },
   );
 
+  it("não há aba de permissões: a matriz não controlava o acesso", async () => {
+    const texto = await abrirCom(["administrador"]);
+    expect(texto).not.toContain("Permissões");
+    expect(texto).not.toContain("Nove perfis");
+    expect(estado.consultas).not.toContain("role_permissoes");
+  });
+
   it("o menu usa a mesma regra da tela", () => {
     const shell = readFileSync(
       new URL("../src/components/app/AppShell.tsx", import.meta.url),
