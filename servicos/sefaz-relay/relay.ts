@@ -183,6 +183,18 @@ async function lerCorpo(req: IncomingMessage, limite: number): Promise<string> {
 
 export type Opcoes = { token: string; enviar: Enviador; maxSimultaneos?: number };
 
+/** Só numeração, motivo e contagem por tipo: nunca CNPJ nem o conteúdo dos documentos. */
+function resumoDaDistribuicao(pedido: string, resposta: string, motivo: string | null) {
+  const nsu = (xml: string, nome: string) =>
+    new RegExp(`<${nome}>(\\d+)</${nome}>`).exec(xml)?.[1] ?? "-";
+  const tipos = new Map<string, number>();
+  for (const m of resposta.matchAll(/<docZip\s[^>]*schema="([A-Za-z]+)/g))
+    tipos.set(m[1]!, (tipos.get(m[1]!) ?? 0) + 1);
+  const docs = [...tipos].map(([tipo, n]) => `${tipo}:${n}`).join(",") || "0";
+  const texto = (motivo ?? "-").replace(/\s+/g, " ").slice(0, 200);
+  return ` pedido=${nsu(pedido, "ultNSU")} ultNSU=${nsu(resposta, "ultNSU")} maxNSU=${nsu(resposta, "maxNSU")} docs=${docs} motivo="${texto}"`;
+}
+
 /** Cria o servidor HTTP (sem TLS próprio: ponha um proxy HTTPS na frente, pois o pedido leva o certificado). */
 export function criarServidor(opcoes: Opcoes): Server {
   if (opcoes.token.length < 32)
@@ -244,7 +256,8 @@ export function criarServidor(opcoes: Opcoes): Server {
       const cStat = /<cStat>(\d+)<\/cStat>/.exec(resposta.corpo)?.[1] ?? null;
       const xMotivo = /<xMotivo>([^<]*)<\/xMotivo>/.exec(resposta.corpo)?.[1] ?? null;
       console.log(
-        `${new Date().toISOString()} ${rotulo} http=${resposta.httpStatus} cStat=${cStat ?? "-"} ${Date.now() - inicio}ms`,
+        `${new Date().toISOString()} ${rotulo} http=${resposta.httpStatus} cStat=${cStat ?? "-"} ${Date.now() - inicio}ms` +
+          (servico === "distribuicao" ? resumoDaDistribuicao(xml, resposta.corpo, xMotivo) : ""),
       );
       return responder(200, {
         httpStatus: resposta.httpStatus,
