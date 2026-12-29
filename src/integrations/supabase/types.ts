@@ -2980,6 +2980,30 @@ export type Database = {
           },
         ]
       }
+      compra_xml: {
+        Row: {
+          anexado_em: string
+          anexado_por: string | null
+          compra_id: string
+          tenant_id: string
+          xml: string
+        }
+        Insert: {
+          anexado_em?: string
+          anexado_por?: string | null
+          compra_id: string
+          tenant_id: string
+          xml: string
+        }
+        Update: {
+          anexado_em?: string
+          anexado_por?: string | null
+          compra_id?: string
+          tenant_id?: string
+          xml?: string
+        }
+        Relationships: []
+      }
       compras: {
         Row: {
           aprovado_em: string | null

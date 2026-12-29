@@ -6,6 +6,9 @@ const LIMITE = 5_000_000;
 export function conferirXmlDeEntrada(xml: string, chaveDaCompra: string): string | null {
   if (!/^[0-9A-Za-z]{44}$/.test(chaveDaCompra)) return "Compra sem chave de NF-e";
   if (xml.length > LIMITE) return "O XML passa de 5 MB";
+  // lido como UTF-8, um arquivo em outra codificação perde os acentos e deixa de ser o original
+  if (xml.includes("\uFFFD"))
+    return "O arquivo não está em UTF-8: peça o XML original ao fornecedor";
   if (!xml.includes(`Id="NFe${chaveDaCompra}"`))
     return "Este XML é de outra nota: a chave não confere";
   if (!xml.includes("<nProt>")) return "XML sem o protocolo de autorização da Sefaz";

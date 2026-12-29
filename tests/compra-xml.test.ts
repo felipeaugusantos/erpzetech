@@ -38,3 +38,8 @@ test("guardarXmlDeEntrada: recusa ou falha vira aviso, nunca erro", async () => 
   };
   assert.match((await guardarXmlDeEntrada(estoura, "c1", xml, chave))!, aviso);
 });
+
+test("conferirXmlDeEntrada: recusa arquivo fora do UTF-8, que seria guardado corrompido", () => {
+  const latin1 = Buffer.from(xml.replace('versao="4.00">', 'versao="4.00">São João'), "latin1");
+  assert.match(conferirXmlDeEntrada(latin1.toString("utf8"), chave)!, /UTF-8/);
+});

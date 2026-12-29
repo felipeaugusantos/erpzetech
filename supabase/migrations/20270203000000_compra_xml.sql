@@ -89,7 +89,9 @@ DECLARE
   v_tenant uuid := public.current_tenant_id();
   v_empresa uuid;
   v_inicio date;
-  v_contador boolean := public.eh_contador_restrito();
+  -- compra sem empresa: só a gestão que não está presa a uma empresa
+  v_sem_empresa boolean := NOT public.eh_contador_restrito()
+    AND (SELECT p.empresa_id FROM public.profiles p WHERE p.id = auth.uid()) IS NULL;
 BEGIN
   PERFORM public.exige_nao_salao();
   v_empresa := public._contabil_empresa(p_empresa_id);
@@ -107,7 +109,7 @@ BEGIN
       FROM public.compras c
       LEFT JOIN public.fornecedores f ON f.id = c.fornecedor_id AND f.tenant_id = c.tenant_id
      WHERE c.tenant_id = v_tenant
-       AND (c.empresa_id = v_empresa OR (c.empresa_id IS NULL AND NOT v_contador))
+       AND (c.empresa_id = v_empresa OR (c.empresa_id IS NULL AND v_sem_empresa))
        AND (c.origem = 'xml_nfe' OR c.nfe_chave IS NOT NULL)
        AND coalesce(c.nfe_emissao, (c.created_at AT TIME ZONE 'America/Sao_Paulo')::date) >= v_inicio
        AND coalesce(c.nfe_emissao, (c.created_at AT TIME ZONE 'America/Sao_Paulo')::date) < v_inicio + interval '1 month'
@@ -135,6 +137,9 @@ BEGIN
     IF NOT (public.has_role(auth.uid(), 'administrador') OR public.has_role(auth.uid(), 'gestor')) THEN
       RAISE EXCEPTION 'Somente administrador ou gestor pode usar o painel contábil';
     END IF;
+    IF (SELECT p.empresa_id FROM public.profiles p WHERE p.id = auth.uid()) IS NOT NULL THEN
+      RAISE EXCEPTION 'XML não disponível para esta entrada';
+    END IF;
   ELSE
     PERFORM public._contabil_empresa(v_empresa);
   END IF;
@@ -158,7 +163,9 @@ BEGIN
   SELECT * INTO c FROM public.compras WHERE id = p_compra_id AND tenant_id = public.current_tenant_id() FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Compra não encontrada'; END IF;
   SELECT empresa_id INTO v_perfil FROM public.profiles WHERE id = auth.uid();
-  IF v_perfil IS NOT NULL AND c.empresa_id IS NOT NULL AND v_perfil IS DISTINCT FROM c.empresa_id THEN
+  -- preso a uma empresa: só a dela, ou a nota sem empresa que a própria pessoa importou
+  IF v_perfil IS NOT NULL AND v_perfil IS DISTINCT FROM c.empresa_id
+     AND (c.empresa_id IS NOT NULL OR c.solicitante_id IS DISTINCT FROM auth.uid()) THEN
     RAISE EXCEPTION 'Compra não encontrada';
   END IF;
   v_gestao := public.has_role(auth.uid(), 'administrador') OR public.has_role(auth.uid(), 'gestor');
@@ -170,6 +177,10 @@ BEGIN
     RAISE EXCEPTION 'Compra sem chave de NF-e: não há como conferir o XML';
   END IF;
   IF p_xml IS NULL OR length(p_xml) > 5000000 THEN RAISE EXCEPTION 'O XML passa de 5 MB'; END IF;
+  -- lido como UTF-8, um arquivo em outra codificação perde os acentos e deixa de ser o original
+  IF position(U&'\FFFD' IN p_xml) > 0 THEN
+    RAISE EXCEPTION 'O arquivo não está em UTF-8: peça o XML original ao fornecedor';
+  END IF;
   IF position('Id="NFe' || c.nfe_chave || '"' IN p_xml) = 0 THEN
     RAISE EXCEPTION 'Este XML é de outra nota: a chave não confere com a da compra';
   END IF;

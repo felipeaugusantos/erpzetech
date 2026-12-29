@@ -134,6 +134,7 @@ BEGIN
   PERFORM ci.deve_falhar_msg(adm, format($c$SELECT compra_xml_anexar(%L, %L)$c$, c1, replace(xml1, '<nProt>135000000000001</nProt>', '')), 'protocolo', 'XML sem protocolo');
   PERFORM ci.deve_falhar_msg(adm, format($c$SELECT compra_xml_anexar(%L, %L)$c$, c1, xml1 || repeat('y', 5000001)), '5 MB', 'XML grande demais');
   PERFORM ci.deve_falhar_msg(adm, format($c$SELECT compra_xml_anexar(%L, %L)$c$, c3, xml1), 'sem chave', 'compra sem chave');
+  PERFORM ci.deve_falhar_msg(adm, format($c$SELECT compra_xml_anexar(%L, %L)$c$, c1, xml1 || U&'\FFFD'), 'UTF-8', 'arquivo com caractere perdido');
   PERFORM ci.deve_falhar_msg(adm, format($c$SELECT compra_xml_anexar(%L, %L)$c$, cb, xml1), 'Compra não encontrada', 'compra de outra conta');
   PERFORM ci.deve_falhar_msg(est2, format($c$SELECT compra_xml_anexar(%L, %L)$c$, c1, xml1), 'administrador ou gestor', 'estoquista que não importou');
 
@@ -147,6 +148,17 @@ BEGIN
   PERFORM ci.deve_falhar(adm, 'SELECT count(*) FROM compra_xml', 'leitura direta da tabela');
   PERFORM ci.deve_falhar_msg(admb, format($c$SELECT contabil_entrada_xml(%L)$c$, c1), 'não disponível', 'outra conta não lê');
   PERFORM ci.deve_falhar_msg(est, format($c$SELECT contabil_entrada_xml(%L)$c$, c1), 'administrador ou gestor', 'estoquista não usa o painel');
+
+  -- gestor preso a uma empresa não alcança a compra sem empresa (só quem vê a conta toda)
+  UPDATE profiles SET empresa_id = e1 WHERE id = adm;
+  PERFORM ci.exige(ci.contar(adm, format($c$SELECT count(*) FROM contabil_entradas(%L, '2026-12')$c$, e1)) = 1, 'preso a uma empresa: sem as compras sem empresa');
+  PERFORM ci.deve_falhar_msg(adm, format($c$SELECT contabil_entrada_xml(%L)$c$, csem), 'não disponível', 'preso a uma empresa lê compra sem empresa');
+  PERFORM ci.deve_falhar_msg(adm, format($c$SELECT compra_xml_anexar(%L, %L)$c$, csem, xml3), 'Compra não encontrada', 'preso a uma empresa anexa em compra sem empresa');
+  -- mas quem importou a própria nota guarda o XML, mesmo preso e com a compra sem empresa
+  DELETE FROM compra_xml WHERE compra_id = csem;
+  UPDATE compras SET solicitante_id = adm WHERE id = csem;
+  PERFORM ci.rodar(adm, format($c$SELECT compra_xml_anexar(%L, %L)$c$, csem, xml3));
+  UPDATE profiles SET empresa_id = NULL WHERE id = adm;
 
   -- contador: só a própria empresa, sem anexar; o parâmetro não muda a empresa
   PERFORM ci.rodar(adm, format($c$SELECT public.contador_conceder(%L, %L)$c$, cont, e1));
