@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Search, RefreshCw } from "lucide-react";
 import { useSessionData } from "@/hooks/useSessionData";
 
+import { NotasDaSefaz } from "@/components/app/NotasDaSefaz";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -45,8 +46,10 @@ import {
   painelNotasRecebidas,
   salvarConfigNotasRecebidas,
 } from "@/lib/nfe-recebidas.functions";
+import { buscarNaSefaz, listarDaSefaz } from "@/lib/distribuicao.functions";
 import {
   PAPEIS_CONFIG_RECEBIDAS,
+  PAPEIS_MANIFESTACAO,
   EVENTOS_COM_JUSTIFICATIVA,
   EVENTOS_MANIFESTACAO,
   type TipoEvento,
@@ -101,6 +104,8 @@ function NotasRecebidas() {
   const empresas = painel.data?.empresas ?? [];
   const atual = empresas.find((e) => e.cnpj === cnpjEscolhido) ?? empresas[0];
   const cnpj = atual?.cnpj ?? "";
+  const direta = atual?.origem === "sefaz";
+  const podeBuscar = PAPEIS_MANIFESTACAO.some((p) => sessao?.roles.includes(p));
 
   const notas = useQuery({
     queryKey: ["nfe-recebidas-notas", ambiente, cnpj, pagina, todas],
@@ -178,6 +183,7 @@ function NotasRecebidas() {
       }
       setAlvo(null);
       setJustificativa("");
+      void qc.invalidateQueries({ queryKey: ["nfe-sefaz"] });
       void qc.invalidateQueries({ queryKey: ["nfe-recebidas-notas"] });
       void qc.invalidateQueries({ queryKey: ["nfe-recebidas-historico"] });
     },
@@ -187,6 +193,27 @@ function NotasRecebidas() {
   const cfg = atual?.config;
   const exigeJustificativa = alvo ? EVENTOS_COM_JUSTIFICATIVA.includes(alvo.tipo) : false;
   const totalPaginas = notas.data ? Math.ceil(notas.data.total / notas.data.porPagina) : 0;
+
+  const botoesManifestacao = (n: Nota) =>
+    (Object.keys(EVENTOS_MANIFESTACAO) as TipoEvento[]).map((tipo) => (
+      <Button
+        key={tipo}
+        size="sm"
+        variant={tipo === "210200" ? "default" : "outline"}
+        onClick={() => {
+          setJustificativa("");
+          setAlvo({ nota: n, tipo });
+        }}
+      >
+        {tipo === "210200"
+          ? "Confirmar"
+          : tipo === "210210"
+            ? "Ciência"
+            : tipo === "210220"
+              ? "Desconhecer"
+              : "Não realizada"}
+      </Button>
+    ));
 
   return (
     <div className="space-y-6">
@@ -210,15 +237,17 @@ function NotasRecebidas() {
                 <SelectItem value="homologacao">Homologação</SelectItem>
               </SelectContent>
             </Select>
-            <Button
-              onClick={() => buscar.mutate()}
-              disabled={
-                !cnpj || !cfg || buscar.isPending || consultas.data?.[0]?.status === "processando"
-              }
-            >
-              <Search className="size-4" />
-              {buscar.isPending ? "Buscando…" : "Buscar notas agora"}
-            </Button>
+            {!direta && (
+              <Button
+                onClick={() => buscar.mutate()}
+                disabled={
+                  !cnpj || !cfg || buscar.isPending || consultas.data?.[0]?.status === "processando"
+                }
+              >
+                <Search className="size-4" />
+                {buscar.isPending ? "Buscando…" : "Buscar notas agora"}
+              </Button>
+            )}
           </>
         }
       />
@@ -261,7 +290,25 @@ function NotasRecebidas() {
         </div>
       )}
 
-      {atual && (
+      {atual && direta && (
+        <>
+          <p className="text-sm font-medium">
+            {atual.nome} · CNPJ {cnpj}
+          </p>
+          <NotasDaSefaz
+            key={`${cnpj}-${ambiente}`}
+            chave={`${cnpj}-${ambiente}`}
+            podeBuscar={podeBuscar}
+            fonte={{
+              listar: (p) => listarDaSefaz({ data: { cnpj, ambiente, pagina: p } }),
+              buscar: () => buscarNaSefaz({ data: { cnpj, ambiente } }),
+            }}
+            acoes={botoesManifestacao}
+          />
+        </>
+      )}
+
+      {atual && !direta && (
         <div className="space-y-3 rounded-lg border p-4">
           <p className="text-sm font-medium">
             {atual.nome} · CNPJ {cnpj}
@@ -388,114 +435,98 @@ function NotasRecebidas() {
         </section>
       )}
 
-      <section className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-semibold">
-            {todas ? "Notas localizadas" : "Aguardando manifestação"}
-          </h2>
-          <Select
-            value={todas ? "todas" : "pendentes"}
-            onValueChange={(v) => {
-              setTodas(v === "todas");
-              setPagina(0);
-            }}
-          >
-            <SelectTrigger className="w-60" aria-label="Filtrar notas">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todas">Todas as notas localizadas</SelectItem>
-              <SelectItem value="pendentes">Sem manifestação conclusiva</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        {notas.isError && (
-          <Alert variant="destructive">
-            <AlertTitle>Não foi possível listar as notas</AlertTitle>
-            <AlertDescription>{(notas.error as Error).message}</AlertDescription>
-          </Alert>
-        )}
-        {notas.data && notas.data.notas.length === 0 && (
-          <EmptyState
-            title={todas ? "Nenhuma nota localizada" : "Nenhuma nota pendente"}
-            description="Use Buscar notas agora para consultar a Sefaz."
-          />
-        )}
-        {notas.data && notas.data.notas.length > 0 && (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Emitente</TableHead>
-                  <TableHead>Emissão</TableHead>
-                  <TableHead className="text-right">Valor</TableHead>
-                  <TableHead>Chave</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {notas.data.notas.map((n) => (
-                  <TableRow key={n.chave}>
-                    <TableCell>
-                      {n.emitente}
-                      <div className="text-xs text-muted-foreground">{n.emitenteCnpj}</div>
-                    </TableCell>
-                    <TableCell>{n.emissao ? dateBR(n.emissao) : "—"}</TableCell>
-                    <TableCell className="text-right">{brl(n.valor)}</TableCell>
-                    <TableCell className="min-w-48 break-all font-mono text-xs">
-                      {n.chave}
-                    </TableCell>
-                    <TableCell className="space-x-1 text-right whitespace-nowrap">
-                      {(Object.keys(EVENTOS_MANIFESTACAO) as TipoEvento[]).map((tipo) => (
-                        <Button
-                          key={tipo}
-                          size="sm"
-                          variant={tipo === "210200" ? "default" : "outline"}
-                          onClick={() => {
-                            setJustificativa("");
-                            setAlvo({ nota: n, tipo });
-                          }}
-                        >
-                          {tipo === "210200"
-                            ? "Confirmar"
-                            : tipo === "210210"
-                              ? "Ciência"
-                              : tipo === "210220"
-                                ? "Desconhecer"
-                                : "Não realizada"}
-                        </Button>
-                      ))}
-                    </TableCell>
+      {!direta && (
+        <section className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-semibold">
+              {todas ? "Notas localizadas" : "Aguardando manifestação"}
+            </h2>
+            <Select
+              value={todas ? "todas" : "pendentes"}
+              onValueChange={(v) => {
+                setTodas(v === "todas");
+                setPagina(0);
+              }}
+            >
+              <SelectTrigger className="w-60" aria-label="Filtrar notas">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todas">Todas as notas localizadas</SelectItem>
+                <SelectItem value="pendentes">Sem manifestação conclusiva</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {notas.isError && (
+            <Alert variant="destructive">
+              <AlertTitle>Não foi possível listar as notas</AlertTitle>
+              <AlertDescription>{(notas.error as Error).message}</AlertDescription>
+            </Alert>
+          )}
+          {notas.data && notas.data.notas.length === 0 && (
+            <EmptyState
+              title={todas ? "Nenhuma nota localizada" : "Nenhuma nota pendente"}
+              description="Use Buscar notas agora para consultar a Sefaz."
+            />
+          )}
+          {notas.data && notas.data.notas.length > 0 && (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Emitente</TableHead>
+                    <TableHead>Emissão</TableHead>
+                    <TableHead className="text-right">Valor</TableHead>
+                    <TableHead>Chave</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-        {totalPaginas > 1 && (
-          <div className="flex items-center justify-end gap-2 text-sm">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={pagina === 0}
-              onClick={() => setPagina((p) => p - 1)}
-            >
-              Anterior
-            </Button>
-            <span>
-              {pagina + 1} / {totalPaginas}
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={pagina + 1 >= totalPaginas}
-              onClick={() => setPagina((p) => p + 1)}
-            >
-              Próxima
-            </Button>
-          </div>
-        )}
-      </section>
+                </TableHeader>
+                <TableBody>
+                  {notas.data.notas.map((n) => (
+                    <TableRow key={n.chave}>
+                      <TableCell>
+                        {n.emitente}
+                        <div className="text-xs text-muted-foreground">{n.emitenteCnpj}</div>
+                      </TableCell>
+                      <TableCell>{n.emissao ? dateBR(n.emissao) : "—"}</TableCell>
+                      <TableCell className="text-right">{brl(n.valor)}</TableCell>
+                      <TableCell className="min-w-48 break-all font-mono text-xs">
+                        {n.chave}
+                      </TableCell>
+                      <TableCell className="space-x-1 text-right whitespace-nowrap">
+                        {botoesManifestacao(n)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+          {totalPaginas > 1 && (
+            <div className="flex items-center justify-end gap-2 text-sm">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={pagina === 0}
+                onClick={() => setPagina((p) => p - 1)}
+              >
+                Anterior
+              </Button>
+              <span>
+                {pagina + 1} / {totalPaginas}
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={pagina + 1 >= totalPaginas}
+                onClick={() => setPagina((p) => p + 1)}
+              >
+                Próxima
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="space-y-2">
         <h2 className="font-semibold">Histórico de manifestações</h2>

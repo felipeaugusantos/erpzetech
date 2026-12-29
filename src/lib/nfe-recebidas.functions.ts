@@ -45,11 +45,19 @@ export const painelNotasRecebidas = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
     const { acbr } = await import("./acbr.server");
-    const { empresas } = await empresasDaPessoa(supabase, userId);
+    const { empresas, tenantId } = await empresasDaPessoa(supabase, userId);
     const lista = await Promise.all(
       empresas.map(async (e) => {
         let config: ConfigRecebidas | null = null;
         let erro: string | null = null;
+        const dados = {
+          cnpj: String(e.cnpj),
+          nome: String(e.nome_fantasia || e.razao_social || e.cnpj),
+        };
+        // consulta direta: o emissor nem é consultado sobre esta empresa
+        if (await usaConsultaDireta(supabase, tenantId, e.id)) {
+          return { ...dados, origem: "sefaz" as const, config, erro };
+        }
         try {
           const cnpj = cnpjParaDistribuicao(e.cnpj);
           const r = await acbr<any>(data.ambiente, `/empresas/${cnpj}/distnfe`);
@@ -61,12 +69,7 @@ export const painelNotasRecebidas = createServerFn({ method: "POST" })
         } catch (err) {
           erro = err instanceof Error ? err.message : "Não foi possível ler a configuração.";
         }
-        return {
-          cnpj: String(e.cnpj),
-          nome: String(e.nome_fantasia || e.razao_social || e.cnpj),
-          config,
-          erro,
-        };
+        return { ...dados, origem: "acbr" as const, config, erro };
       }),
     );
     return { empresas: lista };
