@@ -101,7 +101,17 @@ class ImportacaoAbandonada extends Error {
 }
 
 async function gravarXml(compraId: string, xml: string) {
-  const { error } = await supabase
+  // Esta função da migração de XML ainda não consta nos tipos gerados da instalação.
+  // Limita a tipagem à chamada existente, mantendo o mesmo cliente e suas permissões.
+  const clienteXml = supabase as unknown as {
+    rpc(
+      nome: "compra_xml_anexar",
+      args: { p_compra_id: string; p_xml: string },
+    ): {
+      abortSignal(signal: AbortSignal): PromiseLike<{ error: { message: string } | null }>;
+    };
+  };
+  const { error } = await clienteXml
     .rpc("compra_xml_anexar", { p_compra_id: compraId, p_xml: xml })
     .abortSignal(AbortSignal.timeout(20_000));
   return error?.message ?? null;
