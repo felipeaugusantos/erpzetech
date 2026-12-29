@@ -10,6 +10,7 @@ import { useSessionData } from "@/hooks/useSessionData";
 import { initials } from "@/lib/format";
 import { PageHeader, EmptyState } from "@/components/app/PageHeader";
 import { ContadorAcessos } from "@/components/app/ContadorAcessos";
+import { CampoCodigoVendedor } from "@/components/app/CampoCodigoVendedor";
 import {
   PERFIS,
   atualizarUsuario,
@@ -299,16 +300,10 @@ function Usuarios() {
                       </TableCell>
                       <TableCell className="text-center align-middle">
                         {isAdmin ? (
-                          <Input
-                            className="mx-auto h-9 w-20 text-center font-mono"
-                            defaultValue={u.codigo ?? ""}
-                            placeholder="001"
-                            aria-label={`Código de ${u.nome || "usuário"}`}
-                            onBlur={(e) => {
-                              const v = e.target.value;
-                              if (v.trim() === (u.codigo ?? "").trim()) return;
-                              salvarCodigo.mutate({ id: u.id, codigo: v });
-                            }}
+                          <CampoCodigoVendedor
+                            codigo={u.codigo ?? ""}
+                            rotulo={`Código de ${u.nome || "usuário"}`}
+                            onSalvar={(codigo) => salvarCodigo.mutate({ id: u.id, codigo })}
                           />
                         ) : (
                           <span className="font-mono text-sm">{u.codigo ?? "—"}</span>
