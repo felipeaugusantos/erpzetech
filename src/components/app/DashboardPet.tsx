@@ -24,6 +24,7 @@ import {
 } from "recharts";
 
 import { DashboardChartTooltip } from "@/components/app/DashboardChartTooltip";
+import { ErroAoCarregar, AvisoDesatualizado } from "@/components/app/ErroDeConsulta";
 
 import { EmptyState, PageHeader, StatCard } from "@/components/app/PageHeader";
 import { Badge } from "@/components/ui/badge";
@@ -50,6 +51,7 @@ import {
   type PecaDashboard,
 } from "@/lib/dashboard-personalizado";
 import { useDashboardPersonalizado } from "@/lib/dashboard-personalizado-dados";
+import { lancarSeFalhou } from "@/lib/erro-de-consulta";
 import { brl, dateBR, num } from "@/lib/format";
 import { isoBrasilia } from "@/lib/fuso";
 import { ATALHOS_PERIODO, atalhoAtivo, periodoDoAtalho, usePeriodo } from "@/lib/periodo";
@@ -91,7 +93,7 @@ export function DashboardPet({ clinica }: { clinica: boolean }) {
   const umAno = somaDiasISO(hoje, -365);
   const desde = /^\d{4}-\d{2}-\d{2}$/.test(periodo.de) && periodo.de < umAno ? periodo.de : umAno;
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["dashboard-pet", desde],
     queryFn: async () => {
       // a agenda vem em páginas (o banco limita cada resposta): nenhum agendamento do período fica de fora
@@ -114,6 +116,7 @@ export function DashboardPet({ clinica }: { clinica: boolean }) {
         supabase.from("contas_receber").select("valor, valor_recebido, situacao, vencimento"),
         supabase.from("contas_pagar").select("valor, valor_pago, situacao, vencimento"),
       ]);
+      lancarSeFalhou(receber, pagar);
       return { linhas, receber: receber.data ?? [], pagar: pagar.data ?? [] };
     },
   });
@@ -146,6 +149,8 @@ export function DashboardPet({ clinica }: { clinica: boolean }) {
       ),
     [clinica, reforcos.data],
   );
+
+  if (isError && !data) return <ErroAoCarregar aoTentar={() => void refetch()} />;
 
   if (isLoading || !data) {
     return (
@@ -429,6 +434,8 @@ export function DashboardPet({ clinica }: { clinica: boolean }) {
           </div>
         }
       />
+
+      {isError && <AvisoDesatualizado aoTentar={() => void refetch()} />}
 
       <div className="panel mb-4 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
