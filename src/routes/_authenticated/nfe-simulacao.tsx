@@ -429,7 +429,11 @@ function Simulacao() {
               }`}
             >
               {ano === 2027
-                ? "Planejamento 2027: referência CBS aprovada de 10,5%, menos 0,1 ponto percentual de ajuste transitório = CBS padrão de 10,4%; IBS de 0,05% estadual + 0,05% municipal. Promulgação ainda não confirmada; não libera emissão fiscal nem altera regras do regime."
+                ? `2027: CBS padrão de 10,4% (10,5% da Resolução 61/2026 do Senado, menos 0,1 ponto de ajuste) e IBS de 0,1% (0,05% estadual + 0,05% municipal). Cobrança a partir de 01/03/2027; em janeiro e fevereiro o destaque é só teste. ${
+                    situacaoReforma === "obrigatorio"
+                      ? "A simulação não emite nota."
+                      : "Neste regime a NF-e não envia o IBS/CBS; o cálculo é só uma estimativa."
+                  }`
                 : ano !== 2026
                   ? `Referência CBS de ${ano} ainda não confirmada; não reutilizamos a alíquota de 2027 em outro ano.`
                   : situacaoReforma === "obrigatorio"
