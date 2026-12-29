@@ -1394,6 +1394,13 @@
       "when": 1797964473668,
       "tag": "0198_seguranca_manufatura_leitura_compras_escrita",
       "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1798565930972,
+      "tag": "0199_seguranca_vinculos_e_registros_financeiros",
+      "breakpoints": true
     }
   ]
 }

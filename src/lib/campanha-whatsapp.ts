@@ -39,3 +39,22 @@ export function validarCampanha(modelo: string, quantidade: number): string | nu
   if (quantidade > MAX_CAMPANHA) return `Selecione no máximo ${MAX_CAMPANHA} tutores por envio.`;
   return null;
 }
+
+/** Espera depois de trocar o telefone de um tutor antes de quem trocou poder mandar campanha para ele. */
+export const ESPERA_CONTATO_ALTERADO_H = 24;
+
+/**
+ * Quem acabou de trocar o telefone do tutor não manda campanha para esse número:
+ * impede usar o cadastro para disparar mensagem a um número escolhido por quem envia.
+ */
+export function contatoAlteradoPeloRemetente(
+  alteradoEm: string | null | undefined,
+  alteradoPor: string | null | undefined,
+  remetente: string,
+  agora: Date = new Date(),
+): boolean {
+  if (!alteradoEm || !alteradoPor || alteradoPor !== remetente) return false;
+  const quando = new Date(alteradoEm).getTime();
+  if (Number.isNaN(quando)) return false;
+  return agora.getTime() - quando < ESPERA_CONTATO_ALTERADO_H * 3600 * 1000;
+}

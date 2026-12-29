@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/lib/auth-sem-contador";
 import {
+  contatoAlteradoPeloRemetente,
+  ESPERA_CONTATO_ALTERADO_H,
   MAX_CAMPANHA,
   MAX_CAMPANHA_DIA,
   textoCampanha,
@@ -66,7 +68,9 @@ export const campanhaEnviar = createServerFn({ method: "POST" })
         .maybeSingle(),
       db
         .from("clientes")
-        .select("id,nome,whatsapp,telefone,aceita_mensagens,ativo,deleted_at")
+        .select(
+          "id,nome,whatsapp,telefone,aceita_mensagens,ativo,deleted_at,contato_alterado_em,contato_alterado_por",
+        )
         .eq("tenant_id", tenantId)
         .eq("id", data.clienteId)
         .maybeSingle(),
@@ -86,6 +90,11 @@ export const campanhaEnviar = createServerFn({ method: "POST" })
     const c = cliente.data;
     if (!c || !c.ativo || c.deleted_at) throw new Error("Tutor não encontrado.");
     if (!c.aceita_mensagens) throw new Error("Este tutor não aceita receber mensagens.");
+    // o número vem do cadastro, que a equipe edita: quem acabou de trocá-lo não envia para ele
+    if (contatoAlteradoPeloRemetente(c.contato_alterado_em, c.contato_alterado_por, context.userId))
+      throw new Error(
+        `Você alterou o telefone deste tutor há menos de ${ESPERA_CONTATO_ALTERADO_H} horas. Aguarde ou peça a outra pessoa da equipe para enviar.`,
+      );
     // só tutor com paciente já atendido na clínica: impede usar um cadastro recém-criado para mandar a qualquer número
     const atendido = await db
       .from("pet_atendimentos_clinicos")

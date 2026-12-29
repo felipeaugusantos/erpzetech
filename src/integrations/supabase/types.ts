@@ -1164,6 +1164,8 @@ export type Database = {
           cnpj: string | null
           codigo_municipio: string | null
           complemento: string | null
+          contato_alterado_em: string | null
+          contato_alterado_por: string | null
           cpf: string | null
           created_at: string
           deleted_at: string | null
@@ -1200,6 +1202,8 @@ export type Database = {
           cnpj?: string | null
           codigo_municipio?: string | null
           complemento?: string | null
+          contato_alterado_em?: string | null
+          contato_alterado_por?: string | null
           cpf?: string | null
           created_at?: string
           deleted_at?: string | null
@@ -1235,6 +1239,8 @@ export type Database = {
           cnpj?: string | null
           codigo_municipio?: string | null
           complemento?: string | null
+          contato_alterado_em?: string | null
+          contato_alterado_por?: string | null
           cpf?: string | null
           created_at?: string
           deleted_at?: string | null
@@ -5312,6 +5318,7 @@ export type Database = {
           created_at: string
           cst_cofins: string
           cst_pis: string
+          distribuicao: string | null
           emissor: string | null
           empresa_id: string | null
           filial_id: string | null
@@ -5363,6 +5370,7 @@ export type Database = {
           created_at?: string
           cst_cofins?: string
           cst_pis?: string
+          distribuicao?: string | null
           emissor?: string | null
           empresa_id?: string | null
           filial_id?: string | null
@@ -5413,6 +5421,7 @@ export type Database = {
           created_at?: string
           cst_cofins?: string
           cst_pis?: string
+          distribuicao?: string | null
           emissor?: string | null
           empresa_id?: string | null
           filial_id?: string | null
@@ -10330,6 +10339,105 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "nfe_contingencia_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nfe_dist_documentos: {
+        Row: {
+          ambiente: string
+          atualizado_em: string
+          cancelada: boolean
+          chave_acesso: string
+          cnpj: string
+          emissao: string | null
+          emitente: string | null
+          emitente_cnpj: string | null
+          nsu: string
+          tenant_id: string
+          tipo: string
+          valor: number | null
+          xml: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ambiente: string
+          atualizado_em?: string
+          cancelada?: boolean
+          chave_acesso: string
+          cnpj: string
+          emissao?: string | null
+          emitente?: string | null
+          emitente_cnpj?: string | null
+          nsu: string
+          tenant_id: string
+          tipo: string
+          valor?: number | null
+          xml?: string | null
+        }
+        Update: {
+          ambiente?: string
+          atualizado_em?: string
+          cancelada?: boolean
+          chave_acesso?: string
+          cnpj?: string
+          emissao?: string | null
+          emitente?: string | null
+          emitente_cnpj?: string | null
+          nsu?: string
+          tenant_id?: string
+          tipo?: string
+          valor?: number | null
+          xml?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nfe_dist_documentos_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nfe_dist_estado: {
+        Row: {
+          ambiente: string
+          bloqueado_ate: string | null
+          cnpj: string
+          max_nsu: string | null
+          mensagem: string | null
+          tenant_id: string
+          ult_nsu: string
+          ultima_consulta: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ambiente: string
+          bloqueado_ate?: string | null
+          cnpj: string
+          max_nsu?: string | null
+          mensagem?: string | null
+          tenant_id: string
+          ult_nsu?: string
+          ultima_consulta?: string | null
+        }
+        Update: {
+          ambiente?: string
+          bloqueado_ate?: string | null
+          cnpj?: string
+          max_nsu?: string | null
+          mensagem?: string | null
+          tenant_id?: string
+          ult_nsu?: string
+          ultima_consulta?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nfe_dist_estado_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -20872,6 +20980,35 @@ export type Database = {
       nfe_complementar_gerar: {
         Args: { p_itens: Json; p_motivo?: string; p_nfe_id: string }
         Returns: string
+      }
+      nfe_dist_encerrar: {
+        Args: {
+          p_ambiente: string
+          p_bloqueado_ate: string
+          p_cnpj: string
+          p_mensagem: string
+          p_tenant: string
+        }
+        Returns: undefined
+      }
+      nfe_dist_gravar: {
+        Args: {
+          p_ambiente: string
+          p_cnpj: string
+          p_documentos: Json
+          p_max_nsu: string
+          p_tenant: string
+          p_ult_nsu: string
+        }
+        Returns: undefined
+      }
+      nfe_dist_reservar: {
+        Args: { p_ambiente: string; p_cnpj: string; p_tenant: string }
+        Returns: {
+          bloqueado_ate: string
+          reservado: boolean
+          ult_nsu: string
+        }[]
       }
       nfe_entrada_completar_impostos: {
         Args: { p_compra_id: string; p_itens: Json; p_nota: Json }
