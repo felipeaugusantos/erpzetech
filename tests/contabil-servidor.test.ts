@@ -167,6 +167,7 @@ test("entradas: traz tudo acima de 1000 e converte para o formato do painel", as
     temXml: true,
     teste: false,
     semEmpresa: false,
+    compra: true,
   });
   assert.equal(r[1]!.semEmpresa, true);
 });

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -8,7 +8,7 @@ import {
   contadorXml,
   contadorXmlEntrada,
 } from "@/lib/contador.functions";
-import type { NotaContabil } from "@/lib/contabil";
+import { xmlPelaOrigem, type NotaContabil } from "@/lib/contabil";
 import { PainelContabil, type FonteContabil } from "@/components/app/PainelContabil";
 import { PageHeader } from "@/components/app/PageHeader";
 
@@ -36,22 +36,20 @@ function ContadorNotas() {
 
   const listarRecebidas = useServerFn(contadorEntradas);
   const pegarXmlRecebida = useServerFn(contadorXmlEntrada);
-  const compras = useRef(new Set<string>());
   // sem `anexar`: o contador nunca grava
   const fonte: FonteContabil = {
     listar: async (mes, aba) => {
       const pedir = aba === "saida" ? listar : listarRecebidas;
       const r = (await pedir({ data: { mes } })) as { empresa: Empresa; notas: NotaContabil[] };
       setEmpresa(r.empresa);
-      if (aba === "entrada") for (const n of r.notas) compras.current.add(n.id);
       return r.notas;
     },
-    xml: async (n) => {
-      const r = compras.current.has(n.id)
-        ? await pegarXmlRecebida({ data: { compraId: n.id } })
-        : await pegarXml({ data: { nfeId: n.id } });
-      return (r as { xml: string }).xml;
-    },
+    xml: (n) =>
+      xmlPelaOrigem(n, {
+        daCompra: async (compraId) =>
+          ((await pegarXmlRecebida({ data: { compraId } })) as { xml: string }).xml,
+        daNota: async (nfeId) => ((await pegarXml({ data: { nfeId } })) as { xml: string }).xml,
+      }),
   };
 
   return (

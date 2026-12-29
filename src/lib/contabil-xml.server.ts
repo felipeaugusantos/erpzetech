@@ -115,6 +115,7 @@ export async function listarEntradas(
     temXml: n.tem_xml === true,
     teste: false,
     semEmpresa: n.sem_empresa === true,
+    compra: true,
   }));
 }
 

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -11,7 +11,7 @@ import {
   contabilXmlEntrada,
   contabilXmlSaida,
 } from "@/lib/contabil.functions";
-import type { NotaContabil } from "@/lib/contabil";
+import { xmlPelaOrigem, type NotaContabil } from "@/lib/contabil";
 import { PainelContabil, type FonteContabil } from "@/components/app/PainelContabil";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { Label } from "@/components/ui/label";
@@ -39,21 +39,17 @@ function Contabilidade() {
   });
   const empresaId = escolhida || empresas.data?.[0]?.id || "";
 
-  // a aba decide de onde vem; o XML é pedido pela origem da linha (a devolução emitida é "entrada" sem ser compra)
-  const compras = useRef(new Set<string>());
   const fonte: FonteContabil = {
     listar: async (mes, aba) => {
-      if (aba === "saida") return (await listar({ data: { mes, empresaId } })) as NotaContabil[];
-      const notas = (await listarRecebidas({ data: { mes, empresaId } })) as NotaContabil[];
-      for (const n of notas) compras.current.add(n.id);
-      return notas;
+      const pedir = aba === "saida" ? listar : listarRecebidas;
+      return (await pedir({ data: { mes, empresaId } })) as NotaContabil[];
     },
-    xml: async (n) => {
-      const r = compras.current.has(n.id)
-        ? await pegarXmlRecebida({ data: { compraId: n.id } })
-        : await pegarXml({ data: { nfeId: n.id } });
-      return (r as { xml: string }).xml;
-    },
+    xml: (n) =>
+      xmlPelaOrigem(n, {
+        daCompra: async (compraId) =>
+          ((await pegarXmlRecebida({ data: { compraId } })) as { xml: string }).xml,
+        daNota: async (nfeId) => ((await pegarXml({ data: { nfeId } })) as { xml: string }).xml,
+      }),
     anexar: async (n, xml) => {
       await anexarXml({ data: { compraId: n.id, xml } });
     },

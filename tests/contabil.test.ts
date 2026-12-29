@@ -10,6 +10,7 @@ import {
   nomeBase,
   type NotaContabil,
 } from "../src/lib/contabil.ts";
+import { xmlPelaOrigem } from "../src/lib/contabil.ts";
 import { consultaPersistivel } from "../src/lib/cache-clinico.ts";
 
 const nota = (p: Partial<NotaContabil> = {}): NotaContabil => ({
@@ -124,4 +125,14 @@ test("data da autorização gravada pela consulta", () => {
 test("consultas do painel não ficam salvas no navegador", () => {
   assert.equal(consultaPersistivel(["painel-contabil", "contador", "saida", "2026-12"]), false);
   assert.equal(consultaPersistivel(["contabil-empresas"]), false);
+});
+
+test("o XML é pedido pela origem gravada na nota, mesmo que a lista venha do cache", async () => {
+  const fontes = {
+    daCompra: async (id: string) => `compra ${id}`,
+    daNota: async (id: string) => `nota ${id}`,
+  };
+  assert.equal(await xmlPelaOrigem({ id: "1", compra: true }, fontes), "compra 1");
+  // devolução emitida pela empresa: entrada, mas é uma NF-e nossa
+  assert.equal(await xmlPelaOrigem({ id: "2" }, fontes), "nota 2");
 });
