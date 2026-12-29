@@ -76,7 +76,7 @@ export async function acbr<T = unknown>(
   }
   if (!resposta.ok) {
     const erro = new Error(mensagemDeErro(json, resposta.status));
-    (erro as Error & { detalhe?: unknown }).detalhe = json;
+    Object.assign(erro, { detalhe: json, status: resposta.status });
     throw erro;
   }
   return json as T;

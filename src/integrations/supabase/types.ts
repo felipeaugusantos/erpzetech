@@ -10410,6 +10410,7 @@ export type Database = {
           cnpj: string
           max_nsu: string | null
           mensagem: string | null
+          nsu_recusado: string | null
           tenant_id: string
           ult_nsu: string
           ultima_consulta: string | null
@@ -10421,6 +10422,7 @@ export type Database = {
           cnpj: string
           max_nsu?: string | null
           mensagem?: string | null
+          nsu_recusado?: string | null
           tenant_id: string
           ult_nsu?: string
           ultima_consulta?: string | null
@@ -10431,6 +10433,7 @@ export type Database = {
           cnpj?: string
           max_nsu?: string | null
           mensagem?: string | null
+          nsu_recusado?: string | null
           tenant_id?: string
           ult_nsu?: string
           ultima_consulta?: string | null
@@ -20987,6 +20990,7 @@ export type Database = {
           p_bloqueado_ate: string
           p_cnpj: string
           p_mensagem: string
+          p_nsu_recusado?: string
           p_tenant: string
         }
         Returns: undefined
@@ -21006,6 +21010,7 @@ export type Database = {
         Args: { p_ambiente: string; p_cnpj: string; p_tenant: string }
         Returns: {
           bloqueado_ate: string
+          nsu_recusado: string
           reservado: boolean
           ult_nsu: string
         }[]

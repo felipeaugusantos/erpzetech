@@ -4,7 +4,14 @@
  * O .pfx e a senha só viajam neste pedido: nunca entram em log, mensagem de erro ou resposta.
  */
 export type ServicoSefaz =
-  "status" | "autorizacao" | "retautorizacao" | "consulta" | "evento" | "inutilizacao";
+  | "status"
+  | "autorizacao"
+  | "retautorizacao"
+  | "consulta"
+  | "evento"
+  | "inutilizacao"
+  /** Só no Ambiente Nacional: enviar com uf "AN". */
+  | "distribuicao";
 
 export type RespostaSefaz = {
   httpStatus: number;

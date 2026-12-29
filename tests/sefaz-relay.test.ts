@@ -188,3 +188,20 @@ test("cliente do sistema fala com o serviço e traduz recusas sem expor segredos
     }
   }
 });
+
+test("distribuição de DF-e: só no Ambiente Nacional, com o embrulho próprio do web service", () => {
+  const path = "/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx";
+  const producao = destino("AN", "producao", "distribuicao");
+  assert.equal(producao?.host, "www1.nfe.fazenda.gov.br");
+  assert.equal(producao?.path, path);
+  assert.equal(destino("AN", "homologacao", "distribuicao")?.host, "hom1.nfe.fazenda.gov.br");
+  assert.equal(destino("SP", "producao", "distribuicao"), null);
+  assert.equal(destino("AN", "producao", "status"), null);
+  const ns = "http://www.portalfiscal.inf.br/nfe/wsdl/NFeDistribuicaoDFe";
+  assert.ok(
+    envelopeSoap(producao!.wsdl, "<distDFeInt/>", producao!.operacao).includes(
+      `<soap12:Body><nfeDistDFeInteresse xmlns="${ns}"><nfeDadosMsg><distDFeInt/></nfeDadosMsg></nfeDistDFeInteresse></soap12:Body>`,
+    ),
+  );
+  assert.ok(!envelopeSoap("NFeStatusServico4", "<x/>").includes("nfeDistDFeInteresse"));
+});
