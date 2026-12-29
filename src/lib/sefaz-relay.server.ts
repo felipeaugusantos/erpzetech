@@ -20,6 +20,11 @@ export type RespostaSefaz = {
   corpo: string;
 };
 
+/** Recusas do próprio serviço: ele não chegou a falar com a Sefaz. */
+const RECUSAS_SEM_ENVIO = [400, 401, 404, 413, 422, 429];
+
+const semEnvio = (mensagem: string) => Object.assign(new Error(mensagem), { naoEnviado: true });
+
 export async function enviarSefaz(p: {
   uf: string;
   ambiente: "homologacao" | "producao";
@@ -32,7 +37,7 @@ export async function enviarSefaz(p: {
   const url = process.env["SEFAZ_RELAY_URL"];
   const token = process.env["SEFAZ_RELAY_TOKEN"];
   if (!url || !token) {
-    throw new Error(
+    throw semEnvio(
       "O serviço de envio à Sefaz não está configurado (SEFAZ_RELAY_URL e SEFAZ_RELAY_TOKEN).",
     );
   }
@@ -57,9 +62,9 @@ export async function enviarSefaz(p: {
   const json = (await resposta.json().catch(() => null)) as
     (Partial<RespostaSefaz> & { erro?: string }) | null;
   if (!resposta.ok) {
-    throw new Error(
-      json?.erro ?? `O serviço de envio à Sefaz recusou o pedido (${resposta.status}).`,
-    );
+    const mensagem =
+      json?.erro ?? `O serviço de envio à Sefaz recusou o pedido (${resposta.status}).`;
+    throw RECUSAS_SEM_ENVIO.includes(resposta.status) ? semEnvio(mensagem) : new Error(mensagem);
   }
   return {
     httpStatus: json?.httpStatus ?? 0,

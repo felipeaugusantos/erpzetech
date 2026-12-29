@@ -245,7 +245,6 @@ export const manifestarNota = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    const { acbr } = await import("./acbr.server");
     await exigirPapel(
       supabase,
       userId,
@@ -258,6 +257,22 @@ export const manifestarNota = createServerFn({ method: "POST" })
       empresas.map((e) => String(e.cnpj)),
     );
 
+    const empresa = empresas.find((e) => cnpjParaDistribuicao(e.cnpj) === cnpj);
+    if (empresa && (await usaConsultaDireta(supabase, tenantId, empresa.id))) {
+      const { manifestarNaSefaz } = await import("./manifestacao-sefaz.server");
+      return manifestarNaSefaz({
+        tenantId,
+        empresaId: empresa.id,
+        cnpj,
+        ambiente: data.ambiente,
+        userId,
+        pedido: data.pedido,
+        emitente: data.emitente,
+        valor: data.valor,
+      });
+    }
+
+    const { acbr } = await import("./acbr.server");
     const retorno = await acbr<any>(data.ambiente, "/distribuicao/nfe/manifestacoes", {
       method: "POST",
       body: {

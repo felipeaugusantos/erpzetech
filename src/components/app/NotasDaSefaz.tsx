@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { brl, dateBR, dateTimeBR } from "@/lib/format";
+import type { TipoEvento } from "@/lib/nfe-recebidas";
 
 export type NotaDaSefaz = {
   chave: string;
@@ -17,6 +18,14 @@ export type NotaDaSefaz = {
   valor: number;
   resumo: boolean;
   cancelada: boolean;
+  manifestacao: TipoEvento | null;
+};
+
+const JA_MANIFESTADA: Record<TipoEvento, string> = {
+  "210210": "Ciência dada",
+  "210200": "Confirmada",
+  "210220": "Desconhecida",
+  "210240": "Não realizada",
 };
 
 export type FonteSefaz = {
@@ -29,6 +38,7 @@ export type FonteSefaz = {
     mensagem: string | null;
   }>;
   buscar: () => Promise<{ novos: number; bloqueadoAte: string | null; mensagem: string }>;
+  xml: (chave: string) => Promise<string>;
 };
 
 /** Verdadeiro até o horário chegar; a tela se atualiza sozinha nesse momento. */
@@ -66,6 +76,23 @@ export function NotasDaSefaz({
     onSuccess: (r) => void toast.success(r.mensagem),
     onError: (e: Error) => void toast.error(e.message),
     onSettled: () => qc.invalidateQueries({ queryKey: ["nfe-sefaz", chave] }),
+  });
+  const baixar = useMutation({
+    mutationFn: async ({ chave, formato }: { chave: string; formato: "xml" | "pdf" }) => {
+      const xml = await fonte.xml(chave);
+      if (formato === "pdf") {
+        const { baixarDanfe } = await import("@/lib/danfe");
+        baixarDanfe(xml, `NFe${chave}.pdf`);
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([xml], { type: "application/xml" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `NFe${chave}.xml`;
+      a.click();
+      URL.revokeObjectURL(url);
+    },
+    onError: (e: Error) => void toast.error(e.message),
   });
   const ate = notas.data?.bloqueadoAte ?? null;
   const esperando = useEspera(ate);
@@ -129,7 +156,34 @@ export function NotasDaSefaz({
               <Badge variant={n.cancelada ? "destructive" : n.resumo ? "secondary" : "default"}>
                 {n.cancelada ? "Cancelada" : n.resumo ? "Só resumo" : "Completa"}
               </Badge>
-              {!n.cancelada && <div className="flex flex-wrap gap-1">{acoes(n)}</div>}
+              {!n.cancelada && n.manifestacao && (
+                <Badge variant="outline">{JA_MANIFESTADA[n.manifestacao]}</Badge>
+              )}
+              {!n.cancelada && (
+                <div className="flex flex-wrap gap-1">
+                  {!n.resumo &&
+                    podeBuscar &&
+                    (["xml", "pdf"] as const).map((formato) => (
+                      <Button
+                        key={formato}
+                        size="sm"
+                        variant="outline"
+                        disabled={baixar.isPending}
+                        onClick={() => baixar.mutate({ chave: n.chave, formato })}
+                      >
+                        {formato.toUpperCase()}
+                      </Button>
+                    ))}
+                  {/* o esquema do evento só aceita chave numérica (CNPJ alfanumérico ainda não) */}
+                  {/^\d{44}$/.test(n.chave) ? (
+                    acoes(n)
+                  ) : (
+                    <span className="text-xs text-muted-foreground">
+                      Manifeste pelo portal da Sefaz
+                    </span>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>

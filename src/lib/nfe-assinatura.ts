@@ -48,11 +48,25 @@ export function abrirPfx(pfxBase64: string, senha: string): ChaveEmitente {
 const sha1Base64 = (s: string) =>
   forge.util.encode64(forge.md.sha1.create().update(forge.util.encodeUtf8(s)).digest().getBytes());
 
+const ID_DO_ELEMENTO = {
+  infNFe: /^<infNFe Id="(NFe\d{44})"/,
+  infEvento: /^<infEvento Id="(ID\d{52})"/,
+} as const;
+
 /** Devolve o elemento `<Signature>` do infNFe (a referência é o Id da própria chave de acesso). */
 export function assinarInfNfe(infNFe: string, emitente: ChaveEmitente): string {
-  const id = /^<infNFe Id="(NFe\d{44})"/.exec(infNFe)?.[1];
-  if (!id) throw new Error("infNFe sem Id válido para assinar.");
-  const canonico = infNFe.replace("<infNFe ", `<infNFe xmlns="${NS_NFE}" `);
+  return assinarElemento(infNFe, "infNFe", emitente);
+}
+
+/** Assina um elemento com Id (NF-e ou evento), escrito já na forma canônica. */
+export function assinarElemento(
+  xml: string,
+  tag: keyof typeof ID_DO_ELEMENTO,
+  emitente: ChaveEmitente,
+): string {
+  const id = ID_DO_ELEMENTO[tag].exec(xml)?.[1];
+  if (!id) throw new Error(`${tag} sem Id válido para assinar.`);
+  const canonico = xml.replace(`<${tag} `, `<${tag} xmlns="${NS_NFE}" `);
   const interno =
     `<CanonicalizationMethod Algorithm="${C14N}"></CanonicalizationMethod>` +
     `<SignatureMethod Algorithm="${NS_DS}rsa-sha1"></SignatureMethod>` +

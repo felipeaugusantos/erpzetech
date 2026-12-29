@@ -13,6 +13,7 @@ export const NOVIDADES: Novidade[] = [
       "Contabilidade: baixe em um ZIP o XML e o PDF das notas emitidas e recebidas do mês, pela empresa (Notas Fiscais → Contabilidade) ou pelo contador.",
       "Entrada de NF-e: o XML do fornecedor passa a ser guardado; nas notas antigas, anexe o arquivo em Contabilidade.",
       "Notas contra o CNPJ: consulta direta na Sefaz pelo botão Buscar na Sefaz, ativada pela equipe Ze Tech para cada empresa.",
+      "Notas contra o CNPJ (consulta direta): ciência, confirmação e recusa vão direto à Sefaz, e a nota completa pode ser baixada em XML e PDF.",
     ],
   },
   {

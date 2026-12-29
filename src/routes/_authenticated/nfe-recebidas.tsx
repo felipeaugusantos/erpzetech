@@ -46,7 +46,7 @@ import {
   painelNotasRecebidas,
   salvarConfigNotasRecebidas,
 } from "@/lib/nfe-recebidas.functions";
-import { buscarNaSefaz, listarDaSefaz } from "@/lib/distribuicao.functions";
+import { buscarNaSefaz, listarDaSefaz, xmlDaSefaz } from "@/lib/distribuicao.functions";
 import {
   PAPEIS_CONFIG_RECEBIDAS,
   PAPEIS_MANIFESTACAO,
@@ -84,6 +84,7 @@ type Nota = {
   emitenteCnpj: string;
   emissao: string | null;
   valor: number;
+  manifestacao?: TipoEvento | null;
 };
 
 function NotasRecebidas() {
@@ -187,7 +188,11 @@ function NotasRecebidas() {
       void qc.invalidateQueries({ queryKey: ["nfe-recebidas-notas"] });
       void qc.invalidateQueries({ queryKey: ["nfe-recebidas-historico"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      toast.error(e.message);
+      // a tentativa fica no histórico (pendente ou erro)
+      void qc.invalidateQueries({ queryKey: ["nfe-recebidas-historico"] });
+    },
   });
 
   const cfg = atual?.config;
@@ -195,25 +200,28 @@ function NotasRecebidas() {
   const totalPaginas = notas.data ? Math.ceil(notas.data.total / notas.data.porPagina) : 0;
 
   const botoesManifestacao = (n: Nota) =>
-    (Object.keys(EVENTOS_MANIFESTACAO) as TipoEvento[]).map((tipo) => (
-      <Button
-        key={tipo}
-        size="sm"
-        variant={tipo === "210200" ? "default" : "outline"}
-        onClick={() => {
-          setJustificativa("");
-          setAlvo({ nota: n, tipo });
-        }}
-      >
-        {tipo === "210200"
-          ? "Confirmar"
-          : tipo === "210210"
-            ? "Ciência"
-            : tipo === "210220"
-              ? "Desconhecer"
-              : "Não realizada"}
-      </Button>
-    ));
+    (Object.keys(EVENTOS_MANIFESTACAO) as TipoEvento[])
+      // ciência não se repete, e não cabe depois de uma manifestação
+      .filter((tipo) => !(tipo === "210210" && n.manifestacao))
+      .map((tipo) => (
+        <Button
+          key={tipo}
+          size="sm"
+          variant={tipo === "210200" ? "default" : "outline"}
+          onClick={() => {
+            setJustificativa("");
+            setAlvo({ nota: n, tipo });
+          }}
+        >
+          {tipo === "210200"
+            ? "Confirmar"
+            : tipo === "210210"
+              ? "Ciência"
+              : tipo === "210220"
+                ? "Desconhecer"
+                : "Não realizada"}
+        </Button>
+      ));
 
   return (
     <div className="space-y-6">
@@ -302,6 +310,7 @@ function NotasRecebidas() {
             fonte={{
               listar: (p) => listarDaSefaz({ data: { cnpj, ambiente, pagina: p } }),
               buscar: () => buscarNaSefaz({ data: { cnpj, ambiente } }),
+              xml: async (chave) => (await xmlDaSefaz({ data: { cnpj, ambiente, chave } })).xml,
             }}
             acoes={botoesManifestacao}
           />
@@ -563,6 +572,9 @@ function NotasRecebidas() {
                     <Badge variant={h.status === "registrado" ? "default" : "secondary"}>
                       {h.status}
                     </Badge>
+                    {h.mensagem && h.status !== "registrado" && (
+                      <div className="text-xs text-muted-foreground">{h.mensagem}</div>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

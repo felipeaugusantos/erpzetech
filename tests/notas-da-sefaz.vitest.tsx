@@ -3,9 +3,11 @@ import { act, create } from "react-test-renderer";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 
+vi.mock("@/lib/danfe", () => ({ baixarDanfe: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 import { NotasDaSefaz, type FonteSefaz } from "../src/components/app/NotasDaSefaz";
 import { toast } from "sonner";
+import { baixarDanfe } from "@/lib/danfe";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -17,6 +19,7 @@ const nota = (n: number, resumo: boolean, cancelada = false) => ({
   valor: 10,
   resumo,
   cancelada,
+  manifestacao: null as "210210" | "210200" | "210220" | "210240" | null,
 });
 const lista = (extra: Partial<Awaited<ReturnType<FonteSefaz["listar"]>>> = {}) => ({
   notas: [nota(1, true), nota(2, false), nota(3, false, true)],
@@ -36,7 +39,8 @@ const botaoBuscar = (r: Arvore) =>
     .find((b) => /Buscar/.test([b.props.children].flat(3).join("")))!;
 const esperar = () => act(async () => new Promise((ok) => setTimeout(ok, 20)));
 
-async function montar(fonte: FonteSefaz, podeBuscar = true) {
+async function montar(parcial: Omit<FonteSefaz, "xml"> & Partial<FonteSefaz>, podeBuscar = true) {
+  const fonte: FonteSefaz = { xml: async () => "<nfeProc/>", ...parcial };
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   let r!: Arvore;
   await act(async () => {
@@ -46,7 +50,9 @@ async function montar(fonte: FonteSefaz, podeBuscar = true) {
           chave="c1"
           fonte={fonte}
           podeBuscar={podeBuscar}
-          acoes={(n) => <span>{`acoes-${n.emitente}`}</span>}
+          acoes={(n) => (
+            <span>{`acoes-${n.emitente}${n.manifestacao ? "-ja-" + n.manifestacao : ""}`}</span>
+          )}
         />
       </QueryClientProvider>,
     );
@@ -102,4 +108,62 @@ it("mostra o erro da consulta e o da lista", async () => {
 it("quem não pode buscar só vê a lista", async () => {
   const r = await montar({ listar: async () => lista(), buscar: vi.fn() }, false);
   expect(botaoBuscar(r)).toBeUndefined();
+});
+
+const botoes = (r: Arvore, rotulo: string) =>
+  r.root
+    .findAll((n) => n.type === "button")
+    .filter((b) => [b.props.children].flat(3).join("") === rotulo);
+
+it("XML e PDF só na nota completa; o PDF usa o XML da Sefaz", async () => {
+  const xml = vi.fn(async () => "<nfeProc/>");
+  const baixar = vi.fn();
+  const clique = { click: baixar, href: "", download: "" };
+  vi.stubGlobal("document", { createElement: () => clique });
+  const r = await montar({ listar: async () => lista(), buscar: vi.fn(), xml });
+  expect(botoes(r, "XML")).toHaveLength(1);
+  expect(botoes(r, "PDF")).toHaveLength(1);
+  await act(async () => botoes(r, "PDF")[0]!.props.onClick());
+  await esperar();
+  expect(xml).toHaveBeenCalledWith("2".repeat(44));
+  expect(baixarDanfe).toHaveBeenCalledWith("<nfeProc/>", `NFe${"2".repeat(44)}.pdf`);
+  await act(async () => botoes(r, "XML")[0]!.props.onClick());
+  await esperar();
+  expect(clique.download).toBe(`NFe${"2".repeat(44)}.xml`);
+  expect(baixar).toHaveBeenCalledTimes(1);
+  vi.unstubAllGlobals();
+});
+
+it("erro ao baixar aparece para a pessoa", async () => {
+  const xml = async () => {
+    throw new Error("O XML completo desta nota ainda não chegou da Sefaz.");
+  };
+  const r = await montar({ listar: async () => lista(), buscar: vi.fn(), xml });
+  await act(async () => botoes(r, "PDF")[0]!.props.onClick());
+  await esperar();
+  expect(toast.error).toHaveBeenCalledWith("O XML completo desta nota ainda não chegou da Sefaz.");
+});
+
+it("mostra o que já foi manifestado", async () => {
+  const notas = (["210210", "210200", "210220", "210240"] as const).map((m, i) => ({
+    ...nota(i + 1, true),
+    manifestacao: m,
+  }));
+  const r = await montar({ listar: async () => lista({ notas }), buscar: vi.fn() });
+  for (const s of ["Ciência dada", "Confirmada", "Desconhecida", "Não realizada"])
+    expect(texto(r)).toContain(s);
+  expect(texto(r)).toContain("acoes-Fornecedor 1-ja-210210");
+});
+
+it("quem não pode manifestar não baixa XML nem PDF", async () => {
+  const r = await montar({ listar: async () => lista(), buscar: vi.fn() }, false);
+  expect(botoes(r, "XML")).toHaveLength(0);
+  expect(botoes(r, "PDF")).toHaveLength(0);
+});
+
+it("chave com letras (CNPJ alfanumérico) manda manifestar pelo portal", async () => {
+  const notas = [{ ...nota(1, true), chave: `3526AB${"1".repeat(38)}` }];
+  const r = await montar({ listar: async () => lista({ notas }), buscar: vi.fn() });
+  expect(texto(r)).toContain("portal da Sefaz");
+  expect(texto(r)).not.toContain("acoes-Fornecedor 1");
 });
