@@ -202,6 +202,13 @@ export const xmlDaSefaz = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
+    // o XML traz os preços de compra: só quem manifesta (os papéis do desenho) baixa
+    await exigirPapel(
+      supabase,
+      userId,
+      PAPEIS_MANIFESTACAO,
+      "Somente administrador, gestor ou financeiro pode baixar o XML da nota.",
+    );
     const { tenantId, cnpj } = await empresaLigada(supabase, userId, data.cnpj);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: nota, error } = await supabaseAdmin

@@ -162,6 +162,7 @@ export function NotasDaSefaz({
               {!n.cancelada && (
                 <div className="flex flex-wrap gap-1">
                   {!n.resumo &&
+                    podeBuscar &&
                     (["xml", "pdf"] as const).map((formato) => (
                       <Button
                         key={formato}
@@ -173,7 +174,14 @@ export function NotasDaSefaz({
                         {formato.toUpperCase()}
                       </Button>
                     ))}
-                  {acoes(n)}
+                  {/* o esquema do evento só aceita chave numérica (CNPJ alfanumérico ainda não) */}
+                  {/^\d{44}$/.test(n.chave) ? (
+                    acoes(n)
+                  ) : (
+                    <span className="text-xs text-muted-foreground">
+                      Manifeste pelo portal da Sefaz
+                    </span>
+                  )}
                 </div>
               )}
             </li>

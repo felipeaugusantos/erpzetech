@@ -5,25 +5,49 @@ import type { ResultadoEvento } from "./manifestacao-sefaz.ts";
 export async function enviarManifestacao(d: {
   /** a nota entre as recebidas daquela conta, CNPJ e ambiente; null se não houver */
   nota: () => Promise<{ cancelada: boolean } | null>;
-  /** grava como pendente e devolve o id: se a resposta não voltar, o envio não se perde */
-  registrar: () => Promise<string>;
+  /** este mesmo evento já consta registrado para a chave? */
+  jaRegistrada: () => Promise<boolean>;
+  /** grava como pendente (ou reaproveita a pendência do mesmo evento): se a resposta não voltar, o envio não se perde */
+  registrar: () => Promise<{ id: string; jaPendente: boolean }>;
   enviar: () => Promise<ResultadoEvento>;
   concluir: (
     id: string,
-    patch: { status: string; protocolo: string | null; mensagem: string },
+    patch: { status: string; protocolo: string | null; mensagem: string; created_at?: string },
   ) => Promise<void>;
+  agora: () => Date;
 }) {
   const nota = await d.nota();
   if (!nota) throw new Error("Esta chave não está entre as notas recebidas da empresa.");
   if (nota.cancelada) throw new Error("A nota está cancelada: não cabe manifestação.");
-  const id = await d.registrar();
-  const r = await d.enviar();
-  const patch = { status: r.status, protocolo: r.protocolo, mensagem: r.mensagem };
+  // a Sefaz não aceita repetir o evento; um registro novo pareceria ser a manifestação em vigor
+  if (await d.jaRegistrada()) {
+    throw new Error(
+      "Esta manifestação já está registrada para a nota. A Sefaz não aceita repetir.",
+    );
+  }
+  const { id, jaPendente } = await d.registrar();
+  let r: ResultadoEvento;
+  try {
+    r = await d.enviar();
+  } catch (err) {
+    const falha = err as Error & { naoEnviado?: boolean };
+    if (falha.naoEnviado && !jaPendente) {
+      const mensagem = `Nada foi enviado à Sefaz: ${falha.message}`;
+      await d.concluir(id, { status: "erro", protocolo: null, mensagem }).catch(() => undefined);
+    }
+    throw err;
+  }
+  const resultado = { status: r.status, protocolo: r.protocolo, mensagem: r.mensagem };
   let registroLocalFalhou: string | null = null;
   try {
-    await d.concluir(id, patch);
+    // 573: o registro é o do envio anterior, então a data dele fica
+    await d.concluir(id, {
+      ...resultado,
+      ...(r.status === "registrado" &&
+        r.cStat !== "573" && { created_at: d.agora().toISOString() }),
+    });
   } catch (err) {
     registroLocalFalhou = err instanceof Error ? err.message : "Falha ao gravar o resultado.";
   }
-  return { ...patch, registroLocalFalhou };
+  return { ...resultado, registroLocalFalhou };
 }

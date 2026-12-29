@@ -16,7 +16,9 @@ function cenario(extra: Partial<Parameters<typeof enviarManifestacao>[0]> = {}) 
   const concluidos: unknown[] = [];
   const d = {
     nota: async () => ({ cancelada: false }),
-    registrar: async () => (passos.push("registrar"), "linha-1"),
+    jaRegistrada: async () => false,
+    registrar: async () => (passos.push("registrar"), { id: "linha-1", jaPendente: false }),
+    agora: () => new Date("2026-12-29T12:00:00.000Z"),
     enviar: async () => (passos.push("enviar"), ok),
     concluir: async (id: string, patch: unknown) => {
       passos.push("concluir");
@@ -40,7 +42,15 @@ test("registra antes de enviar e conclui com o resultado", async () => {
   const r = await enviarManifestacao(c.d);
   assert.deepEqual(c.passos, ["registrar", "enviar", "concluir"]);
   assert.deepEqual(c.concluidos, [
-    ["linha-1", { status: "registrado", protocolo: "8912", mensagem: "Evento registrado" }],
+    [
+      "linha-1",
+      {
+        status: "registrado",
+        protocolo: "8912",
+        mensagem: "Evento registrado",
+        created_at: "2026-12-29T12:00:00.000Z",
+      },
+    ],
   ]);
   assert.equal(r.status, "registrado");
   assert.equal(r.registroLocalFalhou, null);
@@ -87,4 +97,46 @@ test("falha ao gravar o resultado avisa sem esconder que a Sefaz recebeu", async
   const r = await enviarManifestacao(c.d);
   assert.equal(r.status, "registrado");
   assert.equal(r.registroLocalFalhou, "banco fora");
+});
+
+test("573 (já estava registrado) conclui sem mudar a data do registro", async () => {
+  const c = cenario({ enviar: async () => ({ ...ok, cStat: "573" }) });
+  await enviarManifestacao(c.d);
+  assert.deepEqual(c.concluidos, [
+    ["linha-1", { status: "registrado", protocolo: "8912", mensagem: "Evento registrado" }],
+  ]);
+});
+
+test("manifestação já registrada não é reenviada nem vira um registro mais novo", async () => {
+  const c = cenario({ jaRegistrada: async () => true });
+  await assert.rejects(() => enviarManifestacao(c.d), /já está registrada/);
+  assert.deepEqual(c.passos, []);
+});
+
+const recusa = () => Object.assign(new Error("UF AN não atendida"), { naoEnviado: true });
+
+test("recusa do serviço antes da Sefaz encerra o registro como erro, não como pendente", async () => {
+  const c = cenario({
+    enviar: async () => {
+      throw recusa();
+    },
+  });
+  await assert.rejects(() => enviarManifestacao(c.d), /UF AN/);
+  assert.deepEqual(c.concluidos, [
+    [
+      "linha-1",
+      { status: "erro", protocolo: null, mensagem: "Nada foi enviado à Sefaz: UF AN não atendida" },
+    ],
+  ]);
+});
+
+test("registro que já estava pendente continua pendente quando o reenvio nem sai", async () => {
+  const c = cenario({
+    registrar: async () => ({ id: "antiga", jaPendente: true }),
+    enviar: async () => {
+      throw recusa();
+    },
+  });
+  await assert.rejects(() => enviarManifestacao(c.d));
+  assert.deepEqual(c.concluidos, []);
 });

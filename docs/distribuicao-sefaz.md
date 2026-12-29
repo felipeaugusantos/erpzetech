@@ -42,8 +42,10 @@ Ao voltar, a busca automática do emissor fica desligada: religue na tela se qui
 - A nota chega como resumo. Ciência, confirmação, desconhecimento e operação não realizada vão direto à Sefaz,
   sempre por clique (administrador, gestor ou financeiro). O XML completo chega numa busca seguinte à
   manifestação; a partir daí a tela mostra os botões XML e PDF.
-- Se a resposta da manifestação não voltar, o histórico fica "pendente": envie de novo. A Sefaz responde que já
-  está registrado e o sistema marca como registrado.
+- Se a resposta da manifestação não voltar, o histórico fica "pendente": envie de novo o mesmo evento. O sistema
+  usa o mesmo registro e o marca como registrado. Se o serviço da VPS recusar antes de falar com a Sefaz, o
+  histórico mostra "erro" com o motivo.
+- Nota de fornecedor com CNPJ alfanumérico (chave com letras) é manifestada pelo portal da Sefaz.
 - A manifestação em produção é um ato fiscal de verdade. O serviço da VPS precisa ser atualizado (`pull` e
   reinício, como acima) antes do primeiro envio.
 

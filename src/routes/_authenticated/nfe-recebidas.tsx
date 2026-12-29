@@ -188,7 +188,11 @@ function NotasRecebidas() {
       void qc.invalidateQueries({ queryKey: ["nfe-recebidas-notas"] });
       void qc.invalidateQueries({ queryKey: ["nfe-recebidas-historico"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      toast.error(e.message);
+      // a tentativa fica no histórico (pendente ou erro)
+      void qc.invalidateQueries({ queryKey: ["nfe-recebidas-historico"] });
+    },
   });
 
   const cfg = atual?.config;
@@ -568,6 +572,9 @@ function NotasRecebidas() {
                     <Badge variant={h.status === "registrado" ? "default" : "secondary"}>
                       {h.status}
                     </Badge>
+                    {h.mensagem && h.status !== "registrado" && (
+                      <div className="text-xs text-muted-foreground">{h.mensagem}</div>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

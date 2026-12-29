@@ -154,3 +154,16 @@ it("mostra o que já foi manifestado", async () => {
     expect(texto(r)).toContain(s);
   expect(texto(r)).toContain("acoes-Fornecedor 1-ja-210210");
 });
+
+it("quem não pode manifestar não baixa XML nem PDF", async () => {
+  const r = await montar({ listar: async () => lista(), buscar: vi.fn() }, false);
+  expect(botoes(r, "XML")).toHaveLength(0);
+  expect(botoes(r, "PDF")).toHaveLength(0);
+});
+
+it("chave com letras (CNPJ alfanumérico) manda manifestar pelo portal", async () => {
+  const notas = [{ ...nota(1, true), chave: `3526AB${"1".repeat(38)}` }];
+  const r = await montar({ listar: async () => lista({ notas }), buscar: vi.fn() });
+  expect(texto(r)).toContain("portal da Sefaz");
+  expect(texto(r)).not.toContain("acoes-Fornecedor 1");
+});
