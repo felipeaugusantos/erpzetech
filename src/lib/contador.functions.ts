@@ -6,7 +6,12 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth as requireAuth } from "@/integrations/supabase/auth-middleware";
 import { conferirNotaDoContador, exigirContador } from "./contador-escopo.ts";
-import { listarSaidas, xmlAutorizado } from "./contabil-xml.server.ts";
+import {
+  listarEntradas,
+  listarSaidas,
+  xmlAutorizado,
+  xmlDeEntrada,
+} from "./contabil-xml.server.ts";
 
 type Ctx = { supabase: any; userId: string };
 
@@ -47,4 +52,30 @@ export const contadorXml = createServerFn({ method: "POST" })
       retorno: alvo.retorno,
     });
     return { xml, nome: `${alvo.chave ?? data.nfeId}.xml` };
+  });
+
+export const contadorEntradas = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator((input: { mes: string }) => ({ mes: String(input?.mes ?? "") }))
+  .handler(async ({ data, context }) => {
+    const { supabase } = context as unknown as Ctx;
+    const acesso = await exigirContador(supabase);
+    const notas = await listarEntradas(supabase, acesso.empresa_id, data.mes);
+    return { empresa: { nome: acesso.empresa_nome, cnpj: acesso.cnpj }, notas };
+  });
+
+export const contadorXmlEntrada = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator((input: { compraId: string }) => {
+    const id = String(input?.compraId ?? "");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new Error("Compra não informada");
+    }
+    return { compraId: id };
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase } = context as unknown as Ctx;
+    await exigirContador(supabase);
+    // o banco só entrega o XML da empresa do contador
+    return { xml: await xmlDeEntrada(supabase, data.compraId) };
   });

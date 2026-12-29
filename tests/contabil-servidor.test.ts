@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { listarSaidas, xmlAutorizado } from "../src/lib/contabil-xml.server.ts";
+import {
+  listarEntradas,
+  listarSaidas,
+  xmlAutorizado,
+  xmlDeEntrada,
+} from "../src/lib/contabil-xml.server.ts";
 
 const proprio = {
   provider: "proprio",
@@ -112,5 +117,71 @@ test("saídas: nota emitida com CFOP de entrada sai como entrada", async () => {
   assert.deepEqual(
     r.map((n) => n.tipo),
     ["entrada", "entrada", "saida", "saida", "saida"],
+  );
+});
+
+const entrada = (i: number) => ({
+  id: `c${i}`,
+  numero: String(i),
+  serie: null,
+  data: "2026-12-05",
+  parte: "Fornecedor SA",
+  documento: "11222333000181",
+  valor: "99.90",
+  situacao: "autorizada",
+  chave: `E${i}`,
+  tem_xml: i === 0,
+  sem_empresa: i === 1,
+});
+
+test("entradas: traz tudo acima de 1000 e converte para o formato do painel", async () => {
+  const chamadas: unknown[] = [];
+  const todas = Array.from({ length: 1500 }, (_, i) => entrada(i));
+  const supabase = {
+    rpc: (nome: string, args: unknown) => ({
+      range: async (de: number, ate: number) => {
+        chamadas.push([nome, args, de]);
+        return { data: todas.slice(de, ate + 1), error: null };
+      },
+    }),
+  };
+  const r = await listarEntradas(supabase, "e1", "2026-12");
+  assert.equal(r.length, 1500);
+  assert.deepEqual(chamadas[1], [
+    "contabil_entradas",
+    { p_empresa_id: "e1", p_mes: "2026-12" },
+    1000,
+  ]);
+  assert.deepEqual(r[0], {
+    id: "c0",
+    tipo: "entrada",
+    modelo: "nfe",
+    numero: "0",
+    serie: null,
+    data: "2026-12-05",
+    parte: "Fornecedor SA",
+    documento: "11222333000181",
+    valor: 99.9,
+    situacao: "autorizada",
+    chave: "E0",
+    temXml: true,
+    teste: false,
+    semEmpresa: false,
+  });
+  assert.equal(r[1]!.semEmpresa, true);
+});
+
+test("entradas: erro do banco vira mensagem; a recusa das regras passa como está", async () => {
+  const falha = (error: { code: string; message: string }) => ({
+    rpc: async () => ({ data: null, error }),
+  });
+  await assert.rejects(
+    () =>
+      xmlDeEntrada(falha({ code: "P0001", message: "XML não disponível para esta entrada" }), "c1"),
+    /XML não disponível/,
+  );
+  await assert.rejects(
+    () => xmlDeEntrada(falha({ code: "42501", message: "permission denied for x" }), "c1"),
+    /^Error: Não foi possível ler o XML$/,
   );
 });

@@ -19,5 +19,5 @@ test("contador.functions.ts nunca recebe o id do emissor nem a empresa do client
   const src = readFileSync(new URL("../src/lib/contador.functions.ts", import.meta.url), "utf8");
   assert.ok(!/provider_id\s*:/.test(src.split("inputValidator")[1]?.split("handler")[0] ?? ""));
   assert.ok(src.includes("exigirContador(supabase)"));
-  assert.equal((src.match(/exigirContador\(supabase\)/g) ?? []).length, 2);
+  assert.equal((src.match(/exigirContador\(supabase\)/g) ?? []).length, 4);
 });

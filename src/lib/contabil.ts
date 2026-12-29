@@ -17,6 +17,8 @@ export type NotaContabil = {
   temXml: boolean;
   /** Emitida em homologação: sem valor fiscal. */
   teste: boolean;
+  /** Entrada lançada sem empresa definida (só a gestão vê). */
+  semEmpresa?: boolean;
 };
 
 export type ArquivosDaNota = { xml: string | null; pdf: Uint8Array | null; motivo?: string };

@@ -5,4 +5,6 @@
 - **Mês:** data de autorização no horário de Brasília (sem ela, a da transmissão).
 - **Homologação:** aparece marcada como "Teste", começa desmarcada e o resumo diz o ambiente.
 - **Limites:** NFS-e não entra; NFC-e sem PDF; das canceladas vai o XML da nota, não o do evento de cancelamento.
-- **Notas de fornecedores:** ainda não entram (próxima entrega).
+- **Recebidas (fornecedores):** notas das compras importadas, no mês da emissão. O XML original passa a ser guardado na importação por arquivo XML; importação por PDF e notas antigas aparecem com "falta XML", e administrador ou gestor anexa o arquivo (o contador só lê). O sistema confere a chave e o protocolo de autorização antes de aceitar.
+- **Compra sem empresa:** aparece só para a empresa, marcada; o contador não vê.
+- **Compra cancelada no sistema:** continua na lista, marcada; cancelar a compra não cancela a nota do fornecedor.

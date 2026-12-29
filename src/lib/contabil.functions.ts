@@ -3,7 +3,12 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/lib/auth-sem-contador";
-import { listarSaidas, xmlAutorizado } from "./contabil-xml.server.ts";
+import {
+  listarEntradas,
+  listarSaidas,
+  xmlAutorizado,
+  xmlDeEntrada,
+} from "./contabil-xml.server.ts";
 import { SITUACOES_COM_XML } from "./contador-escopo.ts";
 
 type Ctx = { supabase: any; userId: string };
@@ -50,12 +55,19 @@ export const contabilEmpresas = createServerFn({ method: "POST" })
     }));
   });
 
+function pedidoDoMes(input: { mes: string; empresaId: string }) {
+  if (!UUID.test(String(input?.empresaId ?? ""))) throw new Error("Empresa não informada");
+  return { mes: String(input?.mes ?? ""), empresaId: input.empresaId };
+}
+
+function idDaCompra(input: { compraId: string }) {
+  if (!UUID.test(String(input?.compraId ?? ""))) throw new Error("Compra não informada");
+  return { compraId: input.compraId };
+}
+
 export const contabilSaidas = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { mes: string; empresaId: string }) => {
-    if (!UUID.test(String(input?.empresaId ?? ""))) throw new Error("Empresa não informada");
-    return { mes: String(input?.mes ?? ""), empresaId: input.empresaId };
-  })
+  .inputValidator(pedidoDoMes)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
     const escopo = await escopoContabil(supabase, userId);
@@ -91,4 +103,39 @@ export const contabilXmlSaida = createServerFn({ method: "POST" })
     )
       throw new Error("Nota fiscal não encontrada");
     return { xml: await xmlAutorizado(nota), nome: `${nota.chave ?? nota.id}.xml` };
+  });
+
+// Entradas: as funções do banco conferem papel, conta e empresa em cada chamada.
+export const contabilEntradas = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(pedidoDoMes)
+  .handler(async ({ data, context }) => {
+    const { supabase } = context as unknown as Ctx;
+    return listarEntradas(supabase, data.empresaId, data.mes);
+  });
+
+export const contabilXmlEntrada = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(idDaCompra)
+  .handler(async ({ data, context }) => {
+    const { supabase } = context as unknown as Ctx;
+    return { xml: await xmlDeEntrada(supabase, data.compraId) };
+  });
+
+export const contabilAnexarXml = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { compraId: string; xml: string }) => {
+    const xml = String(input?.xml ?? "");
+    if (!xml || xml.length > 5_000_000) throw new Error("Envie um XML de até 5 MB");
+    return { ...idDaCompra(input), xml };
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase } = context as unknown as Ctx;
+    const { error } = await supabase.rpc("compra_xml_anexar", {
+      p_compra_id: data.compraId,
+      p_xml: data.xml,
+    });
+    if (error)
+      throw new Error(error.code === "P0001" ? error.message : "Não foi possível guardar o XML");
+    return { ok: true };
   });
