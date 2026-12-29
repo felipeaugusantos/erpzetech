@@ -1,6 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/lib/auth-sem-contador";
 import { emailInterno, erroDoUsuario, normalizarUsuario } from "@/lib/usuario-login";
+import {
+  criarContaDeContador,
+  ehContaDeContador,
+  USUARIO_REPETIDO,
+  type DadosContador,
+} from "@/lib/contador-conta";
 
 /** Perfis operacionais disponíveis para os operadores da loja. */
 export const PERFIS = [
@@ -65,9 +71,6 @@ function validaUsuario(bruto: unknown): string {
   if (erro) throw new Error(erro);
   return usuario;
 }
-
-const USUARIO_REPETIDO =
-  "Já existe um usuário com esse nome de acesso nesta empresa. Escolha outro.";
 
 function ehUsuarioRepetido(erro: unknown): boolean {
   const e = erro as { code?: string; message?: string } | null;
@@ -215,6 +218,36 @@ export const criarUsuario = createServerFn({ method: "POST" })
     return { ok: true, id: novoId, usuario: data.usuario };
   });
 
+/** Cria a conta própria do contador, já restrita e ligada a uma empresa. */
+export const criarContador = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: DadosContador) => {
+    const nome = String(input.nome ?? "").trim();
+    const senha = String(input.senha ?? "");
+    if (nome.length < 3) throw new Error("Informe o nome do operador");
+    const usuario = validaUsuario(input.usuario);
+    const email = validaContato(input.email);
+    if (senha.length < 8) throw new Error("A senha deve ter pelo menos 8 caracteres");
+    if (!input.empresaId) throw new Error("Escolha a empresa");
+    return {
+      nome,
+      usuario,
+      email,
+      senha,
+      empresaId: String(input.empresaId),
+      editaTributos: input.editaTributos === true,
+    };
+  })
+  .handler(async ({ data, context }) => {
+    const ctx = await contextoAdmin(context.supabase as never);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { id } = await criarContaDeContador(
+      { admin: supabaseAdmin, usuario: context.supabase, tenantId: ctx.tenantId },
+      data,
+    );
+    return { ok: true, id, usuario: data.usuario };
+  });
+
 /** Atualiza dados, situação e perfis de um operador da mesma empresa. */
 export const atualizarUsuario = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -229,7 +262,8 @@ export const atualizarUsuario = createServerFn({ method: "POST" })
       codigo: input.codigo === undefined ? undefined : input.codigo?.trim() || null,
       filialId: input.filialId === undefined ? undefined : input.filialId || null,
       ativo: input.ativo,
-      perfis: input.perfis === undefined ? undefined : validaPerfis(input.perfis),
+      // conferidos no handler, que precisa saber antes se a conta é de contador
+      perfis: input.perfis,
     };
   })
   .handler(async ({ data, context }) => {
@@ -250,7 +284,14 @@ export const atualizarUsuario = createServerFn({ method: "POST" })
       throw new Error("Você não pode desativar o seu próprio acesso");
     }
     // confere tudo antes de gravar qualquer coisa
-    if (data.perfis && data.userId === ctx.userId && !data.perfis.includes("administrador")) {
+    const atuais = await supabaseAdmin.from("user_roles").select("role").eq("user_id", data.userId);
+    if (atuais.error) throw atuais.error;
+    const contador = ehContaDeContador(
+      (atuais.data ?? []).map((r) => r.role as string),
+      data.perfis,
+    );
+    const perfis = contador || data.perfis === undefined ? undefined : validaPerfis(data.perfis);
+    if (perfis && data.userId === ctx.userId && !perfis.includes("administrador")) {
       throw new Error("Você não pode remover o seu próprio perfil de administrador");
     }
 
@@ -276,13 +317,13 @@ export const atualizarUsuario = createServerFn({ method: "POST" })
       if (upd.error) throw ehUsuarioRepetido(upd.error) ? new Error(USUARIO_REPETIDO) : upd.error;
     }
 
-    if (data.perfis) {
+    if (perfis) {
       // troca todos os papéis numa transação só: nunca deixa o usuário sem papel
       const papeis = await context.supabase.rpc(
         "usuario_definir_papeis" as never,
         {
           p_user_id: data.userId,
-          p_papeis: data.perfis,
+          p_papeis: perfis,
         } as never,
       );
       if (papeis.error) throw papeis.error;

@@ -4,6 +4,7 @@ import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
+import { NovoContadorDialog } from "@/components/app/NovoContadorDialog";
 import { EmptyState } from "@/components/app/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,8 +27,8 @@ import {
 } from "@/components/ui/table";
 
 /**
- * Acesso do contador (só o administrador vê). O contador usa uma conta própria, criada em "Novo usuário" sem
- * nenhum perfil operacional; aqui o administrador a liga a UMA empresa e pode revogar quando quiser.
+ * Acesso do contador (só o administrador vê). O contador usa uma conta própria, sem nenhum perfil operacional,
+ * criada aqui em "Nova conta de contador"; o administrador a liga a UMA empresa e pode revogar quando quiser.
  * O XML vale só para a empresa escolhida. A parte tributária (ajustes de tributos aproximados e regras fiscais)
  * é da conta inteira, então só pode ser liberada quando a conta tem uma única empresa.
  */
@@ -36,6 +37,7 @@ export function ContadorAcessos() {
   const [pessoa, setPessoa] = useState("");
   const [empresa, setEmpresa] = useState("");
   const [edita, setEdita] = useState(false);
+  const [criando, setCriando] = useState(false);
 
   const dados = useQuery({
     queryKey: ["contador-acessos"],
@@ -133,7 +135,7 @@ export function ContadorAcessos() {
             </Select>
             {candidatas.length === 0 && (
               <p className="text-xs text-muted-foreground">
-                Crie a conta em "Novo usuário", sem marcar nenhum perfil, e volte aqui.
+                Nenhuma conta disponível para liberar. Use "Nova conta de contador".
               </p>
             )}
           </div>
@@ -169,7 +171,10 @@ export function ContadorAcessos() {
             </p>
           </div>
         </div>
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" disabled={!dados.data} onClick={() => setCriando(true)}>
+            Nova conta de contador
+          </Button>
           <Button
             disabled={!pessoa || !empresa || conceder.isPending}
             onClick={() => conceder.mutate()}
@@ -178,6 +183,18 @@ export function ContadorAcessos() {
           </Button>
         </div>
       </div>
+
+      {criando && (
+        <NovoContadorDialog
+          empresas={empresas}
+          aoFechar={() => setCriando(false)}
+          aoCriar={() => {
+            setCriando(false);
+            void refrescar();
+            void qc.invalidateQueries({ queryKey: ["usuarios"] });
+          }}
+        />
+      )}
 
       {(dados.data?.acessos.length ?? 0) === 0 ? (
         <EmptyState
