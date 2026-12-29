@@ -11,6 +11,8 @@ import { initials } from "@/lib/format";
 import { PageHeader, EmptyState } from "@/components/app/PageHeader";
 import { ContadorAcessos } from "@/components/app/ContadorAcessos";
 import { CampoCodigoVendedor } from "@/components/app/CampoCodigoVendedor";
+import { ErroAoCarregar, AvisoDesatualizado } from "@/components/app/ErroDeConsulta";
+import { lancarSeFalhou } from "@/lib/erro-de-consulta";
 import {
   PERFIS,
   atualizarUsuario,
@@ -85,7 +87,7 @@ function Usuarios() {
   const { data: session } = useSessionData();
   const isAdmin = session?.roles.includes("administrador") ?? false;
 
-  const { data, isLoading } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: ["usuarios"],
     queryFn: async () => {
       const [perfilsRes, rolesRes, permsRes] = await Promise.all([
@@ -96,6 +98,7 @@ function Usuarios() {
         supabase.from("user_roles").select("user_id, role"),
         supabase.from("role_permissoes").select("*").order("modulo"),
       ]);
+      lancarSeFalhou(perfilsRes, rolesRes, permsRes);
       return {
         usuarios: perfilsRes.data ?? [],
         roles: rolesRes.data ?? [],
@@ -251,6 +254,8 @@ function Usuarios() {
         </p>
       )}
 
+      {isError && data && <AvisoDesatualizado aoTentar={() => void refetch()} />}
+
       <Tabs defaultValue="usuarios">
         <TabsList>
           <TabsTrigger value="usuarios">Usuários</TabsTrigger>
@@ -266,9 +271,13 @@ function Usuarios() {
               </Button>
             </div>
           )}
-          {isLoading ? (
-            <div className="panel h-52 animate-pulse" />
-          ) : (data?.usuarios.length ?? 0) === 0 ? (
+          {!data ? (
+            isError ? (
+              <ErroAoCarregar aoTentar={() => void refetch()} />
+            ) : (
+              <div className="panel h-52 animate-pulse" />
+            )
+          ) : data.usuarios.length === 0 ? (
             <EmptyState title="Nenhum usuário encontrado." />
           ) : (
             <div className="panel overflow-x-auto">
@@ -403,7 +412,13 @@ function Usuarios() {
             </p>
           )}
           <div className="space-y-4">
-            {perfis.map((perfil) => (
+            {!data &&
+              (isError ? (
+                <ErroAoCarregar aoTentar={() => void refetch()} />
+              ) : (
+                <div className="panel h-52 animate-pulse" />
+              ))}
+            {(data ? perfis : []).map((perfil) => (
               <div key={perfil} className="panel overflow-x-auto">
                 <div className="border-b border-border px-4 py-3">
                   <p className="font-display text-sm font-semibold capitalize">{perfil}</p>

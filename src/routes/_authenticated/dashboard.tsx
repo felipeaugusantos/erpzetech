@@ -56,6 +56,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DashboardChartTooltip } from "@/components/app/DashboardChartTooltip";
 import { serieFaturamento } from "@/lib/dashboard-faturamento";
+import { ErroAoCarregar, AvisoDesatualizado } from "@/components/app/ErroDeConsulta";
+import { lancarSeFalhou } from "@/lib/erro-de-consulta";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   staticData: { sitemap: false },
@@ -121,7 +123,7 @@ function Dashboard() {
   const em7 = somaDias(hoje, 7);
   const { periodo, setDe, setAte, setPeriodo } = usePeriodo();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["dashboard"],
     queryFn: async () => {
       const [pedidos, orcamentos, receber, pagar, entregas, estoques, produtosCount] =
@@ -153,6 +155,7 @@ function Dashboard() {
             ),
           supabase.from("produtos").select("id", { count: "exact", head: true }),
         ]);
+      lancarSeFalhou(pedidos, orcamentos, receber, pagar, entregas, estoques, produtosCount);
       return {
         pedidos: pedidos.data ?? [],
         orcamentos: orcamentos.data ?? [],
@@ -165,7 +168,11 @@ function Dashboard() {
     },
   });
 
-  const { data: fiscal } = useQuery({
+  const {
+    data: fiscal,
+    isError: erroFiscal,
+    refetch: refazerFiscal,
+  } = useQuery({
     queryKey: ["dashboard-fiscal"],
     queryFn: async () => {
       const [notas, vinculos, pedidos] = await Promise.all([
@@ -184,6 +191,7 @@ function Dashboard() {
           .order("numero", { ascending: false })
           .limit(100),
       ]);
+      lancarSeFalhou(notas, vinculos, pedidos);
       const comNota = new Set(
         (vinculos.data ?? [])
           .filter((v) => (v.nfe as { situacao: string } | null)?.situacao !== "cancelada")
@@ -203,6 +211,8 @@ function Dashboard() {
   );
   const { data: configDashboard } = useDashboardPersonalizado(PAINEL_VENDAS);
   const [personalizando, setPersonalizando] = useState(false);
+
+  if (isError && !data) return <ErroAoCarregar aoTentar={() => void refetch()} />;
 
   if (isLoading || !data) {
     return (
@@ -785,91 +795,105 @@ function Dashboard() {
             </div>
           </div>
 
-          <div className="mt-3 grid gap-4 lg:grid-cols-2">
-            <div>
-              <h3 className="text-xs font-semibold uppercase text-muted-foreground">
-                Notas emitidas
-              </h3>
-              {(fiscal?.notas ?? []).length === 0 ? (
-                <EmptyState
-                  className="mt-3 border-0 shadow-none"
-                  title="Nenhuma nota gerada."
-                  description="Gere a nota a partir do pedido."
-                />
-              ) : (
-                <ul className="mt-2 divide-y divide-border">
-                  {(fiscal?.notas ?? []).slice(0, 8).map((n) => {
-                    const pend = (n.pendencias ?? []).length;
-                    const envio = n.autorizada_em ?? n.transmitida_em;
-                    return (
-                      <li key={n.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-                        <Badge
-                          className={
-                            n.situacao === "autorizada"
-                              ? "bg-success/15 text-success"
-                              : n.situacao === "rejeitada" || n.situacao === "cancelada"
-                                ? "bg-destructive/15 text-destructive"
-                                : pend > 0
-                                  ? "bg-warning/15 text-warning"
-                                  : "bg-primary/15 text-primary"
-                          }
-                        >
-                          {n.situacao}
-                        </Badge>
-                        <span className="min-w-0 flex-1 truncate">
-                          {n.numero ? `nº ${String(n.numero).padStart(4, "0")}` : "sem número"} ·{" "}
-                          {nomeCliente(n.clientes)}
-                          {pend > 0 && (
-                            <span className="block text-xs text-warning">
-                              {pend} pendência(s): {(n.pendencias ?? []).slice(0, 2).join(" · ")}
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {envio ? `enviada ${dateBR(String(envio).slice(0, 10))}` : "não enviada"}
-                        </span>
-                        <span className="text-numeric font-semibold">
-                          {brl(Number(n.valor_total))}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
+          {erroFiscal && fiscal && <AvisoDesatualizado aoTentar={() => void refazerFiscal()} />}
+          {!fiscal ? (
+            erroFiscal ? (
+              <ErroAoCarregar
+                className="mt-3 border-0 shadow-none"
+                aoTentar={() => void refazerFiscal()}
+              />
+            ) : (
+              <div className="mt-3 h-40 animate-pulse rounded-lg bg-secondary" />
+            )
+          ) : (
+            <div className="mt-3 grid gap-4 lg:grid-cols-2">
+              <div>
+                <h3 className="text-xs font-semibold uppercase text-muted-foreground">
+                  Notas emitidas
+                </h3>
+                {(fiscal?.notas ?? []).length === 0 ? (
+                  <EmptyState
+                    className="mt-3 border-0 shadow-none"
+                    title="Nenhuma nota gerada."
+                    description="Gere a nota a partir do pedido."
+                  />
+                ) : (
+                  <ul className="mt-2 divide-y divide-border">
+                    {(fiscal?.notas ?? []).slice(0, 8).map((n) => {
+                      const pend = (n.pendencias ?? []).length;
+                      const envio = n.autorizada_em ?? n.transmitida_em;
+                      return (
+                        <li key={n.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+                          <Badge
+                            className={
+                              n.situacao === "autorizada"
+                                ? "bg-success/15 text-success"
+                                : n.situacao === "rejeitada" || n.situacao === "cancelada"
+                                  ? "bg-destructive/15 text-destructive"
+                                  : pend > 0
+                                    ? "bg-warning/15 text-warning"
+                                    : "bg-primary/15 text-primary"
+                            }
+                          >
+                            {n.situacao}
+                          </Badge>
+                          <span className="min-w-0 flex-1 truncate">
+                            {n.numero ? `nº ${String(n.numero).padStart(4, "0")}` : "sem número"} ·{" "}
+                            {nomeCliente(n.clientes)}
+                            {pend > 0 && (
+                              <span className="block text-xs text-warning">
+                                {pend} pendência(s): {(n.pendencias ?? []).slice(0, 2).join(" · ")}
+                              </span>
+                            )}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {envio
+                              ? `enviada ${dateBR(String(envio).slice(0, 10))}`
+                              : "não enviada"}
+                          </span>
+                          <span className="text-numeric font-semibold">
+                            {brl(Number(n.valor_total))}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
 
-            <div>
-              <h3 className="text-xs font-semibold uppercase text-muted-foreground">
-                Pedidos sem nota fiscal
-              </h3>
-              {(fiscal?.semNota ?? []).length === 0 ? (
-                <EmptyState
-                  className="mt-3 border-0 shadow-none"
-                  title="Todos os pedidos têm nota."
-                  description="Nenhuma pendência por pedido."
-                />
-              ) : (
-                <ul className="mt-2 divide-y divide-border">
-                  {(fiscal?.semNota ?? []).slice(0, 8).map((p) => (
-                    <li key={p.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-                      <Badge className="bg-warning/15 text-warning">sem nota</Badge>
-                      <Link
-                        to="/pedidos/$id"
-                        params={{ id: p.id }}
-                        className="min-w-0 flex-1 truncate hover:underline"
-                      >
-                        Pedido nº {String(p.numero).padStart(4, "0")} · {nomeCliente(p.clientes)}
-                      </Link>
-                      <span className="text-xs text-muted-foreground">
-                        {dateBR(String(p.created_at).slice(0, 10))}
-                      </span>
-                      <span className="text-numeric font-semibold">{brl(Number(p.total))}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <div>
+                <h3 className="text-xs font-semibold uppercase text-muted-foreground">
+                  Pedidos sem nota fiscal
+                </h3>
+                {(fiscal?.semNota ?? []).length === 0 ? (
+                  <EmptyState
+                    className="mt-3 border-0 shadow-none"
+                    title="Todos os pedidos têm nota."
+                    description="Nenhuma pendência por pedido."
+                  />
+                ) : (
+                  <ul className="mt-2 divide-y divide-border">
+                    {(fiscal?.semNota ?? []).slice(0, 8).map((p) => (
+                      <li key={p.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+                        <Badge className="bg-warning/15 text-warning">sem nota</Badge>
+                        <Link
+                          to="/pedidos/$id"
+                          params={{ id: p.id }}
+                          className="min-w-0 flex-1 truncate hover:underline"
+                        >
+                          Pedido nº {String(p.numero).padStart(4, "0")} · {nomeCliente(p.clientes)}
+                        </Link>
+                        <span className="text-xs text-muted-foreground">
+                          {dateBR(String(p.created_at).slice(0, 10))}
+                        </span>
+                        <span className="text-numeric font-semibold">{brl(Number(p.total))}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       ),
     },
@@ -963,6 +987,8 @@ function Dashboard() {
           </div>
         }
       />
+
+      {isError && <AvisoDesatualizado aoTentar={() => void refetch()} />}
 
       {resumoVisiveis.map((p) => (
         <div key={p.id}>{resumo[p.id]}</div>
