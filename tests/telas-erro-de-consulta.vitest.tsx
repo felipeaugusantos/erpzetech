@@ -128,7 +128,7 @@ async function montar(tela: React.ReactElement) {
     });
     await esperar();
   };
-  return { texto, tentarDeNovo, cliente };
+  return { texto, tentarDeNovo, cliente, raiz: r.root };
 }
 
 const ERRO = "Não foi possível carregar";
@@ -184,5 +184,18 @@ describe("falha de consulta não vira tela zerada", () => {
     await esperar();
     expect(t.texto()).toContain("Nenhum usuário encontrado");
     expect(t.texto()).toContain("Não foi possível atualizar");
+  });
+});
+
+describe("datas do período no painel da clínica e pet shop", () => {
+  it("cada campo tem o seu rótulo ligado, para o leitor de tela dizer qual é qual", async () => {
+    const { raiz } = await montar(<DashboardPet clinica={false} />);
+    for (const rotulo of ["De", "Até"]) {
+      const label = raiz.findAllByType("label").find((l) => l.children.includes(rotulo))!;
+      const campo = raiz
+        .findAllByType("input")
+        .find((i) => i.props.id !== undefined && i.props.id === label.props.htmlFor);
+      expect(campo?.props.type, rotulo).toBe("date");
+    }
   });
 });
