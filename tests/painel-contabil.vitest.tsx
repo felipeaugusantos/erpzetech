@@ -180,3 +180,52 @@ it("entrada sem XML vai para o resumo do ZIP sem pedir nada ao servidor", async 
   expect(Object.keys(arquivos)).toEqual(["resumo.csv"]);
   expect(strFromU8(arquivos["resumo.csv"]!)).toContain("XML não anexado");
 });
+
+const semEntrada = (id: string, extra: Partial<NotaContabil> = {}) =>
+  recebida({
+    id,
+    numero: id,
+    chave: `S${id}`,
+    semEntrada: { ambiente: "producao" },
+    ...extra,
+  });
+
+it("nota sem entrada sem XML mostra falta ciência e nunca oferece anexar", async () => {
+  const r = await abrirRecebidas({
+    listar: async () => [semEntrada("1")],
+    xml: async () => "<x/>",
+    anexar: async () => {},
+  });
+  expect(texto(r)).toContain("Sem entrada");
+  expect(texto(r)).toContain("falta ciência");
+  expect(texto(r)).not.toContain("Anexar XML");
+  expect(arquivoInput(r)).toHaveLength(0);
+});
+
+it("no ZIP, o resumo vai como falta ciência (ou cancelada) e a completa baixa", async () => {
+  const xml = vi.fn(async () => "<x/>");
+  const salvar = vi.fn();
+  const r = await abrirRecebidas(
+    {
+      listar: async () => [
+        semEntrada("1"),
+        semEntrada("2", { situacao: "cancelada" }),
+        semEntrada("3", { temXml: true }),
+      ],
+      xml,
+    },
+    salvar,
+  );
+  await act(async () => botao(r, /Baixar selecionadas \(3\)/).props.onClick());
+  await esperar();
+  expect(xml).toHaveBeenCalledTimes(1);
+  const arquivos = unzipSync(salvar.mock.calls[0]![1] as Uint8Array);
+  expect(Object.keys(arquivos).sort()).toEqual([
+    "entradas/S3.pdf",
+    "entradas/S3.xml",
+    "resumo.csv",
+  ]);
+  const resumo = strFromU8(arquivos["resumo.csv"]!);
+  expect(resumo).toContain("xml e pdf: falta ciência");
+  expect(resumo).toContain("xml e pdf: nota cancelada");
+});
