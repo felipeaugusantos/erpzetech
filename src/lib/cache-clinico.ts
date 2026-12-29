@@ -12,4 +12,11 @@ export function consultaPersistivel(chave: readonly unknown[]): boolean {
  * Consultas dos portões de acesso (aceite dos termos e situação da assinatura): nunca vão para o cache do navegador, para um
  * "ainda não aceitou" ou "bloqueado" antigo não voltar quando a tela reabrir sem internet.
  */
-const NAO_PERSISTIR = ["aceite-legal", "assinatura-situacao", "assinatura-resumo"];
+const NAO_PERSISTIR = [
+  "aceite-legal",
+  "assinatura-situacao",
+  "assinatura-resumo",
+  // notas com nome e CPF/CNPJ de cliente, e o contador usa computador de escritório
+  "painel-contabil",
+  "contabil-empresas",
+];

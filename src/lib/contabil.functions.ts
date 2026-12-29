@@ -1,0 +1,94 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- cliente Supabase injetado pelas funções de servidor */
+// Painel contábil da empresa (administrador e gestor). O contador usa contador.functions.ts.
+import { createServerFn } from "@tanstack/react-start";
+
+import { requireSupabaseAuth } from "@/lib/auth-sem-contador";
+import { listarSaidas, xmlAutorizado } from "./contabil-xml.server.ts";
+import { SITUACOES_COM_XML } from "./contador-escopo.ts";
+
+type Ctx = { supabase: any; userId: string };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Só administrador e gestor; devolve a conta e, se o perfil for preso a uma empresa, qual. */
+async function escopoContabil(supabase: any, userId: string) {
+  const respostas = await Promise.all(
+    ["administrador", "gestor"].map((r) =>
+      supabase.rpc("has_role", { _user_id: userId, _role: r }),
+    ),
+  );
+  if (!respostas.some((r: any) => r.data === true))
+    throw new Error("Somente administrador ou gestor pode usar o painel contábil.");
+  const { data: perfil, error } = await supabase
+    .from("profiles")
+    .select("tenant_id, empresa_id")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error || !perfil?.tenant_id) throw new Error("Perfil sem empresa vinculada.");
+  return {
+    tenantId: perfil.tenant_id as string,
+    empresaId: (perfil.empresa_id as string | null) ?? null,
+  };
+}
+
+export const contabilEmpresas = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const escopo = await escopoContabil(supabase, userId);
+    let q = supabase
+      .from("empresas")
+      .select("id, razao_social, nome_fantasia, cnpj")
+      .eq("tenant_id", escopo.tenantId);
+    if (escopo.empresaId) q = q.eq("id", escopo.empresaId);
+    const { data, error } = await q.order("razao_social");
+    if (error) throw new Error("Não foi possível listar as empresas");
+    return ((data ?? []) as any[]).map((e) => ({
+      id: e.id as string,
+      nome: String(e.nome_fantasia || e.razao_social || "Empresa"),
+      cnpj: (e.cnpj as string | null) ?? null,
+    }));
+  });
+
+export const contabilSaidas = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { mes: string; empresaId: string }) => {
+    if (!UUID.test(String(input?.empresaId ?? ""))) throw new Error("Empresa não informada");
+    return { mes: String(input?.mes ?? ""), empresaId: input.empresaId };
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const escopo = await escopoContabil(supabase, userId);
+    if (escopo.empresaId && escopo.empresaId !== data.empresaId)
+      throw new Error("Empresa não encontrada");
+    // o RLS do usuário limita à conta dele
+    return listarSaidas(supabase, data.empresaId, data.mes);
+  });
+
+export const contabilXmlSaida = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { nfeId: string }) => {
+    if (!UUID.test(String(input?.nfeId ?? ""))) throw new Error("Nota fiscal não informada");
+    return { nfeId: input.nfeId };
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const escopo = await escopoContabil(supabase, userId);
+    const { data: nota, error } = await supabase
+      .from("nfe")
+      .select(
+        "id, tenant_id, empresa_id, situacao, modelo, provider, provider_id, retorno, chave, ambiente",
+      )
+      .eq("id", data.nfeId)
+      .maybeSingle();
+    if (error) throw new Error("Não foi possível ler a nota");
+    if (
+      !nota ||
+      nota.tenant_id !== escopo.tenantId ||
+      (escopo.empresaId && nota.empresa_id !== escopo.empresaId) ||
+      nota.modelo === "nfse" ||
+      !(SITUACOES_COM_XML as readonly string[]).includes(nota.situacao)
+    )
+      throw new Error("Nota fiscal não encontrada");
+    return { xml: await xmlAutorizado(nota), nome: `${nota.chave ?? nota.id}.xml` };
+  });

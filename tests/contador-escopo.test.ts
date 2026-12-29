@@ -36,7 +36,14 @@ test("conferirNotaDoContador: só nota da empresa autorizada, autorizada ou canc
     providerId: "p1",
     chave: "k",
     ambiente: "producao",
+    provider: null,
+    retorno: null,
   });
+  // emissor próprio não tem id no ACBr: o XML está no retorno guardado
+  assert.equal(
+    conferirNotaDoContador({ ...nota, provider: "proprio", provider_id: null }, acessoOk).provider,
+    "proprio",
+  );
   assert.equal(
     conferirNotaDoContador({ ...nota, situacao: "cancelada" }, acessoOk).providerId,
     "p1",

@@ -69,6 +69,7 @@ import { Route as AuthenticatedClinicaWhatsappRouteImport } from './routes/_auth
 import { Route as AuthenticatedComissoesRouteImport } from './routes/_authenticated/comissoes'
 import { Route as AuthenticatedConferenciaOfflineRouteImport } from './routes/_authenticated/conferencia-offline'
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
+import { Route as AuthenticatedContabilidadeRouteImport } from './routes/_authenticated/contabilidade'
 import { Route as AuthenticatedContadorRouteImport } from './routes/_authenticated/contador'
 import { Route as AuthenticatedContasBancariasRouteImport } from './routes/_authenticated/contas-bancarias'
 import { Route as AuthenticatedContasPagarRouteImport } from './routes/_authenticated/contas-pagar'
@@ -592,6 +593,12 @@ const AuthenticatedConfiguracoesRoute =
   AuthenticatedConfiguracoesRouteImport.update({
     id: '/configuracoes',
     path: '/configuracoes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedContabilidadeRoute =
+  AuthenticatedContabilidadeRouteImport.update({
+    id: '/contabilidade',
+    path: '/contabilidade',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedContadorRoute = AuthenticatedContadorRouteImport.update({
@@ -1689,6 +1696,7 @@ export interface FileRoutesByFullPath {
   '/comissoes': typeof AuthenticatedComissoesRoute
   '/conferencia-offline': typeof AuthenticatedConferenciaOfflineRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
+  '/contabilidade': typeof AuthenticatedContabilidadeRoute
   '/contador': typeof AuthenticatedContadorRoute
   '/contas-bancarias': typeof AuthenticatedContasBancariasRoute
   '/contas-pagar': typeof AuthenticatedContasPagarRoute
@@ -1934,6 +1942,7 @@ export interface FileRoutesByTo {
   '/comissoes': typeof AuthenticatedComissoesRoute
   '/conferencia-offline': typeof AuthenticatedConferenciaOfflineRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
+  '/contabilidade': typeof AuthenticatedContabilidadeRoute
   '/contador': typeof AuthenticatedContadorRoute
   '/contas-bancarias': typeof AuthenticatedContasBancariasRoute
   '/contas-pagar': typeof AuthenticatedContasPagarRoute
@@ -2181,6 +2190,7 @@ export interface FileRoutesById {
   '/_authenticated/comissoes': typeof AuthenticatedComissoesRoute
   '/_authenticated/conferencia-offline': typeof AuthenticatedConferenciaOfflineRoute
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRoute
+  '/_authenticated/contabilidade': typeof AuthenticatedContabilidadeRoute
   '/_authenticated/contador': typeof AuthenticatedContadorRoute
   '/_authenticated/contas-bancarias': typeof AuthenticatedContasBancariasRoute
   '/_authenticated/contas-pagar': typeof AuthenticatedContasPagarRoute
@@ -2428,6 +2438,7 @@ export interface FileRouteTypes {
     | '/comissoes'
     | '/conferencia-offline'
     | '/configuracoes'
+    | '/contabilidade'
     | '/contador'
     | '/contas-bancarias'
     | '/contas-pagar'
@@ -2673,6 +2684,7 @@ export interface FileRouteTypes {
     | '/comissoes'
     | '/conferencia-offline'
     | '/configuracoes'
+    | '/contabilidade'
     | '/contador'
     | '/contas-bancarias'
     | '/contas-pagar'
@@ -2919,6 +2931,7 @@ export interface FileRouteTypes {
     | '/_authenticated/comissoes'
     | '/_authenticated/conferencia-offline'
     | '/_authenticated/configuracoes'
+    | '/_authenticated/contabilidade'
     | '/_authenticated/contador'
     | '/_authenticated/contas-bancarias'
     | '/_authenticated/contas-pagar'
@@ -3558,6 +3571,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes'
       fullPath: '/configuracoes'
       preLoaderRoute: typeof AuthenticatedConfiguracoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/contabilidade': {
+      id: '/_authenticated/contabilidade'
+      path: '/contabilidade'
+      fullPath: '/contabilidade'
+      preLoaderRoute: typeof AuthenticatedContabilidadeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/contador': {
@@ -4901,6 +4921,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedComissoesRoute: typeof AuthenticatedComissoesRoute
   AuthenticatedConferenciaOfflineRoute: typeof AuthenticatedConferenciaOfflineRoute
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRoute
+  AuthenticatedContabilidadeRoute: typeof AuthenticatedContabilidadeRoute
   AuthenticatedContadorRoute: typeof AuthenticatedContadorRoute
   AuthenticatedContasBancariasRoute: typeof AuthenticatedContasBancariasRoute
   AuthenticatedContasPagarRoute: typeof AuthenticatedContasPagarRoute
@@ -5121,6 +5142,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedComissoesRoute: AuthenticatedComissoesRoute,
   AuthenticatedConferenciaOfflineRoute: AuthenticatedConferenciaOfflineRoute,
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRoute,
+  AuthenticatedContabilidadeRoute: AuthenticatedContabilidadeRoute,
   AuthenticatedContadorRoute: AuthenticatedContadorRoute,
   AuthenticatedContasBancariasRoute: AuthenticatedContasBancariasRoute,
   AuthenticatedContasPagarRoute: AuthenticatedContasPagarRoute,
