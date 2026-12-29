@@ -67,12 +67,23 @@ test("regime normal continua com o grupo", () => {
   assert.ok(r.exigido && r.ok);
 });
 
-test("o regime é o da configuração fiscal da empresa da nota, como na emissão", () => {
+test("o regime é o da loja da nota; sem configuração da loja, o padrão da empresa", () => {
+  const cfg = (empresa_id: string | null, filial_id: string | null, regime_tributario: string) => ({
+    empresa_id,
+    filial_id,
+    regime_tributario,
+  });
   const configs = [
-    { empresa_id: "a", regime_tributario: "presumido" },
-    { empresa_id: "b", regime_tributario: "simples" },
+    cfg("a", "outra-loja", "simples"),
+    cfg(null, null, "mei"),
+    cfg("a", null, "presumido"),
+    cfg("a", "loja", "real"),
   ];
-  assert.equal(regimeDaNota(configs, "b"), "simples");
-  assert.equal(regimeDaNota(configs, "outra"), "presumido");
-  assert.equal(regimeDaNota([], "a"), null);
+  const nota = (empresa_id: string | null, filial_id: string | null) => ({ empresa_id, filial_id });
+  assert.equal(regimeDaNota(configs, nota("a", "loja")), "real");
+  assert.equal(regimeDaNota(configs, nota("a", "outra-loja")), "simples");
+  assert.equal(regimeDaNota(configs, nota("a", "sem-config")), "presumido");
+  assert.equal(regimeDaNota(configs, nota("a", null)), "presumido");
+  assert.equal(regimeDaNota(configs, nota("b", null)), "mei");
+  assert.equal(regimeDaNota([cfg("a", "outra-loja", "simples")], nota("a", "loja")), null);
 });

@@ -201,7 +201,7 @@ function Nfe() {
       const { data, error } = await supabase
         .from("nfe")
         .select(
-          "id, empresa_id, numero, serie, situacao, ambiente, natureza_operacao, cfop, modelo, codigo_servico, municipio_prestacao, iss_retido, valor_total, valor_produtos, valor_frete, valor_desconto, base_icms, valor_icms, base_icms_st, valor_icms_st, valor_pis, valor_cofins, valor_iss, pendencias, mensagem, created_at, emitente, destinatario, chave, protocolo, pdf_url, xml_url, provider_id, provider_status, complementa_nfe_id, ajusta_nfe_id, pedidos(numero), clientes(nome), depositos(nome)",
+          "id, empresa_id, filial_id, numero, serie, situacao, ambiente, natureza_operacao, cfop, modelo, codigo_servico, municipio_prestacao, iss_retido, valor_total, valor_produtos, valor_frete, valor_desconto, base_icms, valor_icms, base_icms_st, valor_icms_st, valor_pis, valor_cofins, valor_iss, pendencias, mensagem, created_at, emitente, destinatario, chave, protocolo, pdf_url, xml_url, provider_id, provider_status, complementa_nfe_id, ajusta_nfe_id, pedidos(numero), clientes(nome), depositos(nome)",
         )
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -420,12 +420,12 @@ function Nfe() {
     if (ehServico(n)) {
       const { data: configs, error } = await supabase
         .from("fiscal_config")
-        .select("empresa_id, regime_tributario");
+        .select("empresa_id, filial_id, regime_tributario");
       if (error) {
         toast.error("Não foi possível ler a configuração fiscal para gerar o XML.");
         return;
       }
-      regime = regimeDaNota(configs ?? [], n.empresa_id);
+      regime = regimeDaNota(configs ?? [], n);
     }
     baixarTexto(
       `${nomeArquivoNota(n)}.xml`,

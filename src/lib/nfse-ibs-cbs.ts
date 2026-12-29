@@ -24,12 +24,21 @@ export type IbsCbsNfse =
   | { exigido: true; ok: true; resultado: Extract<ResultadoItemIbsCbs, { grupo: true }> }
   | { exigido: true; ok: false; aviso: string };
 
-/** Regime da configuração fiscal da empresa da nota (mesma escolha da emissão da NF-e). */
+/** Regime tributário da nota: configuração da loja e, sem ela, o padrão da empresa (como no banco,
+ *  que cria a nota de serviço). Configuração de outra loja nunca vale. */
 export function regimeDaNota(
-  configs: readonly { empresa_id: string | null; regime_tributario: string | null }[],
-  empresaId: string | null | undefined,
+  configs: readonly {
+    empresa_id: string | null;
+    filial_id: string | null;
+    regime_tributario: string | null;
+  }[],
+  nota: { empresa_id?: string | null | undefined; filial_id?: string | null | undefined },
 ): string | null {
-  const cfg = configs.find((c) => c.empresa_id === empresaId) ?? configs[0];
+  const padroes = configs.filter((c) => !c.filial_id);
+  const cfg =
+    (nota.filial_id ? configs.find((c) => c.filial_id === nota.filial_id) : undefined) ??
+    padroes.find((c) => c.empresa_id === nota.empresa_id) ??
+    padroes.find((c) => !c.empresa_id);
   return cfg?.regime_tributario ?? null;
 }
 

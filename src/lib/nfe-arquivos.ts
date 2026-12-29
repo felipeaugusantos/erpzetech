@@ -35,6 +35,7 @@ export type NotaArquivo = {
   destinatario: unknown;
   /** Para achar o regime tributário na configuração fiscal (XML da nota de serviço). */
   empresa_id?: string | null;
+  filial_id?: string | null;
 };
 
 /** Nota de serviço (locação) tem documento e XML próprios. */
