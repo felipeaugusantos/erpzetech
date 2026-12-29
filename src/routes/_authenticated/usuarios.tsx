@@ -16,6 +16,7 @@ import {
   criarUsuario,
   redefinirSenhaUsuario,
 } from "@/lib/usuario-admin.functions";
+import { telefoneParaSalvar } from "@/lib/usuario-edicao";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -89,7 +90,7 @@ function Usuarios() {
       const [perfilsRes, rolesRes, permsRes] = await Promise.all([
         supabase
           .from("profiles")
-          .select("id, nome, usuario, codigo, email, ativo, filial_id")
+          .select("id, nome, usuario, codigo, email, telefone, ativo, filial_id")
           .order("nome"),
         supabase.from("user_roles").select("user_id, role"),
         supabase.from("role_permissoes").select("*").order("modulo"),
@@ -156,6 +157,8 @@ function Usuarios() {
     usuario: string;
     email: string;
     telefone: string;
+    /** Como veio do banco, para só enviar o telefone quando mudar. */
+    telefoneCarregado: string;
     codigo: string;
     filialId: string;
     ativo: boolean;
@@ -195,20 +198,22 @@ function Usuarios() {
   });
 
   const salvarEdicao = useMutation({
-    mutationFn: async () =>
-      fnAtualizar({
+    mutationFn: async () => {
+      const telefone = telefoneParaSalvar(editando!.telefone, editando!.telefoneCarregado);
+      return fnAtualizar({
         data: {
           userId: editando!.id,
           nome: editando!.nome,
           usuario: editando!.usuario,
           email: editando!.email,
-          telefone: editando!.telefone,
+          ...(telefone === undefined ? {} : { telefone }),
           codigo: editando!.codigo,
           filialId: editando!.filialId || null,
           ativo: editando!.ativo,
           perfis: editando!.perfis,
         },
-      }),
+      });
+    },
     onSuccess: () => {
       toast.success("Usuário atualizado");
       setEditando(null);
@@ -351,7 +356,8 @@ function Usuarios() {
                                   nome: u.nome ?? "",
                                   usuario: u.usuario ?? "",
                                   email: u.email ?? "",
-                                  telefone: "",
+                                  telefone: u.telefone ?? "",
+                                  telefoneCarregado: u.telefone ?? "",
                                   codigo: u.codigo ?? "",
                                   filialId: u.filial_id ?? "",
                                   ativo: u.ativo ?? true,
