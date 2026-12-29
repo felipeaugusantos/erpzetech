@@ -16,7 +16,15 @@ const SERVICOS = {
   evento: { arquivo: "nferecepcaoevento4.asmx", wsdl: "NFeRecepcaoEvento4" },
   inutilizacao: { arquivo: "nfeinutilizacao4.asmx", wsdl: "NFeInutilizacao4" },
 } as const;
-export type Servico = keyof typeof SERVICOS;
+export type Servico = keyof typeof SERVICOS | "distribuicao";
+
+/** Distribuição de DF-e: só existe no Ambiente Nacional (uf "AN") e tem um elemento a mais no corpo SOAP. */
+const DISTRIBUICAO = {
+  path: "/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx",
+  wsdl: "NFeDistribuicaoDFe",
+  operacao: "nfeDistDFeInteresse",
+  hosts: { homologacao: "hom1.nfe.fazenda.gov.br", producao: "www1.nfe.fazenda.gov.br" },
+} as const;
 
 /**
  * Lista FECHADA de destinos: o serviço nunca conecta em endereço vindo do pedido (evita SSRF).
@@ -27,19 +35,32 @@ const HOSTS: Record<string, Partial<Record<Ambiente, string>>> = {
   SP: { homologacao: "homologacao.nfe.fazenda.sp.gov.br", producao: "nfe.fazenda.sp.gov.br" },
 };
 
-export function destino(uf: string, ambiente: Ambiente, servico: Servico) {
+export function destino(
+  uf: string,
+  ambiente: Ambiente,
+  servico: Servico,
+): { host: string; path: string; wsdl: string; operacao?: string } | null {
+  if (servico === "distribuicao") {
+    if (uf !== "AN") return null;
+    const { path, wsdl, operacao, hosts } = DISTRIBUICAO;
+    return { host: hosts[ambiente], path, wsdl, operacao };
+  }
   const host = HOSTS[uf]?.[ambiente];
   const s = SERVICOS[servico];
   if (!host) return null;
   return { host, path: `/ws/${s.arquivo}`, wsdl: s.wsdl };
 }
 
-export function envelopeSoap(wsdl: string, xml: string): string {
+export function envelopeSoap(wsdl: string, xml: string, operacao?: string): string {
   const mensagem = xml.replace(/^\s*<\?xml[^>]*\?>\s*/i, "").trim();
+  const ns = `xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/${wsdl}"`;
+  const corpo = operacao
+    ? `<${operacao} ${ns}><nfeDadosMsg>${mensagem}</nfeDadosMsg></${operacao}>`
+    : `<nfeDadosMsg ${ns}>${mensagem}</nfeDadosMsg>`;
   return (
     `<?xml version="1.0" encoding="utf-8"?>` +
     `<soap12:Envelope xmlns:soap12="http://www.w3.org/2003/05/soap-envelope"><soap12:Body>` +
-    `<nfeDadosMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/${wsdl}">${mensagem}</nfeDadosMsg>` +
+    corpo +
     `</soap12:Body></soap12:Envelope>`
   );
 }
@@ -191,7 +212,7 @@ export function criarServidor(opcoes: Opcoes): Server {
       const senha = dados["senha"];
       if (ambiente !== "homologacao" && ambiente !== "producao")
         throw new ErroEnvio("Ambiente inválido.", 400);
-      if (typeof servico !== "string" || !(servico in SERVICOS))
+      if (typeof servico !== "string" || !(servico in SERVICOS || servico === "distribuicao"))
         throw new ErroEnvio("Serviço inválido.", 400);
       if (typeof xml !== "string" || !xml.trimStart().startsWith("<") || xml.length > 1_000_000)
         throw new ErroEnvio("XML inválido.", 400);
@@ -204,7 +225,7 @@ export function criarServidor(opcoes: Opcoes): Server {
       const resposta = await opcoes.enviar({
         host: alvo.host,
         path: alvo.path,
-        corpo: envelopeSoap(alvo.wsdl, xml),
+        corpo: envelopeSoap(alvo.wsdl, xml, alvo.operacao),
         pfx: Buffer.from(pfxB64, "base64"),
         senha,
         ambiente,

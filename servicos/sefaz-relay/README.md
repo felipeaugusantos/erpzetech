@@ -14,7 +14,8 @@ publicado nem ligado à emissão**, e só `SP / homologacao / status` foi confer
 `{ uf, ambiente, servico, xml, pfx (base64), senha }`. Resposta: `{ httpStatus, cStat, xMotivo, corpo }`.
 `GET /saude` responde `{ ok: true }`.
 
-- Serviços: `status`, `autorizacao`, `retautorizacao`, `consulta`, `evento`, `inutilizacao`.
+- Serviços: `status`, `autorizacao`, `retautorizacao`, `consulta`, `evento`, `inutilizacao` e `distribuicao`
+  (notas emitidas contra o CNPJ; só com `uf: "AN"`).
 - O destino vem de uma lista fechada em `relay.ts` (UF × ambiente), nunca do pedido. Hoje só SP; outras UFs entram uma
   a uma, conferidas em homologação.
 - O `.pfx` e a senha vivem só na memória de cada chamada: não são gravados nem entram em log ou erro. O log tem
