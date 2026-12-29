@@ -7,8 +7,10 @@ import {
   listarEntradas,
   listarSaidas,
   xmlAutorizado,
+  xmlDaNotaSemEntrada,
   xmlDeEntrada,
 } from "./contabil-xml.server.ts";
+import { pedidoSemEntrada } from "./contabil.ts";
 import { SITUACOES_COM_XML } from "./contador-escopo.ts";
 
 type Ctx = { supabase: any; userId: string };
@@ -120,6 +122,17 @@ export const contabilXmlEntrada = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase } = context as unknown as Ctx;
     return { xml: await xmlDeEntrada(supabase, data.compraId) };
+  });
+
+export const contabilXmlSemEntrada = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { empresaId: string; chave: string; ambiente: string }) => {
+    if (!UUID.test(String(input?.empresaId ?? ""))) throw new Error("Empresa não informada");
+    return { empresaId: input.empresaId, ...pedidoSemEntrada(input) };
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase } = context as unknown as Ctx;
+    return { xml: await xmlDaNotaSemEntrada(supabase, data.empresaId, data.chave, data.ambiente) };
   });
 
 export const contabilAnexarXml = createServerFn({ method: "POST" })

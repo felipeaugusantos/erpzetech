@@ -7,6 +7,7 @@ import {
   contadorNotas,
   contadorXml,
   contadorXmlEntrada,
+  contadorXmlSemEntrada,
 } from "@/lib/contador.functions";
 import { xmlPelaOrigem, type NotaContabil } from "@/lib/contabil";
 import { PainelContabil, type FonteContabil } from "@/components/app/PainelContabil";
@@ -36,6 +37,7 @@ function ContadorNotas() {
 
   const listarRecebidas = useServerFn(contadorEntradas);
   const pegarXmlRecebida = useServerFn(contadorXmlEntrada);
+  const pegarXmlSemEntrada = useServerFn(contadorXmlSemEntrada);
   // sem `anexar`: o contador nunca grava
   const fonte: FonteContabil = {
     listar: async (mes, aba) => {
@@ -48,6 +50,8 @@ function ContadorNotas() {
       xmlPelaOrigem(n, {
         daCompra: async (compraId) =>
           ((await pegarXmlRecebida({ data: { compraId } })) as { xml: string }).xml,
+        daSefaz: async (chave, ambiente) =>
+          ((await pegarXmlSemEntrada({ data: { chave, ambiente } })) as { xml: string }).xml,
         daNota: async (nfeId) => ((await pegarXml({ data: { nfeId } })) as { xml: string }).xml,
       }),
   };

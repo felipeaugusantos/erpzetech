@@ -85,38 +85,79 @@ function erroDoBanco(error: any, padrao: string) {
   return new Error(error?.code === "P0001" ? error.message : padrao);
 }
 
-/** Entradas do mês (contabil_entradas confere o acesso), sem o corte de 1000 linhas do PostgREST. */
+/** Todas as linhas de uma função do painel, sem o corte de 1000 do PostgREST. */
+async function todasAsLinhas(supabase: any, funcao: string, empresaId: string, mes: string) {
+  const linhas: any[] = [];
+  for (let de = 0; ; de += PAGINA) {
+    const { data, error } = await supabase
+      .rpc(funcao, { p_empresa_id: empresaId, p_mes: mes })
+      .range(de, de + PAGINA - 1);
+    if (error) throw error;
+    linhas.push(...(data ?? []));
+    if ((data ?? []).length < PAGINA) return linhas;
+  }
+}
+
+const comum = (n: any) => ({
+  tipo: "entrada" as const,
+  modelo: "nfe",
+  numero: n.numero ?? null,
+  serie: n.serie ?? null,
+  data: n.data as string,
+  parte: n.parte ?? null,
+  documento: n.documento ?? null,
+  valor: Number(n.valor ?? 0),
+  situacao: n.situacao,
+  chave: n.chave ?? null,
+  temXml: n.tem_xml === true,
+});
+
+/** Entradas do mês: as compras e as notas da Sefaz sem compra. O banco confere o acesso. */
 export async function listarEntradas(
   supabase: any,
   empresaId: string,
   mes: string,
 ): Promise<NotaContabil[]> {
-  const linhas: any[] = [];
-  for (let de = 0; ; de += PAGINA) {
-    const { data, error } = await supabase
-      .rpc("contabil_entradas", { p_empresa_id: empresaId, p_mes: mes })
-      .range(de, de + PAGINA - 1);
-    if (error) throw erroDoBanco(error, "Não foi possível listar as entradas");
-    linhas.push(...(data ?? []));
-    if ((data ?? []).length < PAGINA) break;
-  }
-  return linhas.map((n) => ({
-    id: n.id,
-    tipo: "entrada" as const,
-    modelo: "nfe",
-    numero: n.numero ?? null,
-    serie: n.serie ?? null,
-    data: n.data,
-    parte: n.parte ?? null,
-    documento: n.documento ?? null,
-    valor: Number(n.valor ?? 0),
-    situacao: n.situacao,
-    chave: n.chave ?? null,
-    temXml: n.tem_xml === true,
-    teste: false,
-    semEmpresa: n.sem_empresa === true,
-    compra: true,
-  }));
+  const falha = (e: any) => {
+    throw erroDoBanco(e, "Não foi possível listar as entradas");
+  };
+  const [compras, soltas] = await Promise.all([
+    todasAsLinhas(supabase, "contabil_entradas", empresaId, mes).catch(falha),
+    todasAsLinhas(supabase, "contabil_sem_entrada", empresaId, mes).catch((e) =>
+      // a função ainda não existe (migração não aplicada): o painel abre como antes
+      e?.code === "PGRST202" || e?.code === "42883" ? [] : falha(e),
+    ),
+  ]);
+  return [
+    ...compras.map((n) => ({
+      ...comum(n),
+      id: n.id as string,
+      teste: false,
+      semEmpresa: n.sem_empresa === true,
+      compra: true,
+    })),
+    ...soltas.map((n) => ({
+      ...comum(n),
+      id: `${n.chave}-${n.ambiente}`,
+      teste: n.ambiente !== "producao",
+      semEntrada: { ambiente: n.ambiente },
+    })),
+  ].sort((a, b) => a.data.localeCompare(b.data));
+}
+
+export async function xmlDaNotaSemEntrada(
+  supabase: any,
+  empresaId: string,
+  chave: string,
+  ambiente: string,
+): Promise<string> {
+  const { data, error } = await supabase.rpc("contabil_sem_entrada_xml", {
+    p_empresa_id: empresaId,
+    p_chave: chave,
+    p_ambiente: ambiente,
+  });
+  if (error || !data) throw erroDoBanco(error, "Não foi possível ler o XML");
+  return data as string;
 }
 
 export async function xmlDeEntrada(supabase: any, compraId: string): Promise<string> {
