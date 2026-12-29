@@ -96,8 +96,19 @@ describe("restauração: lista de tabelas restauráveis", () => {
       assert.ok(cols.get(t)?.includes("tenant_id"), `${t} sem tenant_id`);
     }
     // a lista fechada de campos acompanha o esquema: coluna nova precisa entrar na lista para ser restaurada
+    // exceção: preenchidas só pelo banco (gatilho de drizzle/0199), que ignora o que vier no arquivo
+    const doBanco: Record<string, string[]> = {
+      clientes: ["contato_alterado_em", "contato_alterado_por"],
+    };
     for (const t of TABELAS_RESTAURAVEIS)
-      assert.deepEqual([...CAMPOS_RESTAURAVEIS[t]!].sort(), [...cols.get(t)!].sort(), t);
+      assert.deepEqual(
+        [...CAMPOS_RESTAURAVEIS[t]!].sort(),
+        cols
+          .get(t)!
+          .filter((c) => !doBanco[t]?.includes(c))
+          .sort(),
+        t,
+      );
   });
 
   it("a função do banco tem a mesma lista fechada de campos", () => {

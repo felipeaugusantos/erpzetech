@@ -6,7 +6,8 @@ empresas que a equipe ligar; as demais continuam pelo emissor contratado. Desenh
 
 ## Antes de ligar
 
-1. Migração `supabase/migrations/20270204000000_nfe_distribuicao.sql` aplicada.
+1. Migrações `20270204000000_nfe_distribuicao.sql` e `20270205000000_nfe_distribuicao_recusa.sql` (em
+   `supabase/migrations`) aplicadas, nesta ordem.
 2. Certificado A1 da empresa guardado no sistema (o CNPJ consultado é o do certificado) e UF no cadastro da empresa.
 3. Serviço de envio à Sefaz atualizado na VPS (a consulta usa o serviço novo `distribuicao`):
 

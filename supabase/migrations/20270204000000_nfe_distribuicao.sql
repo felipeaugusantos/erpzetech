@@ -27,8 +27,6 @@ CREATE TABLE IF NOT EXISTS public.nfe_dist_estado (
   bloqueado_ate timestamptz,
   ultima_consulta timestamptz,
   mensagem text,
-  -- NSU em que a Sefaz respondeu 656 apontando mais à frente; na segunda recusa o sistema segue o NSU dela
-  nsu_recusado text,
   PRIMARY KEY (tenant_id, cnpj, ambiente)
 );
 
@@ -65,7 +63,7 @@ SELECT public._contador_travas_tabelas();
 
 -- Reserva a consulta por 2 minutos: dois cliques juntos viram uma consulta só.
 CREATE OR REPLACE FUNCTION public.nfe_dist_reservar(p_tenant uuid, p_cnpj text, p_ambiente text)
-RETURNS TABLE (ult_nsu text, bloqueado_ate timestamptz, reservado boolean, nsu_recusado text)
+RETURNS TABLE (ult_nsu text, bloqueado_ate timestamptz, reservado boolean)
 LANGUAGE plpgsql SET search_path = public AS $$
 #variable_conflict use_column
 BEGIN
@@ -75,10 +73,10 @@ BEGIN
     UPDATE public.nfe_dist_estado e SET bloqueado_ate = now() + interval '2 minutes'
      WHERE e.tenant_id = p_tenant AND e.cnpj = p_cnpj AND e.ambiente = p_ambiente
        AND (e.bloqueado_ate IS NULL OR e.bloqueado_ate <= now())
-    RETURNING e.ult_nsu, e.bloqueado_ate, true, e.nsu_recusado;
+    RETURNING e.ult_nsu, e.bloqueado_ate, true;
   IF FOUND THEN RETURN; END IF;
   RETURN QUERY
-    SELECT e.ult_nsu, e.bloqueado_ate, false, e.nsu_recusado FROM public.nfe_dist_estado e
+    SELECT e.ult_nsu, e.bloqueado_ate, false FROM public.nfe_dist_estado e
      WHERE e.tenant_id = p_tenant AND e.cnpj = p_cnpj AND e.ambiente = p_ambiente;
 END $$;
 
@@ -92,8 +90,7 @@ BEGIN
     INSERT INTO public.nfe_dist_documentos AS n
       (tenant_id, cnpj, ambiente, chave_acesso, nsu, tipo, emitente, emitente_cnpj, emissao, valor, xml, cancelada)
     VALUES (p_tenant, p_cnpj, p_ambiente, d->>'chave', d->>'nsu', d->>'tipo', d->>'emitente', d->>'emitenteCnpj',
-            (d->>'emissao')::timestamptz, (d->>'valor')::numeric, d->>'xml',
-            d->>'tipo' = 'cancelamento' OR coalesce((d->>'cancelada')::boolean, false))
+            (d->>'emissao')::timestamptz, (d->>'valor')::numeric, d->>'xml', d->>'tipo' = 'cancelamento')
     ON CONFLICT (tenant_id, cnpj, ambiente, chave_acesso) DO UPDATE SET
       -- nunca rebaixa: completa > resumo > só o cancelamento
       tipo = CASE WHEN n.tipo = 'completa' OR excluded.tipo = 'cancelamento' THEN n.tipo ELSE excluded.tipo END,
@@ -109,23 +106,20 @@ BEGIN
   UPDATE public.nfe_dist_estado SET
     ult_nsu = greatest(ult_nsu, coalesce(lpad(p_ult_nsu, 15, '0'), ult_nsu)),
     max_nsu = coalesce(lpad(p_max_nsu, 15, '0'), max_nsu),
-    bloqueado_ate = now() + interval '2 minutes',
-    nsu_recusado = NULL
+    bloqueado_ate = now() + interval '2 minutes'
    WHERE tenant_id = p_tenant AND cnpj = p_cnpj AND ambiente = p_ambiente;
 END $$;
 
 CREATE OR REPLACE FUNCTION public.nfe_dist_encerrar(
-  p_tenant uuid, p_cnpj text, p_ambiente text, p_bloqueado_ate timestamptz, p_mensagem text,
-  p_nsu_recusado text DEFAULT NULL)
+  p_tenant uuid, p_cnpj text, p_ambiente text, p_bloqueado_ate timestamptz, p_mensagem text)
 RETURNS void LANGUAGE sql SET search_path = public AS $$
-  UPDATE public.nfe_dist_estado SET bloqueado_ate = p_bloqueado_ate, mensagem = p_mensagem, ultima_consulta = now(),
-         nsu_recusado = coalesce(p_nsu_recusado, nsu_recusado)
+  UPDATE public.nfe_dist_estado SET bloqueado_ate = p_bloqueado_ate, mensagem = p_mensagem, ultima_consulta = now()
    WHERE tenant_id = p_tenant AND cnpj = p_cnpj AND ambiente = p_ambiente
 $$;
 
 REVOKE ALL ON FUNCTION public.nfe_dist_reservar(uuid, text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.nfe_dist_gravar(uuid, text, text, jsonb, text, text) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.nfe_dist_encerrar(uuid, text, text, timestamptz, text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.nfe_dist_encerrar(uuid, text, text, timestamptz, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.nfe_dist_reservar(uuid, text, text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.nfe_dist_gravar(uuid, text, text, jsonb, text, text) TO service_role;
-GRANT EXECUTE ON FUNCTION public.nfe_dist_encerrar(uuid, text, text, timestamptz, text, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.nfe_dist_encerrar(uuid, text, text, timestamptz, text) TO service_role;

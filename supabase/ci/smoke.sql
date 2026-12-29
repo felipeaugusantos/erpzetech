@@ -2692,6 +2692,10 @@ BEGIN
   PERFORM ci.exige((SELECT total = 15 FROM compras WHERE id = compra), 'total da compra acompanha ao remover o item');
   -- compra: só administrador, gestor ou comprador grava direto (o fornecedor da conta a pagar sai daqui)
   PERFORM ci.deve_falhar(est, format($c$INSERT INTO compras (tenant_id, deposito_id) VALUES (%L, %L)$c$, demo, dep), 'estoquista cria pedido de compra direto na tabela');
+  -- recebimento, quantidade recebida, solicitante e aprovação só mudam pelas ações da compra
+  PERFORM ci.deve_falhar(adm, format($c$UPDATE compra_itens SET quantidade_recebida = quantidade WHERE compra_id = %L$c$, compra), 'administrador marca item como recebido direto na tabela');
+  PERFORM ci.deve_falhar(adm, format($c$INSERT INTO compra_recebimentos (tenant_id, compra_id) VALUES (%L, %L)$c$, demo, compra), 'administrador grava recebimento direto na tabela');
+  PERFORM ci.deve_falhar(adm, format($c$UPDATE compras SET solicitante_id = %L, aprovado_por = %L WHERE id = %L$c$, vend, gest, compra), 'administrador troca solicitante e aprovador da compra');
 END $$;
 
 -- 26. Importação do XML de entrada: lotes na mesma transação e nota repetida recusada

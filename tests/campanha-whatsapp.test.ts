@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  contatoAlteradoPeloRemetente,
   MAX_CAMPANHA,
   nomesPets,
   textoCampanha,
@@ -25,5 +26,18 @@ describe("campanha de WhatsApp", () => {
     );
     assert.equal(nomesPets([]), "seu pet");
     assert.equal(nomesPets(["A", "B", "C"]), "A, B e C");
+  });
+});
+
+describe("campanha: telefone do tutor recém-alterado", () => {
+  const agora = new Date("2027-01-10T12:00:00Z");
+  it("quem trocou o telefone há menos de 24 horas não envia para esse tutor", () => {
+    assert.equal(contatoAlteradoPeloRemetente("2027-01-10T09:00:00Z", "eu", "eu", agora), true);
+    assert.equal(contatoAlteradoPeloRemetente("2027-01-09T12:00:01Z", "eu", "eu", agora), true);
+  });
+  it("libera depois de 24 horas, quando outra pessoa trocou ou quando não há registro", () => {
+    assert.equal(contatoAlteradoPeloRemetente("2027-01-09T12:00:00Z", "eu", "eu", agora), false);
+    assert.equal(contatoAlteradoPeloRemetente("2027-01-10T09:00:00Z", "outra", "eu", agora), false);
+    assert.equal(contatoAlteradoPeloRemetente(null, null, "eu", agora), false);
   });
 });
