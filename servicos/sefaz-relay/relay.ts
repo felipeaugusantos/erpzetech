@@ -26,6 +26,13 @@ const DISTRIBUICAO = {
   hosts: { homologacao: "hom1.nfe.fazenda.gov.br", producao: "www1.nfe.fazenda.gov.br" },
 } as const;
 
+/** Eventos do destinatário (manifestação) vão ao Ambiente Nacional, em outro caminho e outra máquina. */
+const EVENTO_AN = {
+  path: "/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
+  wsdl: "NFeRecepcaoEvento4",
+  hosts: { homologacao: "hom1.nfe.fazenda.gov.br", producao: "www.nfe.fazenda.gov.br" },
+} as const;
+
 /**
  * Lista FECHADA de destinos: o serviço nunca conecta em endereço vindo do pedido (evita SSRF).
  * Só `SP/homologacao/status` foi conferido com a Sefaz de verdade; os demais seguem o mesmo padrão de
@@ -44,6 +51,10 @@ export function destino(
     if (uf !== "AN") return null;
     const { path, wsdl, operacao, hosts } = DISTRIBUICAO;
     return { host: hosts[ambiente], path, wsdl, operacao };
+  }
+  if (servico === "evento" && uf === "AN") {
+    const { path, wsdl, hosts } = EVENTO_AN;
+    return { host: hosts[ambiente], path, wsdl };
   }
   const host = HOSTS[uf]?.[ambiente];
   const s = SERVICOS[servico];

@@ -205,3 +205,15 @@ test("distribuição de DF-e: só no Ambiente Nacional, com o embrulho próprio 
   );
   assert.ok(!envelopeSoap("NFeStatusServico4", "<x/>").includes("nfeDistDFeInteresse"));
 });
+
+test("evento no Ambiente Nacional (manifestação), sem mudar o envio de eventos por UF", () => {
+  const path = "/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx";
+  const producao = destino("AN", "producao", "evento");
+  assert.deepEqual(producao, {
+    host: "www.nfe.fazenda.gov.br",
+    path,
+    wsdl: "NFeRecepcaoEvento4",
+  });
+  assert.equal(destino("AN", "homologacao", "evento")?.host, "hom1.nfe.fazenda.gov.br");
+  assert.equal(destino("SP", "homologacao", "evento")?.host, "homologacao.nfe.fazenda.sp.gov.br");
+});
