@@ -130,6 +130,7 @@ test("consultas do painel não ficam salvas no navegador", () => {
 test("o XML é pedido pela origem gravada na nota, mesmo que a lista venha do cache", async () => {
   const fontes = {
     daCompra: async (id: string) => `compra ${id}`,
+    daSefaz: async () => "sefaz",
     daNota: async (id: string) => `nota ${id}`,
   };
   assert.equal(await xmlPelaOrigem({ id: "1", compra: true }, fontes), "compra 1");

@@ -67,3 +67,14 @@ Espere 1 hora desde a última consulta antes de fazer isso.
 
 A consulta nunca foi feita contra a Sefaz de verdade: o leiaute foi conferido nos esquemas e os testes simulam a
 resposta. Faça a primeira busca em homologação, com o certificado real.
+
+## No painel contábil
+
+A aba **Recebidas** (Contabilidade e área do contador) mostra:
+
+- as compras; a que não tem XML anexado usa o que veio da Sefaz (só produção);
+- as notas **sem entrada**: recebidas para o CNPJ da empresa e sem compra lançada. Sem o XML completo aparecem
+  como "falta ciência" e ficam fora do ZIP (vão para o `resumo.csv`).
+
+Exige as migrações `20270206000000_contabil_notas_sefaz.sql` e `20270207000000_contabil_notas_sefaz_empresa.sql`,
+nessa ordem e depois das da distribuição (`20270204` e `20270205`); antes disso o painel abre como antes.

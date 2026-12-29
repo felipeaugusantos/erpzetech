@@ -21,12 +21,19 @@ export type NotaContabil = {
   semEmpresa?: boolean;
   /** Veio das compras (o id é da compra, não da NF-e). Vai na própria nota para sobreviver ao cache. */
   compra?: boolean;
+  /** Veio da Sefaz e não tem compra lançada; o id é chave-ambiente. */
+  semEntrada?: { ambiente: "producao" | "homologacao" };
 };
 
 export function xmlPelaOrigem(
-  n: Pick<NotaContabil, "id" | "compra">,
-  fontes: { daCompra: (id: string) => Promise<string>; daNota: (id: string) => Promise<string> },
+  n: Pick<NotaContabil, "id" | "compra" | "semEntrada"> & { chave?: string | null },
+  fontes: {
+    daCompra: (id: string) => Promise<string>;
+    daSefaz: (chave: string, ambiente: "producao" | "homologacao") => Promise<string>;
+    daNota: (id: string) => Promise<string>;
+  },
 ): Promise<string> {
+  if (n.semEntrada) return fontes.daSefaz(n.chave ?? "", n.semEntrada.ambiente);
   return n.compra ? fontes.daCompra(n.id) : fontes.daNota(n.id);
 }
 
@@ -76,7 +83,7 @@ export function csvResumo(linhas: { nota: NotaContabil; faltou: string }[]): str
       n.parte ?? "",
       n.documento ?? "",
       n.valor.toFixed(2).replace(".", ","),
-      n.situacao,
+      n.semEntrada ? `${n.situacao} (sem entrada)` : n.situacao,
       n.chave ?? "",
       n.teste ? "homologacao" : "producao",
       faltou,
@@ -114,4 +121,11 @@ export async function montarPacote(
   }
   arquivos["resumo.csv"] = strToU8(csvResumo(linhas));
   return { zip: zipSync(arquivos), faltas };
+}
+
+/** Pedido do XML de uma nota sem entrada, como chega do navegador. */
+export function pedidoSemEntrada(input: { chave: string; ambiente: string }) {
+  const chave = String(input?.chave ?? "");
+  if (!/^[0-9A-Z]{44}$/.test(chave)) throw new Error("Nota não informada");
+  return { chave, ambiente: input?.ambiente === "producao" ? "producao" : "homologacao" };
 }

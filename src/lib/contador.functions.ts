@@ -5,11 +5,13 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth as requireAuth } from "@/integrations/supabase/auth-middleware";
+import { pedidoSemEntrada } from "./contabil.ts";
 import { conferirNotaDoContador, exigirContador } from "./contador-escopo.ts";
 import {
   listarEntradas,
   listarSaidas,
   xmlAutorizado,
+  xmlDaNotaSemEntrada,
   xmlDeEntrada,
 } from "./contabil-xml.server.ts";
 
@@ -78,4 +80,14 @@ export const contadorXmlEntrada = createServerFn({ method: "POST" })
     await exigirContador(supabase);
     // o banco só entrega o XML da empresa do contador
     return { xml: await xmlDeEntrada(supabase, data.compraId) };
+  });
+
+export const contadorXmlSemEntrada = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator(pedidoSemEntrada)
+  .handler(async ({ data, context }) => {
+    const { supabase } = context as unknown as Ctx;
+    const acesso = await exigirContador(supabase);
+    const { empresa_id } = acesso;
+    return { xml: await xmlDaNotaSemEntrada(supabase, empresa_id, data.chave, data.ambiente) };
   });

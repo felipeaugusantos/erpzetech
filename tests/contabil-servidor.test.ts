@@ -140,6 +140,8 @@ test("entradas: traz tudo acima de 1000 e converte para o formato do painel", as
   const supabase = {
     rpc: (nome: string, args: unknown) => ({
       range: async (de: number, ate: number) => {
+        // as notas sem entrada têm teste próprio (contabil-sem-entrada)
+        if (nome === "contabil_sem_entrada") return { data: [], error: null };
         chamadas.push([nome, args, de]);
         return { data: todas.slice(de, ate + 1), error: null };
       },

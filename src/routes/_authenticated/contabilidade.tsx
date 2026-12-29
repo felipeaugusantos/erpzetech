@@ -9,6 +9,7 @@ import {
   contabilEntradas,
   contabilSaidas,
   contabilXmlEntrada,
+  contabilXmlSemEntrada,
   contabilXmlSaida,
 } from "@/lib/contabil.functions";
 import { xmlPelaOrigem, type NotaContabil } from "@/lib/contabil";
@@ -30,6 +31,7 @@ function Contabilidade() {
   const pegarXml = useServerFn(contabilXmlSaida);
   const listarRecebidas = useServerFn(contabilEntradas);
   const pegarXmlRecebida = useServerFn(contabilXmlEntrada);
+  const pegarXmlSemEntrada = useServerFn(contabilXmlSemEntrada);
   const anexarXml = useServerFn(contabilAnexarXml);
   const [escolhida, setEscolhida] = useState("");
 
@@ -48,6 +50,9 @@ function Contabilidade() {
       xmlPelaOrigem(n, {
         daCompra: async (compraId) =>
           ((await pegarXmlRecebida({ data: { compraId } })) as { xml: string }).xml,
+        daSefaz: async (chave, ambiente) =>
+          ((await pegarXmlSemEntrada({ data: { empresaId, chave, ambiente } })) as { xml: string })
+            .xml,
         daNota: async (nfeId) => ((await pegarXml({ data: { nfeId } })) as { xml: string }).xml,
       }),
     anexar: async (n, xml) => {

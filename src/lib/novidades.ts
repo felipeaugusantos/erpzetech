@@ -14,6 +14,7 @@ export const NOVIDADES: Novidade[] = [
       "Entrada de NF-e: o XML do fornecedor passa a ser guardado; nas notas antigas, anexe o arquivo em Contabilidade.",
       "Notas contra o CNPJ: consulta direta na Sefaz pelo botão Buscar na Sefaz, ativada pela equipe Ze Tech para cada empresa.",
       "Notas contra o CNPJ (consulta direta): ciência, confirmação e recusa vão direto à Sefaz, e a nota completa pode ser baixada em XML e PDF.",
+      "Contabilidade: as compras usam o XML que veio da Sefaz, e as notas recebidas sem entrada lançada aparecem na aba Recebidas, também para o contador.",
     ],
   },
   {

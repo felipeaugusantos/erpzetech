@@ -85,8 +85,14 @@ export function PainelContabil({
   }
 
   async function buscar(n: NotaContabil): Promise<ArquivosDaNota> {
-    if (n.tipo === "entrada" && !n.temXml)
-      return { xml: null, pdf: null, motivo: "XML não anexado" };
+    if (n.tipo === "entrada" && !n.temXml) {
+      const motivo = !n.semEntrada
+        ? "XML não anexado"
+        : n.situacao === "cancelada"
+          ? "nota cancelada"
+          : "falta ciência";
+      return { xml: null, pdf: null, motivo };
+    }
     const xml = await fonte.xml(n);
     try {
       return { xml, pdf: pdfDaNota(n, xml) };
@@ -250,6 +256,11 @@ export function PainelContabil({
                         Compra cancelada
                       </Badge>
                     )}
+                    {n.semEntrada && (
+                      <Badge variant="outline" className="ml-2">
+                        Sem entrada
+                      </Badge>
+                    )}
                     {n.semEmpresa && (
                       <Badge variant="outline" className="ml-2">
                         Sem empresa
@@ -282,8 +293,14 @@ export function PainelContabil({
                       ))
                     ) : (
                       <>
-                        <span className="text-sm text-muted-foreground">falta XML</span>
-                        {fonte.anexar && n.chave && (
+                        <span className="text-sm text-muted-foreground">
+                          {!n.semEntrada
+                            ? "falta XML"
+                            : n.situacao === "cancelada"
+                              ? "sem XML"
+                              : "falta ciência"}
+                        </span>
+                        {fonte.anexar && n.chave && !n.semEntrada && (
                           <label className="ml-2 cursor-pointer text-sm font-medium text-primary underline">
                             Anexar XML
                             <input
