@@ -91,6 +91,7 @@ import {
 } from "@/lib/manufatura";
 import { ehGestaoSalao, ehProfissionalRestrito, ehSalaoRestrito } from "@/lib/restaurante";
 import { LogoEmpresa, useTemaEmpresa } from "@/components/app/MarcaEmpresa";
+import { podeAbrirUsuarios } from "@/lib/acesso-usuarios";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -722,6 +723,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 return souVeterinario || souGestao;
               // portal do tutor: o veterinário libera exames e receitas; recepção e gestão gerenciam os acessos
               if (i.to === "/clinica-portal") return souVeterinario || souGestao || souRecepcao;
+              if (i.to === "/usuarios") return podeAbrirUsuarios(data?.roles);
               // o menu da empresa é organizado pela administração
               if (i.to === "/menu-personalizado") return souGestao;
               if (i.to === "/assistente-whatsapp") return souGestao;

@@ -20,6 +20,7 @@ import {
   redefinirSenhaUsuario,
 } from "@/lib/usuario-admin.functions";
 import { telefoneParaSalvar } from "@/lib/usuario-edicao";
+import { podeAbrirUsuarios } from "@/lib/acesso-usuarios";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -86,9 +87,11 @@ function Usuarios() {
   const qc = useQueryClient();
   const { data: session } = useSessionData();
   const isAdmin = session?.roles.includes("administrador") ?? false;
+  const podeAbrir = podeAbrirUsuarios(session?.roles);
 
   const { data, isError, refetch } = useQuery({
     queryKey: ["usuarios"],
+    enabled: podeAbrir,
     queryFn: async () => {
       const [perfilsRes, rolesRes, permsRes] = await Promise.all([
         supabase
@@ -240,6 +243,18 @@ function Usuarios() {
     lista.includes(perfil) ? lista.filter((p) => p !== perfil) : [...lista, perfil];
 
   const modulos = [...new Set((data?.permissoes ?? []).map((p) => p.modulo))];
+
+  if (session && !podeAbrir) {
+    return (
+      <>
+        <PageHeader title="Usuários e perfis" />
+        <EmptyState
+          title="Acesso restrito"
+          description="Somente administrador e gestor consultam os usuários da empresa."
+        />
+      </>
+    );
+  }
 
   return (
     <>
