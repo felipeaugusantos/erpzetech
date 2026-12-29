@@ -4,7 +4,12 @@ import { requireSupabaseAuth } from "@/lib/auth-sem-contador";
 import { desligarBuscaDoEmissor, rodarBusca } from "./distribuicao-busca.ts";
 import { lerRetDist, montarDistNsu } from "./distribuicao-dfe.ts";
 import { empresasDaPessoa, exigirPapel, usaConsultaDireta } from "./nfe-recebidas-escopo.ts";
-import { PAPEIS_MANIFESTACAO, cnpjParaDistribuicao, exigirCnpjPermitido } from "./nfe-recebidas.ts";
+import {
+  PAPEIS_MANIFESTACAO,
+  cnpjParaDistribuicao,
+  exigirCnpjPermitido,
+  type TipoEvento,
+} from "./nfe-recebidas.ts";
 
 /** Notas contra o CNPJ direto na Sefaz (Distribuição de DF-e), só onde a equipe ligou. */
 
@@ -44,37 +49,14 @@ export const buscarNaSefaz = createServerFn({ method: "POST" })
     );
     const { tenantId, cnpj, empresa } = await empresaLigada(supabase, userId, data.cnpj);
     const { acbr, CODIGO_UF } = await import("./acbr.server");
-    const { carregarCertificadoDaEmpresa } = await import("./certificado-cofre.server");
+    const { certificadoDoCnpj } = await import("./certificado-da-empresa.server");
     const { enviarSefaz } = await import("./sefaz-relay.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const cUF = CODIGO_UF[String(empresa.estado ?? "").toUpperCase()];
     if (!cUF) throw new Error("Informe a UF no cadastro da empresa.");
 
-    const { data: configs, error: erroConfig } = await supabaseAdmin
-      .from("fiscal_config")
-      .select("id")
-      .eq("tenant_id", tenantId)
-      .eq("empresa_id", empresa.id);
-    if (erroConfig) throw erroConfig;
-    const { data: certificados, error: erroCert } = await supabaseAdmin
-      .from("fiscal_certificados" as never)
-      .select("fiscal_config_id")
-      .eq("tenant_id", tenantId)
-      .eq("cnpj", cnpj)
-      .in(
-        "fiscal_config_id",
-        (configs ?? []).map((c: any) => c.id),
-      )
-      .limit(1);
-    if (erroCert) throw erroCert;
-    const configId = (certificados as { fiscal_config_id: string }[] | null)?.[0]?.fiscal_config_id;
-    if (!configId) {
-      throw new Error(
-        "Falta o certificado A1 deste CNPJ. Importe o certificado na configuração fiscal.",
-      );
-    }
-    const certificado = await carregarCertificadoDaEmpresa(tenantId, configId);
+    const certificado = await certificadoDoCnpj(tenantId, empresa.id, cnpj);
 
     const caminho = `/empresas/${cnpj}/distnfe`;
     await desligarBuscaDoEmissor({
@@ -173,6 +155,25 @@ export const listarDaSefaz = createServerFn({ method: "POST" })
     ]);
     if (lista.error) throw lista.error;
     if (estado.error) throw estado.error;
+    const manifestacoes = await supabaseAdmin
+      .from("nfe_manifestacoes" as never)
+      .select("chave_acesso, tipo_evento")
+      .eq("tenant_id", tenantId)
+      .eq("cnpj", cnpj)
+      .eq("ambiente", data.ambiente)
+      .eq("status", "registrado")
+      .in(
+        "chave_acesso",
+        (lista.data ?? []).map((n) => n.chave_acesso),
+      )
+      .order("created_at");
+    if (manifestacoes.error) throw manifestacoes.error;
+    // em ordem de data: a mais recente fica
+    const ultima = new Map(
+      ((manifestacoes.data ?? []) as { chave_acesso: string; tipo_evento: TipoEvento }[]).map(
+        (m) => [m.chave_acesso, m.tipo_evento],
+      ),
+    );
     return {
       notas: (lista.data ?? []).map((n) => ({
         chave: n.chave_acesso,
@@ -182,6 +183,7 @@ export const listarDaSefaz = createServerFn({ method: "POST" })
         valor: Number(n.valor ?? 0),
         resumo: n.tipo === "resumo",
         cancelada: n.cancelada,
+        manifestacao: ultima.get(n.chave_acesso) ?? null,
       })),
       total: lista.count ?? 0,
       porPagina: POR_PAGINA,
@@ -189,4 +191,28 @@ export const listarDaSefaz = createServerFn({ method: "POST" })
       bloqueadoAte: estado.data?.bloqueado_ate ?? null,
       mensagem: estado.data?.mensagem ?? null,
     };
+  });
+
+/** O XML original de uma nota completa, para baixar ou gerar o PDF no navegador. */
+export const xmlDaSefaz = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { cnpj: string; ambiente?: string; chave: string }) => ({
+    ...entrada(input),
+    chave: String(input?.chave ?? ""),
+  }))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const { tenantId, cnpj } = await empresaLigada(supabase, userId, data.cnpj);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: nota, error } = await supabaseAdmin
+      .from("nfe_dist_documentos")
+      .select("xml")
+      .eq("tenant_id", tenantId)
+      .eq("cnpj", cnpj)
+      .eq("ambiente", data.ambiente)
+      .eq("chave_acesso", data.chave)
+      .maybeSingle();
+    if (error) throw error;
+    if (!nota?.xml) throw new Error("O XML completo desta nota ainda não chegou da Sefaz.");
+    return { xml: nota.xml };
   });
