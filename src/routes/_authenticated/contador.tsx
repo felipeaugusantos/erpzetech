@@ -6,6 +6,7 @@ import { Download } from "lucide-react";
 import { toast } from "sonner";
 
 import { contadorNotas, contadorXml } from "@/lib/contador.functions";
+import type { NotaContabil } from "@/lib/contabil";
 import { brl } from "@/lib/format";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { Badge } from "@/components/ui/badge";
@@ -53,16 +54,7 @@ function ContadorXmls() {
     queryFn: () =>
       listar({ data: { mes } }) as Promise<{
         empresa: { nome: string | null; cnpj: string | null };
-        notas: {
-          id: string;
-          numero: number | null;
-          serie: number | null;
-          situacao: string;
-          chave: string | null;
-          valor_total: number | string | null;
-          emitida_em: string | null;
-          created_at: string;
-        }[];
+        notas: NotaContabil[];
       }>,
   });
 
@@ -134,7 +126,7 @@ function ContadorXmls() {
                   <TableCell className="hidden max-w-[16rem] truncate font-mono text-xs sm:table-cell">
                     {n.chave ?? "—"}
                   </TableCell>
-                  <TableCell className="text-right">{brl(Number(n.valor_total ?? 0))}</TableCell>
+                  <TableCell className="text-right">{brl(n.valor)}</TableCell>
                   <TableCell>
                     <Button
                       size="sm"

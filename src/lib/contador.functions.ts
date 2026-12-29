@@ -5,7 +5,8 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth as requireAuth } from "@/integrations/supabase/auth-middleware";
-import { conferirNotaDoContador, exigirContador, intervaloDoMes } from "./contador-escopo.ts";
+import { conferirNotaDoContador, exigirContador } from "./contador-escopo.ts";
+import { listarSaidas, xmlAutorizado } from "./contabil-xml.server.ts";
 
 type Ctx = { supabase: any; userId: string };
 
@@ -15,18 +16,8 @@ export const contadorNotas = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase } = context as unknown as Ctx;
     const acesso = await exigirContador(supabase);
-    const { inicio, fim } = intervaloDoMes(data.mes);
-    const { data: notas, error } = await supabase
-      .from("nfe")
-      .select("id, numero, serie, situacao, chave, valor_total, emitida_em, created_at")
-      .eq("empresa_id", acesso.empresa_id)
-      .in("situacao", ["autorizada", "cancelada"])
-      .gte("created_at", inicio)
-      .lt("created_at", fim)
-      .order("numero", { ascending: true })
-      .limit(1000);
-    if (error) throw new Error("Não foi possível listar as notas");
-    return { empresa: { nome: acesso.empresa_nome, cnpj: acesso.cnpj }, notas: notas ?? [] };
+    const notas = await listarSaidas(supabase, acesso.empresa_id, data.mes);
+    return { empresa: { nome: acesso.empresa_nome, cnpj: acesso.cnpj }, notas };
   });
 
 export const contadorXml = createServerFn({ method: "POST" })
@@ -43,21 +34,17 @@ export const contadorXml = createServerFn({ method: "POST" })
     const acesso = await exigirContador(supabase);
     const { data: nota, error } = await supabase
       .from("nfe")
-      .select("id, empresa_id, situacao, provider_id, chave, ambiente")
+      .select("id, empresa_id, situacao, provider, provider_id, retorno, chave, ambiente")
       .eq("id", data.nfeId)
       .maybeSingle();
     if (error) throw new Error("Não foi possível ler a nota");
     const alvo = conferirNotaDoContador(nota, acesso);
 
-    const { acbrToken, baseUrl } = await import("./acbr.server");
-    const token = await acbrToken();
-    const resposta = await fetch(
-      `${baseUrl(alvo.ambiente)}/nfe/${encodeURIComponent(alvo.providerId)}/xml`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!resposta.ok) throw new Error("O emissor ainda não disponibilizou o XML desta nota");
-    const xml = await resposta.text();
+    const xml = await xmlAutorizado({
+      provider: alvo.provider,
+      provider_id: alvo.providerId,
+      ambiente: alvo.ambiente,
+      retorno: alvo.retorno,
+    });
     return { xml, nome: `${alvo.chave ?? data.nfeId}.xml` };
   });

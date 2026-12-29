@@ -37,6 +37,8 @@ export function conferirNotaDoContador(
     provider_id?: string | null;
     chave?: string | null;
     ambiente?: string | null;
+    provider?: string | null;
+    retorno?: unknown;
   } | null,
   acesso: Pick<AcessoContador, "empresa_id">,
 ) {
@@ -49,11 +51,14 @@ export function conferirNotaDoContador(
   ) {
     throw new Error("Nota fiscal não encontrada");
   }
-  if (!nota.provider_id) throw new Error("O XML desta nota ainda não está disponível");
+  if (!nota.provider_id && nota.provider !== "proprio")
+    throw new Error("O XML desta nota ainda não está disponível");
   return {
-    providerId: String(nota.provider_id),
+    providerId: nota.provider_id ? String(nota.provider_id) : null,
     chave: nota.chave ? String(nota.chave) : null,
     ambiente: nota.ambiente === "producao" ? ("producao" as const) : ("homologacao" as const),
+    provider: nota.provider ?? null,
+    retorno: nota.retorno ?? null,
   };
 }
 
