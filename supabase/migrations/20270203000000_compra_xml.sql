@@ -80,6 +80,14 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public._contabil_empresa(uuid) FROM PUBLIC, anon, authenticated;
 
+-- Conta com uma só empresa cadastrada: compra sem empresa (depósito sem filial) é dela, sem dúvida possível.
+CREATE OR REPLACE FUNCTION public._contabil_empresa_unica()
+RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT (array_agg(e.id))[1] FROM public.empresas e
+   WHERE e.tenant_id = public.current_tenant_id() HAVING count(*) = 1
+$$;
+REVOKE ALL ON FUNCTION public._contabil_empresa_unica() FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.contabil_entradas(p_empresa_id uuid, p_mes text)
 RETURNS TABLE (id uuid, numero text, serie text, data date, parte text, documento text, valor numeric,
                situacao text, chave text, tem_xml boolean, sem_empresa boolean)
@@ -88,6 +96,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   v_tenant uuid := public.current_tenant_id();
   v_empresa uuid;
+  v_unica uuid := public._contabil_empresa_unica();
   v_inicio date;
   -- compra sem empresa: só a gestão que não está presa a uma empresa
   v_sem_empresa boolean := NOT public.eh_contador_restrito()
@@ -105,11 +114,12 @@ BEGIN
            CASE WHEN c.situacao = 'cancelado' THEN 'compra cancelada' ELSE 'autorizada' END,
            c.nfe_chave,
            EXISTS (SELECT 1 FROM public.compra_xml x WHERE x.compra_id = c.id),
-           c.empresa_id IS NULL
+           c.empresa_id IS NULL AND v_unica IS NULL
       FROM public.compras c
       LEFT JOIN public.fornecedores f ON f.id = c.fornecedor_id AND f.tenant_id = c.tenant_id
      WHERE c.tenant_id = v_tenant
-       AND (c.empresa_id = v_empresa OR (c.empresa_id IS NULL AND v_sem_empresa))
+       AND (coalesce(c.empresa_id, v_unica) = v_empresa
+            OR (coalesce(c.empresa_id, v_unica) IS NULL AND v_sem_empresa))
        AND (c.origem = 'xml_nfe' OR c.nfe_chave IS NOT NULL)
        AND coalesce(c.nfe_emissao, (c.created_at AT TIME ZONE 'America/Sao_Paulo')::date) >= v_inicio
        AND coalesce(c.nfe_emissao, (c.created_at AT TIME ZONE 'America/Sao_Paulo')::date) < v_inicio + interval '1 month'
@@ -125,7 +135,7 @@ DECLARE
   v_xml text;
 BEGIN
   PERFORM public.exige_nao_salao();
-  SELECT c.empresa_id INTO v_empresa FROM public.compras c
+  SELECT coalesce(c.empresa_id, public._contabil_empresa_unica()) INTO v_empresa FROM public.compras c
    WHERE c.id = p_compra_id AND c.tenant_id = public.current_tenant_id();
   IF NOT FOUND THEN RAISE EXCEPTION 'XML não disponível para esta entrada'; END IF;
   -- compra sem empresa: só a gestão sem empresa fixa
@@ -157,6 +167,7 @@ DECLARE
   c public.compras;
   v_perfil uuid;
   v_gestao boolean;
+  v_dona uuid;
 BEGIN
   PERFORM public.exige_nao_salao();
   PERFORM public.exige_nao_contador();
@@ -164,8 +175,9 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Compra não encontrada'; END IF;
   SELECT empresa_id INTO v_perfil FROM public.profiles WHERE id = auth.uid();
   -- preso a uma empresa: só a dela, ou a nota sem empresa que a própria pessoa importou
-  IF v_perfil IS NOT NULL AND v_perfil IS DISTINCT FROM c.empresa_id
-     AND (c.empresa_id IS NOT NULL OR c.solicitante_id IS DISTINCT FROM auth.uid()) THEN
+  v_dona := coalesce(c.empresa_id, public._contabil_empresa_unica());
+  IF v_perfil IS NOT NULL AND v_perfil IS DISTINCT FROM v_dona
+     AND (v_dona IS NOT NULL OR c.solicitante_id IS DISTINCT FROM auth.uid()) THEN
     RAISE EXCEPTION 'Compra não encontrada';
   END IF;
   v_gestao := public.has_role(auth.uid(), 'administrador') OR public.has_role(auth.uid(), 'gestor');

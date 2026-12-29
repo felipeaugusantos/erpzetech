@@ -172,4 +172,38 @@ BEGIN
   PERFORM ci.deve_falhar(cont, format($c$SELECT contabil_entrada_xml(%L)$c$, c1), 'contador revogado lê');
   RAISE NOTICE 'contabil: tudo ok';
 END $$;
+
+-- conta com uma só empresa: a compra sem empresa (depósito sem filial) é dela, para o contador e para quem é preso a ela
+DO $$
+DECLARE
+  tc constant uuid := 'c7333333-3333-3333-3333-333333333333';
+  adm constant uuid := 'c7000000-0000-0000-0000-000000000011';
+  ges constant uuid := 'c7000000-0000-0000-0000-000000000012';
+  cont constant uuid := 'c7000000-0000-0000-0000-000000000013';
+  ch constant text := repeat('4', 44);
+  e uuid; dep uuid; c uuid; xml text;
+BEGIN
+  INSERT INTO tenants (id, nome) VALUES (tc, 'Conta XC');
+  INSERT INTO empresas (tenant_id, razao_social, ramo_atividade, regime_tributario) VALUES (tc, 'Unica LTDA', 'comercio', 'simples_nacional') RETURNING id INTO e;
+  INSERT INTO auth.users (id, email) VALUES (adm, 'a@u.ci'), (ges, 'g@u.ci'), (cont, 'c@u.ci');
+  UPDATE profiles SET tenant_id = tc WHERE id IN (adm, ges, cont);
+  DELETE FROM user_roles WHERE user_id IN (adm, ges, cont);
+  INSERT INTO user_roles (user_id, tenant_id, role) VALUES (adm, tc, 'administrador'), (ges, tc, 'gestor');
+  UPDATE profiles SET empresa_id = e WHERE id = ges;
+  INSERT INTO depositos (tenant_id, nome) VALUES (tc, 'D') RETURNING id INTO dep;
+  INSERT INTO compras (tenant_id, deposito_id, origem, nfe_chave, nfe_numero, nfe_emissao)
+    VALUES (tc, dep, 'xml_nfe', ch, '1', '2026-12-10') RETURNING id INTO c;
+  xml := format('<nfeProc><NFe><infNFe Id="NFe%s" versao="4.00">%s</infNFe></NFe><protNFe><infProt><nProt>135000000000001</nProt></infProt></protNFe></nfeProc>', ch, repeat('x', 100));
+  PERFORM ci.rodar(ges, format($c$SELECT compra_xml_anexar(%L, %L)$c$, c, xml));
+  PERFORM ci.exige(ci.contar(ges, format($c$SELECT count(*) FROM contabil_entradas(%L, '2026-12')$c$, e)) = 1, 'uma empresa: o gestor preso a ela vê a compra');
+  PERFORM ci.rodar(adm, format($c$SELECT public.contador_conceder(%L, %L)$c$, cont, e));
+  PERFORM ci.exige(ci.contar(cont, format($c$SELECT count(*) FROM contabil_entradas(%L, '2026-12') WHERE NOT sem_empresa$c$, e)) = 1, 'uma empresa: o contador vê a compra, sem marca');
+  PERFORM ci.exige((ci.como(cont, format($c$SELECT to_jsonb(contabil_entrada_xml(%L))$c$, c)) #>> '{}') = xml, 'uma empresa: o contador lê o XML');
+  PERFORM ci.deve_falhar(cont, $c$SELECT public._contabil_empresa_unica()$c$, 'auxiliar chamável direto');
+  -- segunda empresa cadastrada depois: a nota deixa de ter dono certo e o contador perde na hora
+  INSERT INTO empresas (tenant_id, razao_social, ramo_atividade, regime_tributario, ativo) VALUES (tc, 'Outra LTDA', 'comercio', 'simples_nacional', false);
+  PERFORM ci.exige(ci.contar(cont, format($c$SELECT count(*) FROM contabil_entradas(%L, '2026-12')$c$, e)) = 0, 'duas empresas: o contador não vê a compra sem empresa');
+  PERFORM ci.deve_falhar_msg(cont, format($c$SELECT contabil_entrada_xml(%L)$c$, c), 'não disponível', 'duas empresas: o contador não lê');
+  RAISE NOTICE 'contabil uma empresa: tudo ok';
+END $$;
 ROLLBACK;
