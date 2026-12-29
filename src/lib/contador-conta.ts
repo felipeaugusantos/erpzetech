@@ -15,8 +15,8 @@ export type DadosContador = {
 };
 
 /**
- * Cria o login e já o liga à empresa. O perfil de contador é gravado antes de tudo que possa falhar na
- * liberação: a conta nunca existe sem a restrição, mesmo que a limpeza também falhe.
+ * Cria o login e já o liga à empresa. O papel de contador é gravado enquanto o perfil ainda não tem conta
+ * (tenant): em nenhum momento o login enxerga dados sem a restrição, mesmo que o processo pare no meio.
  * `admin` usa a chave de serviço; `usuario` é o cliente do administrador, para o banco conferir quem libera.
  */
 export async function criarContaDeContador(
@@ -44,6 +44,13 @@ export async function criarContaDeContador(
   const id: string = criado.data.user.id;
 
   try {
+    const limpeza = await admin.from("user_roles").delete().eq("user_id", id);
+    if (limpeza.error) throw limpeza.error;
+    const papel = await admin
+      .from("user_roles")
+      .insert({ user_id: id, role: "contador", tenant_id: tenantId });
+    if (papel.error) throw papel.error;
+
     const perfil = await admin.from("profiles").upsert({
       id,
       nome: dados.nome,
@@ -55,13 +62,6 @@ export async function criarContaDeContador(
       ativo: true,
     });
     if (perfil.error) throw perfil.error;
-
-    const limpeza = await admin.from("user_roles").delete().eq("user_id", id);
-    if (limpeza.error) throw limpeza.error;
-    const papel = await admin
-      .from("user_roles")
-      .insert({ user_id: id, role: "contador", tenant_id: tenantId });
-    if (papel.error) throw papel.error;
 
     const acesso = await usuario.rpc("contador_conceder", {
       p_user: id,

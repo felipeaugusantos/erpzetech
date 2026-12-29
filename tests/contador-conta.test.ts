@@ -66,13 +66,13 @@ const criar = (b: ReturnType<typeof banco>) =>
   criarContaDeContador({ admin: b.admin, usuario: b.usuario, tenantId: "t1" }, dados);
 
 describe("conta própria do contador", () => {
-  it("já nasce restrita: o perfil de contador é gravado antes de liberar a empresa", async () => {
+  it("nunca está na conta sem a restrição: o papel de contador vem antes do vínculo com a empresa", async () => {
     const b = banco();
     assert.deepEqual(await criar(b), { id: "novo" });
     assert.deepEqual(b.passos, [
       "login",
-      "perfil e1",
       "user_roles contador",
+      "perfil e1",
       "contador_conceder novo e1 false",
     ]);
   });
@@ -83,11 +83,11 @@ describe("conta própria do contador", () => {
     assert.equal(b.passos.at(-1), "apagou novo");
   });
 
-  it("se o perfil de contador não gravar, não libera nada e apaga o login", async () => {
+  it("se o papel de contador não gravar, a conta não chega a entrar na empresa e é apagada", async () => {
     const b = banco("papel");
     await assert.rejects(criar(b));
     assert.equal(b.passos.at(-1), "apagou novo");
-    assert.ok(!b.passos.some((p) => p.startsWith("contador_conceder")));
+    assert.ok(!b.passos.some((p) => p.startsWith("perfil") || p.startsWith("contador_conceder")));
   });
 
   it("usuário repetido não cria login", async () => {
