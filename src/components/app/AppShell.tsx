@@ -214,6 +214,7 @@ const groups: Group[] = [
       { label: "Notas fiscais", to: "/nfe", icon: FileText },
       { label: "Painel de emissões", to: "/nfe-painel", icon: Gauge },
       { label: "Notas recebidas", to: "/nfe-recebidas", icon: FileText },
+      { label: "Contabilidade", to: "/contabilidade", icon: FileText },
       { label: "Pendências fiscais", to: "/pendencias-fiscais", icon: FileText },
       { label: "Configuração da NFC-e", to: "/nfce-config", icon: FileText },
       { label: "Fiscal (NCM e CFOP)", to: "/fiscal", icon: FileText },
@@ -460,6 +461,7 @@ const AREA_DA_TELA: Record<string, string> = {
   "/nfe": "Notas Fiscais",
   "/nfe-painel": "Notas Fiscais",
   "/nfe-recebidas": "Notas Fiscais",
+  "/contabilidade": "Notas Fiscais",
   "/pendencias-fiscais": "Notas Fiscais",
   "/nfce-config": "Notas Fiscais",
   // cadastros e regras fiscais reunidos na área Fiscal; emitir e acompanhar notas fica em Notas Fiscais
@@ -727,6 +729,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 return souGestao;
               // as regras fiscais da empresa são da administração
               if (i.to === "/fiscal-regras") return souGestao;
+              // o pacote de notas da contabilidade é da administração (o servidor confere de novo)
+              if (i.to === "/contabilidade") return souGestao;
               // ajustar os tributos aproximados: administração e financeiro (o banco confere de novo)
               if (i.to === "/tributos-aprox")
                 return souGestao || (data?.roles ?? []).includes("financeiro");

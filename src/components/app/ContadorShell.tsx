@@ -27,7 +27,7 @@ export function ContadorShell({
           <span className="mr-3 font-display text-sm font-bold">EZRA · Contador</span>
           <Button asChild variant="ghost" size="sm">
             <Link to="/contador">
-              <FileText className="mr-2 size-4" /> XMLs das notas
+              <FileText className="mr-2 size-4" /> Notas (XML e PDF)
             </Link>
           </Button>
           {editaTributos && (

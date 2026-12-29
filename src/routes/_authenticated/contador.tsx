@@ -1,148 +1,54 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Download } from "lucide-react";
-import { toast } from "sonner";
 
 import { contadorNotas, contadorXml } from "@/lib/contador.functions";
 import type { NotaContabil } from "@/lib/contabil";
-import { brl } from "@/lib/format";
-import { EmptyState, PageHeader } from "@/components/app/PageHeader";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { PainelContabil, type FonteContabil } from "@/components/app/PainelContabil";
+import { PageHeader } from "@/components/app/PageHeader";
 
 export const Route = createFileRoute("/_authenticated/contador")({
   staticData: { sitemap: false },
   head: () => ({
     meta: [
-      { title: "XMLs das notas — EZRA ERP" },
+      { title: "Notas para a contabilidade — EZRA ERP" },
       {
         name: "description",
         content:
-          "Área do contador: baixe os XMLs das notas autorizadas da empresa que liberou o seu acesso.",
+          "Área do contador: baixe o XML e o PDF das notas autorizadas da empresa que liberou o seu acesso.",
       },
     ],
   }),
-  component: ContadorXmls,
+  component: ContadorNotas,
 });
 
-const mesAtual = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-};
+type Empresa = { nome: string | null; cnpj: string | null };
 
-function ContadorXmls() {
-  const [mes, setMes] = useState(mesAtual());
+function ContadorNotas() {
   const listar = useServerFn(contadorNotas);
   const pegarXml = useServerFn(contadorXml);
-  const mesValido = /^\d{4}-(0[1-9]|1[0-2])$/.test(mes);
+  const [empresa, setEmpresa] = useState<Empresa | null>(null);
 
-  const notas = useQuery({
-    queryKey: ["contador-notas", mes],
-    enabled: mesValido,
-    queryFn: () =>
-      listar({ data: { mes } }) as Promise<{
-        empresa: { nome: string | null; cnpj: string | null };
-        notas: NotaContabil[];
-      }>,
-  });
-
-  const baixar = useMutation({
-    mutationFn: (nfeId: string) =>
-      pegarXml({ data: { nfeId } }) as Promise<{
-        xml: string;
-        nome: string;
-      }>,
-    onSuccess: ({ xml, nome }) => {
-      const url = URL.createObjectURL(new Blob([xml], { type: "application/xml" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = nome;
-      a.click();
-      URL.revokeObjectURL(url);
+  const fonte: FonteContabil = {
+    listar: async (mes) => {
+      const r = (await listar({ data: { mes } })) as { empresa: Empresa; notas: NotaContabil[] };
+      setEmpresa(r.empresa);
+      return r.notas;
     },
-    onError: (e: Error) => toast.error(e.message),
-  });
+    xml: async (n) => ((await pegarXml({ data: { nfeId: n.id } })) as { xml: string }).xml,
+  };
 
-  const lista = notas.data?.notas ?? [];
   return (
     <div>
       <PageHeader
-        title="XMLs das notas"
+        title="Notas para a contabilidade"
         description={
-          notas.data?.empresa?.nome
-            ? `${notas.data.empresa.nome}${notas.data.empresa.cnpj ? ` · ${notas.data.empresa.cnpj}` : ""}`
+          empresa?.nome
+            ? `${empresa.nome}${empresa.cnpj ? ` · ${empresa.cnpj}` : ""}`
             : "Notas autorizadas e canceladas da empresa que liberou o seu acesso."
         }
       />
-      <div className="mb-4 flex max-w-xs flex-col gap-1.5">
-        <Label htmlFor="mes">Mês</Label>
-        <Input id="mes" type="month" value={mes} onChange={(e) => setMes(e.target.value)} />
-      </div>
-      {notas.isError ? (
-        <EmptyState
-          title="Não foi possível abrir as notas"
-          description="Seu acesso pode ter sido encerrado. Fale com a empresa que o liberou."
-        />
-      ) : notas.isLoading ? (
-        <p className="text-sm text-muted-foreground">Carregando…</p>
-      ) : lista.length === 0 ? (
-        <EmptyState title="Nenhuma nota neste mês" description="Escolha outro mês." />
-      ) : (
-        <div className="panel overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nota</TableHead>
-                <TableHead>Situação</TableHead>
-                <TableHead className="hidden sm:table-cell">Chave</TableHead>
-                <TableHead className="text-right">Valor</TableHead>
-                <TableHead className="w-28" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {lista.map((n) => (
-                <TableRow key={n.id}>
-                  <TableCell>
-                    {n.numero ?? "—"}
-                    {n.serie != null ? ` / ${n.serie}` : ""}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={n.situacao === "autorizada" ? "default" : "secondary"}>
-                      {n.situacao === "autorizada" ? "Autorizada" : "Cancelada"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="hidden max-w-[16rem] truncate font-mono text-xs sm:table-cell">
-                    {n.chave ?? "—"}
-                  </TableCell>
-                  <TableCell className="text-right">{brl(n.valor)}</TableCell>
-                  <TableCell>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={baixar.isPending}
-                      onClick={() => baixar.mutate(n.id)}
-                    >
-                      <Download className="mr-2 size-4" /> XML
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <PainelContabil fonte={fonte} chave="contador" abas={["saida"]} />
     </div>
   );
 }
