@@ -101,7 +101,12 @@ export const buscarNaSefaz = createServerFn({ method: "POST" })
         const { data: linhas, error } = await supabaseAdmin.rpc("nfe_dist_reservar", chave);
         if (error || !linhas?.[0]) throw new Error("Não foi possível iniciar a consulta.");
         const l = linhas[0];
-        return { reservado: l.reservado, ultNsu: l.ult_nsu, bloqueadoAte: l.bloqueado_ate };
+        return {
+          reservado: l.reservado,
+          ultNsu: l.ult_nsu,
+          bloqueadoAte: l.bloqueado_ate,
+          nsuRecusado: l.nsu_recusado,
+        };
       },
       enviar: async (ultNsu) => {
         const r = await enviarSefaz({
@@ -122,11 +127,12 @@ export const buscarNaSefaz = createServerFn({ method: "POST" })
         });
         if (error) throw new Error("Não foi possível gravar os documentos recebidos.");
       },
-      encerrar: async (bloqueadoAte, mensagem) => {
+      encerrar: async (bloqueadoAte, mensagem, nsuRecusado) => {
         const { error } = await supabaseAdmin.rpc("nfe_dist_encerrar", {
           ...chave,
           p_bloqueado_ate: bloqueadoAte as string,
           p_mensagem: mensagem.slice(0, 500),
+          ...(nsuRecusado ? { p_nsu_recusado: nsuRecusado } : {}),
         });
         if (error) console.error("nfe_dist_encerrar:", error.message);
       },

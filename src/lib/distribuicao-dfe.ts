@@ -14,6 +14,8 @@ export type DocumentoDist = {
   valor: number | null;
   /** XML original, só da nota completa. */
   xml: string | null;
+  /** resumo que a Sefaz já entrega como cancelado */
+  cancelada?: boolean;
 };
 
 export type RespostaDist = {
@@ -76,6 +78,7 @@ function lerDocumento(nsu: string, schema: string, xml: string): DocumentoDist |
       emitenteCnpj: tag(xml, "CNPJ") ?? tag(xml, "CPF"),
       emissao: tag(xml, "dhEmi"),
       valor: Number(tag(xml, "vNF") ?? 0),
+      ...(tag(xml, "cSitNFe") === "3" && { cancelada: true }),
     };
   }
   if (schema.startsWith("procNFe")) {

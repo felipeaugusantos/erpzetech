@@ -43,10 +43,10 @@ Ao voltar, a busca automática do emissor fica desligada: religue na tela se qui
 
 ## Aviso "documentos não foram recebidos aqui"
 
-Na rejeição 656 a Sefaz informa o NSU de onde seguir, e o sistema segue dele. Se ele estiver à frente do nosso, os
-documentos do intervalo não vieram: outro programa consultou o CNPJ (o emissor antes de ser desligado, o contador,
-um ERP antigo) ou uma resposta se perdeu no caminho. É o mais provável na primeira busca de uma empresa que usava a
-busca automática. A equipe pode tentar buscar de novo desde o começo (a Sefaz pode recusar outra vez):
+Na rejeição 656 a Sefaz informa o NSU da última consulta do CNPJ. Se ele estiver à frente do nosso (outro programa
+consultou, ou uma resposta se perdeu), o sistema mantém o nosso e tenta de novo depois de 1 hora. Só se a Sefaz
+recusar o mesmo ponto pela segunda vez ele segue do NSU dela, e avisa o intervalo que não veio. A equipe pode tentar
+buscar de novo desde o começo (a Sefaz pode recusar outra vez):
 
 ```sql
 update public.nfe_dist_estado set ult_nsu = '000000000000000', bloqueado_ate = null

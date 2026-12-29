@@ -10379,6 +10379,7 @@ export type Database = {
           cnpj: string
           max_nsu: string | null
           mensagem: string | null
+          nsu_recusado: string | null
           tenant_id: string
           ult_nsu: string
           ultima_consulta: string | null
@@ -10389,6 +10390,7 @@ export type Database = {
           cnpj: string
           max_nsu?: string | null
           mensagem?: string | null
+          nsu_recusado?: string | null
           tenant_id: string
           ult_nsu?: string
           ultima_consulta?: string | null
@@ -10399,6 +10401,7 @@ export type Database = {
           cnpj?: string
           max_nsu?: string | null
           mensagem?: string | null
+          nsu_recusado?: string | null
           tenant_id?: string
           ult_nsu?: string
           ultima_consulta?: string | null
@@ -20937,7 +20940,7 @@ export type Database = {
         Returns: string
       }
       nfe_dist_encerrar: {
-        Args: { p_ambiente: string; p_cnpj: string; p_tenant: string; p_bloqueado_ate: string; p_mensagem: string }
+        Args: { p_ambiente: string; p_cnpj: string; p_tenant: string; p_bloqueado_ate: string; p_mensagem: string; p_nsu_recusado?: string }
         Returns: undefined
       }
       nfe_dist_gravar: {
@@ -20946,7 +20949,12 @@ export type Database = {
       }
       nfe_dist_reservar: {
         Args: { p_ambiente: string; p_cnpj: string; p_tenant: string }
-        Returns: { bloqueado_ate: string; reservado: boolean; ult_nsu: string }[]
+        Returns: {
+          bloqueado_ate: string
+          nsu_recusado: string
+          reservado: boolean
+          ult_nsu: string
+        }[]
       }
       nfe_entrada_completar_impostos: {
         Args: { p_compra_id: string; p_itens: Json; p_nota: Json }

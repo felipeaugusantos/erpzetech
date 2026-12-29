@@ -138,6 +138,15 @@ BEGIN
   PERFORM nfe_dist_gravar(ta, cnpj, 'producao', '[]', '000000000000001', '000000000000005');
   PERFORM ci.exige((SELECT ult_nsu = '000000000000005' FROM nfe_dist_estado WHERE tenant_id = ta), 'o NSU nunca volta');
   PERFORM ci.exige((SELECT count(*) = 0 FROM nfe_dist_documentos WHERE tenant_id = tb), 'outra conta isolada');
+  -- resumo que já chega cancelado, e recusa 656 lembrada até o próximo lote gravado
+  PERFORM nfe_dist_gravar(ta, cnpj, 'producao', jsonb_build_array(jsonb_build_object('nsu', '000000000000006', 'tipo', 'resumo', 'chave', repeat('7', 44), 'cancelada', true)), '000000000000006', '000000000000006');
+  PERFORM ci.exige((SELECT cancelada FROM nfe_dist_documentos WHERE tenant_id = ta AND chave_acesso = repeat('7', 44)), 'resumo cancelado entra cancelado');
+  PERFORM nfe_dist_encerrar(ta, cnpj, 'producao', NULL, 'recusou', '000000000000006');
+  PERFORM nfe_dist_encerrar(ta, cnpj, 'producao', NULL, 'falhou', NULL);
+  SELECT * INTO r FROM nfe_dist_reservar(ta, cnpj, 'producao');
+  PERFORM ci.exige(r.nsu_recusado = '000000000000006', 'a recusa sobrevive a uma falha');
+  PERFORM nfe_dist_gravar(ta, cnpj, 'producao', '[]', '000000000000006', '000000000000006');
+  PERFORM ci.exige((SELECT nsu_recusado IS NULL FROM nfe_dist_estado WHERE tenant_id = ta), 'lote gravado esquece a recusa');
   RAISE NOTICE 'distribuicao: tudo ok';
 END $$;
 ROLLBACK;

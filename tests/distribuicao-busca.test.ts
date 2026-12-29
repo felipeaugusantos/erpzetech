@@ -18,7 +18,12 @@ const resp = (cStat: string, ult: number | null, max: number, docs: DocumentoDis
     documentos: docs,
   }) satisfies RespostaDist;
 
-function cenario(respostas: (RespostaDist | Error)[], reservado = true) {
+function cenario(
+  respostas: (RespostaDist | Error)[],
+  reservado = true,
+  nsuRecusado: string | null = null,
+) {
+  const recusados: (string | null)[] = [];
   const enviados: string[] = [];
   const gravados: [number, string | null][] = [];
   const encerrados: [string | null, string][] = [];
@@ -27,6 +32,7 @@ function cenario(respostas: (RespostaDist | Error)[], reservado = true) {
       reservado,
       ultNsu: nsu(0),
       bloqueadoAte: reservado ? null : EM_1H,
+      nsuRecusado,
     }),
     enviar: async (ult: string) => {
       enviados.push(ult);
@@ -37,12 +43,13 @@ function cenario(respostas: (RespostaDist | Error)[], reservado = true) {
     gravar: async (docs: DocumentoDist[], ult: string | null) => {
       gravados.push([docs.length, ult]);
     },
-    encerrar: async (ate: string | null, mensagem: string) => {
+    encerrar: async (ate: string | null, mensagem: string, recusado: string | null = null) => {
       encerrados.push([ate, mensagem]);
+      recusados.push(recusado);
     },
     agora: () => AGORA,
   };
-  return { deps, enviados, gravados, encerrados };
+  return { deps, enviados, gravados, encerrados, recusados };
 }
 
 test("segue pelos lotes até alcançar o maxNSU, grava cada um e bloqueia por 1 hora", async () => {
@@ -72,7 +79,7 @@ test("137 (nada novo) e 656 (consumo indevido) bloqueiam por 1 hora", async () =
   const indevido = cenario([resp("656", 42, 42)]);
   const r = await rodarBusca(indevido.deps);
   assert.equal(r.bloqueadoAte, EM_1H);
-  assert.deepEqual(indevido.gravados, [[0, nsu(42)]]);
+  assert.deepEqual(indevido.gravados, []);
   assert.match(r.mensagem, /motivo 656/);
 });
 
@@ -131,11 +138,19 @@ test("se não der para confirmar que o emissor está desligado, não consulta", 
   );
 });
 
-test("656 com NSU à frente do nosso avisa o intervalo que não chegou aqui", async () => {
-  const adiante = cenario([resp("656", 5000, 5000)]);
-  const r = await rodarBusca(adiante.deps);
+test("656 à frente do nosso: mantém o NSU e tenta de novo depois, sem pular notas", async () => {
+  const c = cenario([resp("656", 5000, 5000)]);
+  const r = await rodarBusca(c.deps);
+  assert.deepEqual(c.gravados, []);
+  assert.equal(c.recusados[0], nsu(0));
+  assert.equal(r.bloqueadoAte, EM_1H);
+  assert.doesNotMatch(r.mensagem, /não foram recebidos/);
+});
+
+test("segunda recusa no mesmo ponto: segue do NSU da Sefaz e avisa o intervalo", async () => {
+  const c = cenario([resp("656", 5000, 5000)], true, nsu(0));
+  const r = await rodarBusca(c.deps);
+  assert.deepEqual(c.gravados, [[0, nsu(5000)]]);
   assert.match(r.mensagem, /NSU 1 ao 5000 não foram recebidos/);
-  assert.equal(adiante.encerrados[0]![1], r.mensagem);
-  const igual = cenario([resp("656", 0, 9)]);
-  assert.doesNotMatch((await rodarBusca(igual.deps)).mensagem, /não foram recebidos/);
+  assert.equal(c.encerrados[0]![1], r.mensagem);
 });

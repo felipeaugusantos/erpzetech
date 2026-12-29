@@ -109,3 +109,9 @@ test("documento conhecido sem chave é erro: o NSU não passa por cima dele", as
     );
   }
 });
+
+test("resumo de nota cancelada (cSitNFe 3) já vem marcado", async () => {
+  const xml = resumo.replace("<cSitNFe>1</cSitNFe>", "<cSitNFe>3</cSitNFe>");
+  const r = await lerRetDist(resposta("138", docZip(8, "resNFe_v1.01.xsd", xml)));
+  assert.equal(r.documentos[0]?.cancelada, true);
+});

@@ -11,10 +11,19 @@ const ESPERA_MS = 60 * 60 * 1000;
 export type ResultadoBusca = { novos: number; bloqueadoAte: string | null; mensagem: string };
 
 export async function rodarBusca(d: {
-  reservar: () => Promise<{ reservado: boolean; ultNsu: string; bloqueadoAte: string | null }>;
+  reservar: () => Promise<{
+    reservado: boolean;
+    ultNsu: string;
+    bloqueadoAte: string | null;
+    nsuRecusado: string | null;
+  }>;
   enviar: (ultNsu: string) => Promise<RespostaDist>;
   gravar: (docs: DocumentoDist[], ultNsu: string | null, maxNsu: string | null) => Promise<void>;
-  encerrar: (bloqueadoAte: string | null, mensagem: string) => Promise<void>;
+  encerrar: (
+    bloqueadoAte: string | null,
+    mensagem: string,
+    nsuRecusado?: string | null,
+  ) => Promise<void>;
   agora: () => Date;
 }): Promise<ResultadoBusca> {
   const reserva = await d.reservar();
@@ -28,6 +37,7 @@ export async function rodarBusca(d: {
   let ult = reserva.ultNsu;
   let novos = 0;
   let esperar = false;
+  let recusado: string | null = null;
   let mensagem = "Há mais documentos na Sefaz: busque de novo para continuar.";
   try {
     for (let lote = 0; lote < MAX_LOTES; lote++) {
@@ -35,18 +45,22 @@ export async function rodarBusca(d: {
       if (!["137", "138", "656"].includes(r.cStat)) {
         throw new Error(`A Sefaz recusou a consulta (${r.cStat}): ${r.motivo}`);
       }
-      // o lote é salvo junto com o avanço do NSU; a falha seguinte não perde o que já veio
-      await d.gravar(r.documentos, r.ultNsu, r.maxNsu);
-      novos += r.documentos.length;
       if (r.cStat === "656") {
         esperar = true;
         mensagem = `A Sefaz pediu para esperar 1 hora: ${r.motivo}`;
-        // a Sefaz manda seguir do NSU que ela informa; o que ficou no meio precisa ser visto pela equipe
+        // A rejeição informa o NSU da última consulta do CNPJ, não entrega documentos. Avançar de primeira
+        // pularia notas: tenta de novo do nosso; só na segunda recusa do mesmo ponto segue o NSU dela.
         if (r.ultNsu && r.ultNsu > ult) {
-          mensagem += ` Os documentos do NSU ${Number(ult) + 1} ao ${Number(r.ultNsu)} não foram recebidos aqui: fale com a equipe Ze Tech.`;
+          if (reserva.nsuRecusado === ult) {
+            await d.gravar([], r.ultNsu, r.maxNsu);
+            mensagem += ` Os documentos do NSU ${Number(ult) + 1} ao ${Number(r.ultNsu)} não foram recebidos aqui: fale com a equipe Ze Tech.`;
+          } else recusado = ult;
         }
         break;
       }
+      // o lote é salvo junto com o avanço do NSU; a falha seguinte não perde o que já veio
+      await d.gravar(r.documentos, r.ultNsu, r.maxNsu);
+      novos += r.documentos.length;
       if (r.cStat === "137" || r.ultNsu === r.maxNsu) {
         esperar = true;
         mensagem = novos ? `${novos} documento(s) recebido(s).` : "Nenhum documento novo na Sefaz.";
@@ -60,7 +74,7 @@ export async function rodarBusca(d: {
     throw err;
   }
   const bloqueadoAte = esperar ? new Date(d.agora().getTime() + ESPERA_MS).toISOString() : null;
-  await d.encerrar(bloqueadoAte, mensagem);
+  await d.encerrar(bloqueadoAte, mensagem, recusado);
   return { novos, bloqueadoAte, mensagem };
 }
 
