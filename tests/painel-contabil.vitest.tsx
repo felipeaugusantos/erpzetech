@@ -226,6 +226,7 @@ it("no ZIP, o resumo vai como falta ciência (ou cancelada) e a completa baixa",
     "resumo.csv",
   ]);
   const resumo = strFromU8(arquivos["resumo.csv"]!);
+  expect(resumo).toContain("autorizada (sem entrada)");
   expect(resumo).toContain("xml e pdf: falta ciência");
   expect(resumo).toContain("xml e pdf: nota cancelada");
 });

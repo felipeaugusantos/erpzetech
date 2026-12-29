@@ -76,4 +76,5 @@ A aba **Recebidas** (Contabilidade e área do contador) mostra:
 - as notas **sem entrada**: recebidas para o CNPJ da empresa e sem compra lançada. Sem o XML completo aparecem
   como "falta ciência" e ficam fora do ZIP (vão para o `resumo.csv`).
 
-Exige a migração `20270206000000_contabil_notas_sefaz.sql` aplicada; antes disso o painel abre como antes.
+Exige as migrações `20270206000000_contabil_notas_sefaz.sql` e `20270207000000_contabil_notas_sefaz_empresa.sql`,
+nessa ordem e depois das da distribuição (`20270204` e `20270205`); antes disso o painel abre como antes.

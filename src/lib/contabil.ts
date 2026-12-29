@@ -83,7 +83,7 @@ export function csvResumo(linhas: { nota: NotaContabil; faltou: string }[]): str
       n.parte ?? "",
       n.documento ?? "",
       n.valor.toFixed(2).replace(".", ","),
-      n.situacao,
+      n.semEntrada ? `${n.situacao} (sem entrada)` : n.situacao,
       n.chave ?? "",
       n.teste ? "homologacao" : "producao",
       faltou,

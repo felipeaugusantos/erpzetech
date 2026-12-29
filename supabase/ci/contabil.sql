@@ -293,6 +293,21 @@ BEGIN
   PERFORM ci.rodar(adm, format($c$SELECT public.contador_revogar(%L)$c$, cont));
   PERFORM ci.deve_falhar(cont, format($c$SELECT count(*) FROM contabil_sem_entrada(%L, '2026-12')$c$, e1), 'contador revogado lista');
 
+  -- preso a uma empresa: compra forjada com a chave de outra empresa não entrega o XML dela
+  INSERT INTO nfe_dist_documentos (tenant_id, cnpj, ambiente, chave_acesso, nsu, tipo, emissao, valor, xml)
+    VALUES (td, cnpj2, 'producao', pre || '001000000130' || '1000000010', '8', 'completa', '2026-12-15T10:00-03:00', 1, xml);
+  INSERT INTO compras (tenant_id, empresa_id, deposito_id, origem, nfe_chave, nfe_numero, nfe_emissao)
+    VALUES (td, e1, dep, 'xml_nfe', pre || '001000000130' || '1000000010', '130', '2026-12-15') RETURNING id INTO c2;
+  PERFORM ci.exige((ci.como(adm, format($c$SELECT to_jsonb(contabil_entrada_xml(%L))$c$, c2)) #>> '{}') = xml, 'gestão sem empresa fixa acha o XML mesmo com a compra na empresa errada');
+  UPDATE profiles SET empresa_id = e1 WHERE id = adm;
+  PERFORM ci.deve_falhar_msg(adm, format($c$SELECT contabil_entrada_xml(%L)$c$, c2), 'não disponível', 'preso a uma empresa lê XML de outra pela compra');
+  PERFORM ci.exige(NOT (SELECT (linha->>'tem_xml')::boolean FROM ci.como_linhas(adm, format($c$SELECT * FROM contabil_entradas(%L, '2026-12') WHERE id = %L$c$, e1, c2))), 'e a lista não promete o XML');
+  PERFORM ci.exige((ci.como(adm, format($c$SELECT to_jsonb(contabil_entrada_xml(%L))$c$, cd)) #>> '{}') = xml, 'preso a uma empresa lê o XML do CNPJ dela');
+  PERFORM ci.deve_falhar_msg(adm, format($c$SELECT count(*) FROM contabil_sem_entrada(%L, '2026-12')$c$, e2), 'Empresa não encontrada', 'preso a uma empresa lista outra');
+  PERFORM ci.exige(ci.contar(adm, format($c$SELECT count(*) FROM contabil_sem_entrada(%L, '2026-12') WHERE chave = %L$c$, e1, chn)) = 1, 'preso a uma empresa vê a da compra sem empresa como sem entrada');
+  UPDATE profiles SET empresa_id = NULL WHERE id = adm;
+  PERFORM ci.exige(to_regclass('public.nfe_dist_documentos_chave_idx') IS NOT NULL, 'índice da busca por chave');
+
   -- cancelamento do fornecedor marca também a compra
   UPDATE nfe_dist_documentos SET cancelada = true WHERE tenant_id = td AND chave_acesso = chc;
   PERFORM ci.exige((SELECT linha->>'situacao' = 'cancelada' FROM ci.como_linhas(adm, format($c$SELECT * FROM contabil_entradas(%L, '2026-12') WHERE chave = %L$c$, e1, chc))), 'nota cancelada pelo fornecedor aparece na compra');
