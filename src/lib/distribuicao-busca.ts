@@ -1,0 +1,83 @@
+// Regras da busca na Sefaz: quantos lotes, quando bloquear e o que fazer em caso de falha.
+// Sem rede e sem banco: quem chama entrega as operações.
+
+import type { DocumentoDist, RespostaDist } from "./distribuicao-dfe.ts";
+import type { ConfigRecebidas } from "./nfe-recebidas.ts";
+
+const MAX_LOTES = 20;
+/** A Sefaz exige 1 hora de espera quando não há mais nada (ou rejeita com 656). */
+const ESPERA_MS = 60 * 60 * 1000;
+
+export type ResultadoBusca = { novos: number; bloqueadoAte: string | null; mensagem: string };
+
+export async function rodarBusca(d: {
+  reservar: () => Promise<{ reservado: boolean; ultNsu: string; bloqueadoAte: string | null }>;
+  enviar: (ultNsu: string) => Promise<RespostaDist>;
+  gravar: (docs: DocumentoDist[], ultNsu: string | null, maxNsu: string | null) => Promise<void>;
+  encerrar: (bloqueadoAte: string | null, mensagem: string) => Promise<void>;
+  agora: () => Date;
+}): Promise<ResultadoBusca> {
+  const reserva = await d.reservar();
+  if (!reserva.reservado) {
+    return {
+      novos: 0,
+      bloqueadoAte: reserva.bloqueadoAte,
+      mensagem: "A Sefaz só permite uma nova consulta depois do horário indicado.",
+    };
+  }
+  let ult = reserva.ultNsu;
+  let novos = 0;
+  let esperar = false;
+  let mensagem = "Há mais documentos na Sefaz: busque de novo para continuar.";
+  try {
+    for (let lote = 0; lote < MAX_LOTES; lote++) {
+      const r = await d.enviar(ult);
+      if (!["137", "138", "656"].includes(r.cStat)) {
+        throw new Error(`A Sefaz recusou a consulta (${r.cStat}): ${r.motivo}`);
+      }
+      // o lote é salvo junto com o avanço do NSU; a falha seguinte não perde o que já veio
+      await d.gravar(r.documentos, r.ultNsu, r.maxNsu);
+      novos += r.documentos.length;
+      if (r.cStat === "656") {
+        esperar = true;
+        mensagem = `A Sefaz pediu para esperar 1 hora: ${r.motivo}`;
+        break;
+      }
+      if (r.cStat === "137" || r.ultNsu === r.maxNsu) {
+        esperar = true;
+        mensagem = novos ? `${novos} documento(s) recebido(s).` : "Nenhum documento novo na Sefaz.";
+        break;
+      }
+      if (!r.ultNsu || r.ultNsu <= ult) break; // sem avanço: não repetir a mesma consulta
+      ult = r.ultNsu;
+    }
+  } catch (err) {
+    await d.encerrar(null, err instanceof Error ? err.message : "Falha na consulta à Sefaz.");
+    throw err;
+  }
+  const bloqueadoAte = esperar ? new Date(d.agora().getTime() + ESPERA_MS).toISOString() : null;
+  await d.encerrar(bloqueadoAte, mensagem);
+  return { novos, bloqueadoAte, mensagem };
+}
+
+/**
+ * Duas consultas do mesmo CNPJ disputam o NSU e levam ao bloqueio 656: antes de consultar direto na Sefaz,
+ * desliga a busca e a ciência automáticas do emissor. Se não der para confirmar, a consulta não acontece.
+ */
+export async function desligarBuscaDoEmissor(d: {
+  /** falso: o sistema não tem credenciais do emissor, então não há o que desligar */
+  configurado: boolean;
+  ler: () => Promise<ConfigRecebidas>;
+  desligar: (config: ConfigRecebidas) => Promise<void>;
+}): Promise<void> {
+  if (!d.configurado) return;
+  let atual: ConfigRecebidas;
+  try {
+    atual = await d.ler();
+  } catch (err) {
+    if ((err as { status?: number }).status === 404) return; // CNPJ não cadastrado no emissor
+    throw err;
+  }
+  if (!atual.distribuicao_automatica && !atual.ciencia_automatica) return;
+  await d.desligar({ ...atual, distribuicao_automatica: false, ciencia_automatica: false });
+}

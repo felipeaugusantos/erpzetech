@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- retornos dinâmicos do emissor fiscal (ACBr) e cliente Supabase sem tipos */
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/lib/auth-sem-contador";
-import { exigirPapelFiscal } from "./nfe-escopo.ts";
+import { empresasDaPessoa, exigirPapel, usaConsultaDireta } from "./nfe-recebidas-escopo.ts";
 import {
   PAPEIS_CONFIG_RECEBIDAS,
   PAPEIS_MANIFESTACAO,
@@ -28,28 +28,15 @@ type Ambiente = "homologacao" | "producao";
 
 const ambienteDe = (v: unknown): Ambiente => (v === "producao" ? "producao" : "homologacao");
 
-async function exigirPapel(supabase: any, userId: string, papeis: readonly string[], msg: string) {
-  const respostas = await Promise.all(
-    papeis.map((r) => supabase.rpc("has_role", { _user_id: userId, _role: r })),
-  );
-  if (!respostas.some((r: any) => r.data === true)) throw new Error(msg);
-}
-
-/** Empresas (CNPJ) que a pessoa pode operar: a do perfil, ou todas da conta quando o perfil não tem uma. */
-async function empresasDaPessoa(supabase: any, userId: string) {
-  const escopo = await exigirPapelFiscal(supabase, userId);
-  let q = supabase
-    .from("empresas")
-    .select("id, cnpj, razao_social, nome_fantasia")
-    .eq("tenant_id", escopo.tenantId);
-  if (escopo.empresaId) q = q.eq("id", escopo.empresaId);
-  const { data, error } = await q;
-  if (error) throw error;
-  const empresas = ((data ?? []) as any[]).filter((e) => e.cnpj);
-  return { tenantId: escopo.tenantId, empresas };
-}
-
 const nomeAmbiente = (v: unknown) => ambienteDe(v);
+
+/** Com a consulta direta ligada, o emissor não consulta: os dois disputariam o NSU (bloqueio 656). */
+async function recusarSeDireta(supabase: any, tenantId: string, empresas: any[], cnpj: string) {
+  const empresa = empresas.find((e) => cnpjParaDistribuicao(e.cnpj) === cnpj);
+  if (empresa && (await usaConsultaDireta(supabase, tenantId, empresa.id))) {
+    throw new Error("Esta empresa consulta direto na Sefaz: use o botão Buscar na Sefaz.");
+  }
+}
 
 /** Empresas com CNPJ e a configuração de busca/ciência automáticas de cada uma. */
 export const painelNotasRecebidas = createServerFn({ method: "POST" })
@@ -104,11 +91,14 @@ export const salvarConfigNotasRecebidas = createServerFn({ method: "POST" })
       PAPEIS_CONFIG_RECEBIDAS,
       "Somente administrador ou gestor pode alterar a busca automática.",
     );
-    const { empresas } = await empresasDaPessoa(supabase, userId);
+    const { empresas, tenantId } = await empresasDaPessoa(supabase, userId);
     const cnpj = exigirCnpjPermitido(
       data.cnpj,
       empresas.map((e) => String(e.cnpj)),
     );
+    if (data.config.distribuicao_automatica || data.config.ciencia_automatica) {
+      await recusarSeDireta(supabase, tenantId, empresas, cnpj);
+    }
     await acbr(data.ambiente, `/empresas/${cnpj}/distnfe`, {
       method: "PUT",
       body: { ...data.config, ambiente: data.ambiente },
@@ -171,11 +161,12 @@ export const buscarNotasRecebidas = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
     const { acbr } = await import("./acbr.server");
-    const { empresas } = await empresasDaPessoa(supabase, userId);
+    const { empresas, tenantId } = await empresasDaPessoa(supabase, userId);
     const cnpj = exigirCnpjPermitido(
       data.cnpj,
       empresas.map((e) => String(e.cnpj)),
     );
+    await recusarSeDireta(supabase, tenantId, empresas, cnpj);
     // Sem ignorar o intervalo mínimo da Sefaz: forçar consultas pode bloquear o CNPJ.
     const ultimas = await acbr<any>(
       data.ambiente,
