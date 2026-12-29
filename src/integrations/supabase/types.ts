@@ -19825,6 +19825,25 @@ export type Database = {
           valor: number
         }[]
       }
+      contabil_sem_entrada: {
+        Args: { p_empresa_id: string; p_mes: string }
+        Returns: {
+          ambiente: string
+          chave: string
+          data: string
+          documento: string
+          numero: string
+          parte: string
+          serie: string
+          situacao: string
+          tem_xml: boolean
+          valor: number
+        }[]
+      }
+      contabil_sem_entrada_xml: {
+        Args: { p_ambiente: string; p_chave: string; p_empresa_id: string }
+        Returns: string
+      }
       contador_acessos_listar: {
         Args: Record<PropertyKey, never>
         Returns: {
