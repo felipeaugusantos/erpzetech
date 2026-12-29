@@ -12,9 +12,18 @@ export async function enviarManifestacao(d: {
   enviar: () => Promise<ResultadoEvento>;
   concluir: (
     id: string,
-    patch: { status: string; protocolo: string | null; mensagem: string; created_at?: string },
+    patch: {
+      status: string;
+      protocolo: string | null;
+      mensagem: string;
+      justificativa?: string | null;
+      autor_id?: string;
+      created_at?: string;
+    },
   ) => Promise<void>;
   agora: () => Date;
+  /** quem está enviando agora e com que justificativa */
+  tentativa: { justificativa: string | null; autor_id: string };
 }) {
   const nota = await d.nota();
   if (!nota) throw new Error("Esta chave não está entre as notas recebidas da empresa.");
@@ -40,11 +49,12 @@ export async function enviarManifestacao(d: {
   const resultado = { status: r.status, protocolo: r.protocolo, mensagem: r.mensagem };
   let registroLocalFalhou: string | null = null;
   try {
-    // 573: o registro é o do envio anterior, então a data dele fica
+    // 573: o que a Sefaz registrou foi o envio anterior, então autor, justificativa e data dele ficam
+    const desteEnvio = r.cStat !== "573";
     await d.concluir(id, {
       ...resultado,
-      ...(r.status === "registrado" &&
-        r.cStat !== "573" && { created_at: d.agora().toISOString() }),
+      ...(desteEnvio && d.tentativa),
+      ...(desteEnvio && r.status === "registrado" && { created_at: d.agora().toISOString() }),
     });
   } catch (err) {
     registroLocalFalhou = err instanceof Error ? err.message : "Falha ao gravar o resultado.";

@@ -67,15 +67,8 @@ export async function manifestarNaSefaz(p: {
       const anterior = await eventoDaChave("pendente").is("provider_id", null).limit(1);
       if (anterior.error) throw new Error(falha);
       const pendente = (anterior.data as { id: string }[] | null)?.[0];
-      if (pendente) {
-        const { error } = await supabaseAdmin
-          .from("nfe_manifestacoes" as never)
-          .update(campos as never)
-          .eq("id", pendente.id)
-          .eq("tenant_id", tenantId);
-        if (error) throw new Error(falha);
-        return { id: pendente.id, jaPendente: true };
-      }
+      // a pendência é reaproveitada sem mudar nada: só o resultado diz se vale o envio antigo ou este
+      if (pendente) return { id: pendente.id, jaPendente: true };
       const { data, error } = await supabaseAdmin
         .from("nfe_manifestacoes" as never)
         .insert({
@@ -95,6 +88,7 @@ export async function manifestarNaSefaz(p: {
       return { id: (data as { id: string }).id, jaPendente: false };
     },
     agora: () => new Date(),
+    tentativa: { justificativa: pedido.justificativa, autor_id: p.userId },
     enviar: async () => {
       const r = await enviarSefaz({
         uf: "AN",

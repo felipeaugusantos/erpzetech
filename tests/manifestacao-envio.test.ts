@@ -19,6 +19,7 @@ function cenario(extra: Partial<Parameters<typeof enviarManifestacao>[0]> = {}) 
     jaRegistrada: async () => false,
     registrar: async () => (passos.push("registrar"), { id: "linha-1", jaPendente: false }),
     agora: () => new Date("2026-12-29T12:00:00.000Z"),
+    tentativa: { justificativa: null, autor_id: "quem-reenviou" },
     enviar: async () => (passos.push("enviar"), ok),
     concluir: async (id: string, patch: unknown) => {
       passos.push("concluir");
@@ -48,6 +49,8 @@ test("registra antes de enviar e conclui com o resultado", async () => {
         status: "registrado",
         protocolo: "8912",
         mensagem: "Evento registrado",
+        justificativa: null,
+        autor_id: "quem-reenviou",
         created_at: "2026-12-29T12:00:00.000Z",
       },
     ],
@@ -67,7 +70,16 @@ test("rejeição grava rejeitado com o motivo", async () => {
   });
   assert.equal((await enviarManifestacao(c.d)).status, "rejeitado");
   assert.deepEqual(c.concluidos, [
-    ["linha-1", { status: "rejeitado", protocolo: null, mensagem: "fora do prazo" }],
+    [
+      "linha-1",
+      {
+        status: "rejeitado",
+        protocolo: null,
+        mensagem: "fora do prazo",
+        justificativa: null,
+        autor_id: "quem-reenviou",
+      },
+    ],
   ]);
 });
 
