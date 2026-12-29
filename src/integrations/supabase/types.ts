@@ -2980,6 +2980,30 @@ export type Database = {
           },
         ]
       }
+      compra_xml: {
+        Row: {
+          anexado_em: string
+          anexado_por: string | null
+          compra_id: string
+          tenant_id: string
+          xml: string
+        }
+        Insert: {
+          anexado_em?: string
+          anexado_por?: string | null
+          compra_id: string
+          tenant_id: string
+          xml: string
+        }
+        Update: {
+          anexado_em?: string
+          anexado_por?: string | null
+          compra_id?: string
+          tenant_id?: string
+          xml?: string
+        }
+        Relationships: []
+      }
       compras: {
         Row: {
           aprovado_em: string | null
@@ -19613,6 +19637,10 @@ export type Database = {
         Args: { p_cotacao_id: string }
         Returns: undefined
       }
+      compra_xml_anexar: {
+        Args: { p_compra_id: string; p_xml: string }
+        Returns: undefined
+      }
       conferencia_salvar: {
         Args: { p_itens: Json; p_pedido_id: string }
         Returns: number
@@ -19647,6 +19675,23 @@ export type Database = {
           p_valor: number
         }
         Returns: string[]
+      }
+      contabil_entrada_xml: { Args: { p_compra_id: string }; Returns: string }
+      contabil_entradas: {
+        Args: { p_empresa_id: string; p_mes: string }
+        Returns: {
+          chave: string
+          data: string
+          documento: string
+          id: string
+          numero: string
+          parte: string
+          sem_empresa: boolean
+          serie: string
+          situacao: string
+          tem_xml: boolean
+          valor: number
+        }[]
       }
       contador_acessos_listar: {
         Args: Record<PropertyKey, never>
