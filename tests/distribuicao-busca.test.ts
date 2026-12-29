@@ -130,3 +130,12 @@ test("se não der para confirmar que o emissor está desligado, não consulta", 
     /indisponível/,
   );
 });
+
+test("656 com NSU à frente do nosso avisa o intervalo que não chegou aqui", async () => {
+  const adiante = cenario([resp("656", 5000, 5000)]);
+  const r = await rodarBusca(adiante.deps);
+  assert.match(r.mensagem, /NSU 1 ao 5000 não foram recebidos/);
+  assert.equal(adiante.encerrados[0]![1], r.mensagem);
+  const igual = cenario([resp("656", 0, 9)]);
+  assert.doesNotMatch((await rodarBusca(igual.deps)).mensagem, /não foram recebidos/);
+});

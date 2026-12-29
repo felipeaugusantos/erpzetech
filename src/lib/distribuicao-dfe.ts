@@ -56,12 +56,18 @@ async function descompactar(base64: string): Promise<string> {
   return new Response(fluxo).text();
 }
 
+/** Descartar em silêncio um documento conhecido o perderia de vez, porque o NSU avança. */
+function exigirChave(chave: string | null | undefined, nsu: string): string {
+  if (!chave)
+    throw new Error(`Não foi possível ler o documento de NSU ${nsu} devolvido pela Sefaz`);
+  return chave;
+}
+
 /** Documento que interessa à tela, ou null (outros eventos e esquemas desconhecidos). */
 function lerDocumento(nsu: string, schema: string, xml: string): DocumentoDist | null {
   const vazio = { nsu, emitente: null, emitenteCnpj: null, emissao: null, valor: null, xml: null };
   if (schema.startsWith("resNFe")) {
-    const chave = tag(xml, "chNFe");
-    if (!chave) return null;
+    const chave = exigirChave(tag(xml, "chNFe"), nsu);
     return {
       ...vazio,
       tipo: "resumo",
@@ -73,8 +79,8 @@ function lerDocumento(nsu: string, schema: string, xml: string): DocumentoDist |
     };
   }
   if (schema.startsWith("procNFe")) {
-    const chave = /Id="NFe([0-9A-Z]{44})"/.exec(xml)?.[1];
-    if (!chave) return null;
+    const id = /Id=["']NFe([0-9A-Z]{44})["']/.exec(xml)?.[1];
+    const chave = exigirChave(id ?? tag(xml, "chNFe"), nsu);
     const emit = bloco(xml, "emit");
     return {
       ...vazio,
@@ -88,9 +94,8 @@ function lerDocumento(nsu: string, schema: string, xml: string): DocumentoDist |
     };
   }
   if (schema.startsWith("resEvento") || schema.startsWith("procEventoNFe")) {
-    const chave = tag(xml, "chNFe");
-    if (!chave || tag(xml, "tpEvento") !== CANCELAMENTO) return null;
-    return { ...vazio, tipo: "cancelamento", chave };
+    if (tag(xml, "tpEvento") !== CANCELAMENTO) return null;
+    return { ...vazio, tipo: "cancelamento", chave: exigirChave(tag(xml, "chNFe"), nsu) };
   }
   return null;
 }

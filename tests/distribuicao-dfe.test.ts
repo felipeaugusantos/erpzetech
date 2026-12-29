@@ -84,3 +84,28 @@ test("resposta sem retDistDFeInt ou com documento ilegível é erro, para o NSU 
   const ruim = `<docZip NSU="000000000000001" schema="resNFe_v1.01.xsd">AAAA</docZip>`;
   await assert.rejects(() => lerRetDist(resposta("138", ruim)));
 });
+
+test("nota completa com aspas simples no Id (ou só a chave no protocolo) não é descartada", async () => {
+  for (const xml of [
+    completa.replace(`Id="NFe${chave}"`, `Id='NFe${chave}'`),
+    completa
+      .replace(` Id="NFe${chave}"`, "")
+      .replace("<infProt>", `<infProt><chNFe>${chave}</chNFe>`),
+  ]) {
+    const r = await lerRetDist(resposta("138", docZip(2, "procNFe_v4.00.xsd", xml)));
+    assert.equal(r.documentos[0]?.chave, chave);
+  }
+});
+
+test("documento conhecido sem chave é erro: o NSU não passa por cima dele", async () => {
+  for (const [schema, xml] of [
+    ["procNFe_v4.00.xsd", "<nfeProc/>"],
+    ["resNFe_v1.01.xsd", "<resNFe/>"],
+    ["resEvento_v1.01.xsd", "<resEvento><tpEvento>110111</tpEvento></resEvento>"],
+  ]) {
+    await assert.rejects(
+      () => lerRetDist(resposta("138", docZip(7, schema!, xml!))),
+      /000000000000007/,
+    );
+  }
+});

@@ -41,6 +41,10 @@ export async function rodarBusca(d: {
       if (r.cStat === "656") {
         esperar = true;
         mensagem = `A Sefaz pediu para esperar 1 hora: ${r.motivo}`;
+        // a Sefaz manda seguir do NSU que ela informa; o que ficou no meio precisa ser visto pela equipe
+        if (r.ultNsu && r.ultNsu > ult) {
+          mensagem += ` Os documentos do NSU ${Number(ult) + 1} ao ${Number(r.ultNsu)} não foram recebidos aqui: fale com a equipe Ze Tech.`;
+        }
         break;
       }
       if (r.cStat === "137" || r.ultNsu === r.maxNsu) {
