@@ -154,3 +154,18 @@ test("segunda recusa no mesmo ponto: segue do NSU da Sefaz e avisa o intervalo",
   assert.match(r.mensagem, /NSU 1 ao 5000 não foram recebidos/);
   assert.equal(c.encerrados[0]![1], r.mensagem);
 });
+
+// visto em produção: 137 com ultNSU 50 e maxNSU 1534 (os primeiros números não têm mais documento disponível)
+test("137 com numeração ainda à frente não é o fim: segue até o maxNSU", async () => {
+  const c = cenario([resp("137", 50, 120), resp("137", 100, 120), resp("138", 120, 120, [doc(1)])]);
+  const r = await rodarBusca(c.deps);
+  assert.deepEqual(c.enviados, [nsu(0), nsu(50), nsu(100)]);
+  assert.deepEqual([r.novos, r.bloqueadoAte], [1, EM_1H]);
+});
+
+test("137 que não avança a numeração encerra e espera 1 hora, mesmo com maxNSU à frente", async () => {
+  const c = cenario([resp("137", 0, 120)]);
+  const r = await rodarBusca(c.deps);
+  assert.equal(c.enviados.length, 1);
+  assert.equal(r.bloqueadoAte, EM_1H);
+});

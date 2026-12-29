@@ -61,7 +61,9 @@ export async function rodarBusca(d: {
       // o lote é salvo junto com o avanço do NSU; a falha seguinte não perde o que já veio
       await d.gravar(r.documentos, r.ultNsu, r.maxNsu);
       novos += r.documentos.length;
-      if (r.cStat === "137" || r.ultNsu === r.maxNsu) {
+      // 137 com o ultNSU ainda abaixo do maxNSU não é o fim: o trecho consultado é que não tem documento
+      const haMais = !!r.ultNsu && !!r.maxNsu && r.ultNsu > ult && r.ultNsu < r.maxNsu;
+      if ((r.cStat === "137" && !haMais) || r.ultNsu === r.maxNsu) {
         esperar = true;
         mensagem = novos ? `${novos} documento(s) recebido(s).` : "Nenhum documento novo na Sefaz.";
         break;
