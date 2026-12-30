@@ -6,8 +6,10 @@ import {
   Bike,
   Boxes,
   Check,
+  Cloud,
   Droplets,
   Hammer,
+  Landmark,
   MessageCircle,
   PawPrint,
   Receipt,
@@ -24,6 +26,13 @@ import {
 } from "lucide-react";
 
 import { ZeLogo } from "@/components/app/ZeLogo";
+import { PreviaSegmento, PreviaSistema } from "@/components/landing/PreviaSistema";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { NOME_DO_PLANO } from "@/lib/planos-nomes";
 
@@ -333,56 +342,56 @@ function WhatsButton({
   );
 }
 
-function MockupPdv() {
-  const itens = [
-    { n: "Cimento CP II 50kg", q: "10", v: "R$ 389,00" },
-    { n: "Areia média (m³)", q: "0,500", v: "R$ 72,50" },
-    { n: "Fio flexível 2,5mm", q: "1 rolo", v: "R$ 219,90" },
-  ];
-  return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card text-left text-foreground shadow-panel">
-      <div className="flex items-center justify-between border-b border-border bg-primary px-4 py-2.5 text-primary-foreground sm:px-5">
-        <span className="font-display text-sm font-semibold tracking-tight">
-          Frente de caixa • Caixa 1
-        </span>
-        <span className="text-xs opacity-80">Operador: Ana</span>
-      </div>
-      <div className="grid gap-0 sm:grid-cols-[1.6fr_1fr]">
-        <div className="p-4 sm:p-5">
-          <div className="flex items-center gap-2 rounded-md border border-border bg-secondary px-3 py-2 text-xs text-muted-foreground">
-            <Sparkles className="size-3.5 shrink-0 text-brand" /> "material para assentar piso no
-            banheiro"
-          </div>
-          <ul className="mt-3 divide-y divide-border text-sm">
-            {itens.map((i) => (
-              <li key={i.n} className="flex justify-between gap-2 py-2.5">
-                <span>
-                  {i.n} <span className="text-xs text-muted-foreground">× {i.q}</span>
-                </span>
-                <span className="whitespace-nowrap font-medium text-numeric">{i.v}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="flex flex-col justify-between gap-3 border-t border-border bg-secondary p-4 sm:border-l sm:border-t-0 sm:p-5">
-          <div>
-            <p className="text-xs text-muted-foreground">Total</p>
-            <p className="whitespace-nowrap font-display text-2xl font-extrabold tracking-tight text-numeric xl:text-3xl">
-              R$ 681,40
-            </p>
-          </div>
-          <div className="space-y-1.5 text-xs">
-            {["F2 Buscar", "F4 Pagamento", "F8 Remover item"].map((k) => (
-              <div key={k} className="rounded border border-border bg-card px-2 py-1 font-medium">
-                {k}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+/** Faixa de confiança logo abaixo do topo: só o que o sistema já faz hoje. */
+const confianca = [
+  {
+    icon: Cloud,
+    k: "Na nuvem, vende sem internet",
+    v: "As vendas ficam guardadas e sobem quando a conexão volta.",
+  },
+  {
+    icon: Receipt,
+    k: "NF-e, NFC-e e NFS-e",
+    v: "Emissão direto do sistema, com PDF e XML, sem taxa por nota.",
+  },
+  {
+    icon: Landmark,
+    k: "Reforma tributária",
+    v: "IBS e CBS destacados na NF-e do regime normal.",
+  },
+  {
+    icon: MessageCircle,
+    k: "Atendimento pelo WhatsApp",
+    v: `Fale com a equipe no ${WHATSAPP_LABEL}.`,
+  },
+];
+
+const duvidas = [
+  {
+    p: "Preciso de cartão de crédito para testar?",
+    r: `Não. Você cria a conta e usa o sistema por 15 dias nos planos ${NOME_DO_PLANO.loja} e ${NOME_DO_PLANO.rede}, sem informar cartão.`,
+  },
+  {
+    p: "Como meus produtos e clientes entram no sistema?",
+    r: "A implantação inclui o cadastro inicial, a importação dos produtos e o treinamento da equipe. As notas de compra também entram pelo XML, já com custo e contas a pagar.",
+  },
+  {
+    p: "Quais notas fiscais o sistema emite?",
+    r: "NF-e, NFC-e e NFS-e, com download em PDF e XML. Não cobramos taxa por nota emitida.",
+  },
+  {
+    p: "Funciona no celular?",
+    r: "Sim. O sistema abre no navegador do celular, do tablet e do computador, e pode ser instalado como aplicativo.",
+  },
+  {
+    p: "E se a internet cair no meio da venda?",
+    r: "A frente de caixa continua vendendo. As vendas ficam guardadas no aparelho e são enviadas quando a conexão volta.",
+  },
+  {
+    p: "Tenho mais de uma loja. Como funciona?",
+    r: `O plano ${NOME_DO_PLANO.rede} inclui 2 empresas, cada uma com 1 filial, com estoque e custo separados por depósito. Outras filiais entram por R$ 99 por mês cada, mais a implantação.`,
+  },
+];
 
 /** Cartão com spotlight (21st.dev): o brilho menta acompanha o cursor. Só apresentação. */
 function SpotCard({ className = "", children }: { className?: string; children: ReactNode }) {
@@ -447,8 +456,16 @@ function Landing() {
             >
               <a href="#planos">Planos</a>
             </Button>
-            <WhatsButton size="sm" className="hidden sm:inline-flex" />
-            <Button asChild size="icon" variant="outline" className="sm:hidden">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="hidden text-muted-foreground hover:text-foreground lg:inline-flex"
+            >
+              <a href="#duvidas">Dúvidas</a>
+            </Button>
+            <WhatsButton size="sm" className="hidden lg:inline-flex" />
+            <Button asChild size="icon" variant="outline" className="shrink-0 lg:hidden">
               <a
                 href={WHATSAPP}
                 target="_blank"
@@ -460,10 +477,20 @@ function Landing() {
             </Button>
             <Button
               asChild
+              variant="ghost"
+              size="sm"
+              className="px-2.5 text-foreground sm:px-3"
+            >
+              <Link to="/auth">Entrar</Link>
+            </Button>
+            <Button
+              asChild
               size="sm"
               className="shadow-sm transition-[transform,color,background-color,border-color,box-shadow] duration-150 ease-out active:scale-[0.98]"
             >
-              <Link to="/auth">Entrar</Link>
+              <Link to="/auth" search={{ aba: "criar" }}>
+                Testar grátis
+              </Link>
             </Button>
           </nav>
         </div>
@@ -478,20 +505,20 @@ function Landing() {
           aria-hidden
           className="pointer-events-none absolute inset-x-0 top-0 h-[540px] lp-glow-hero lp-aurora"
         />
-        <div className="relative mx-auto max-w-6xl px-5 pb-16 pt-16 text-center sm:px-8 sm:pb-20 sm:pt-24">
+        <div className="relative mx-auto max-w-6xl px-5 pb-16 pt-12 text-center sm:px-8 sm:pb-20 sm:pt-16">
           <span className="lp-fade inline-flex items-center gap-2 rounded-full border border-mint/30 bg-mint/10 px-3.5 py-1.5 text-xs font-semibold text-mint">
             <Sparkles className="size-3.5" /> Agora com IA no caixa e integração com iFood
           </span>
-          <h1 className="lp-lead mx-auto mt-7 max-w-4xl text-balance font-display text-4xl font-extrabold leading-[1.04] tracking-[-0.035em] min-[400px]:text-5xl sm:text-6xl lg:text-7xl">
+          <h1 className="lp-lead mx-auto mt-6 max-w-4xl text-balance font-display text-4xl font-extrabold leading-[1.06] tracking-[-0.035em] sm:text-5xl lg:text-6xl">
             Vendas, estoque e financeiro{" "}
-            <span className="text-mint">em&nbsp;um&nbsp;só&nbsp;sistema para o seu negócio</span>
+            <span className="lp-grad-text">em uma única plataforma</span>
           </h1>
-          <p className="lp-support lp-d1 mx-auto mt-6 max-w-2xl text-pretty text-base leading-relaxed text-white/65 sm:text-lg">
+          <p className="lp-support lp-d1 mx-auto mt-5 max-w-2xl text-pretty text-base leading-relaxed text-white/65 sm:text-lg">
             Loja, prestador de serviço, locadora ou restaurante: o EZRA ERP reúne caixa, estoque,
             ordens de serviço, locação, delivery, financeiro e nota fiscal. Cada empresa usa só o
             que precisa.
           </p>
-          <div className="lp-support lp-d2 mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="lp-support lp-d2 mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button
               asChild
               size="lg"
@@ -504,21 +531,35 @@ function Landing() {
             </Button>
             <WhatsButton dark className="w-full sm:w-auto" />
           </div>
-          <p className="lp-fade lp-d3 mt-6 text-xs text-white/55">
-            Sem taxa por nota emitida • Sem limite de produtos • Funciona no celular
+          <p className="lp-fade lp-d3 mt-4 text-xs text-white/60">
+            Sem cartão de crédito • Sem taxa por nota emitida • Sem limite de produtos
           </p>
-          <div className="lp-mock lp-d4 relative mx-auto mt-14 max-w-4xl sm:mt-16">
+          <div className="lp-mock lp-d4 relative mx-auto mt-10 max-w-4xl">
             <div aria-hidden className="pointer-events-none absolute -inset-8 lp-glow lp-aurora" />
-            <div className="relative rounded-2xl border border-white/10 bg-white/5 p-2 shadow-raised backdrop-blur-sm">
-              <div aria-hidden className="flex items-center gap-1.5 px-3 pb-2 pt-1.5">
-                <span className="size-2.5 rounded-full bg-white/20" />
-                <span className="size-2.5 rounded-full bg-white/20" />
-                <span className="size-2.5 rounded-full bg-mint/70" />
-              </div>
-              <MockupPdv />
-            </div>
+            <PreviaSistema />
+            <p className="relative mt-3 text-[11px] text-white/45">
+              Telas ilustrativas, com dados de exemplo.
+            </p>
           </div>
         </div>
+      </section>
+
+      <section aria-label="Por que confiar" className="border-t border-border bg-card">
+        <ul className="mx-auto grid max-w-6xl gap-x-8 gap-y-6 px-5 py-10 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">
+          {confianca.map((c) => (
+            <li key={c.k} className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mint/15 text-brand">
+                <c.icon className="size-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-display text-sm font-semibold">{c.k}</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+                  {c.v}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section id="segmentos" className="scroll-mt-16 border-t border-border">
@@ -578,7 +619,7 @@ function Landing() {
             </div>
             <div
               key={seg.id}
-              className="lp-swap panel grid content-start gap-8 rounded-3xl p-6 sm:p-10 md:grid-cols-[1.1fr_1fr] md:gap-10"
+              className="lp-swap panel grid content-start gap-8 rounded-3xl p-6 sm:p-10 xl:grid-cols-2 xl:gap-10"
             >
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-strong">
@@ -590,6 +631,16 @@ function Landing() {
                 <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
                   Para: {paraTexto(seg.publicos)}.
                 </p>
+                <ul className="mt-6 space-y-3">
+                  {seg.itens.map((i) => (
+                    <li key={i} className="flex items-start gap-3 text-sm leading-relaxed">
+                      <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-mint/15">
+                        <Check className="size-3 text-brand" />
+                      </span>
+                      {i}
+                    </li>
+                  ))}
+                </ul>
                 <Button
                   asChild
                   className="group mt-7 shadow-sm transition-[transform,color,background-color,border-color,box-shadow] duration-150 ease-out active:scale-[0.98]"
@@ -600,16 +651,9 @@ function Landing() {
                   </a>
                 </Button>
               </div>
-              <ul className="space-y-3.5">
-                {seg.itens.map((i) => (
-                  <li key={i} className="flex items-start gap-3 text-sm leading-relaxed">
-                    <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-mint/15">
-                      <Check className="size-3 text-brand" />
-                    </span>
-                    {i}
-                  </li>
-                ))}
-              </ul>
+              <div className="w-full min-w-0 max-w-md self-center xl:max-w-none">
+                <PreviaSegmento id={seg.id} />
+              </div>
             </div>
           </div>
         </div>
@@ -871,6 +915,32 @@ function Landing() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section id="duvidas" className="scroll-mt-16 border-t border-border bg-card">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1fr_1.4fr]">
+          <div>
+            <h2 className="text-balance font-display text-3xl font-extrabold tracking-[-0.025em] sm:text-5xl">
+              Perguntas frequentes
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Não achou a sua dúvida? Chame a equipe no WhatsApp.
+            </p>
+            <WhatsButton className="mt-6" />
+          </div>
+          <Accordion type="single" collapsible className="w-full">
+            {duvidas.map((d) => (
+              <AccordionItem key={d.p} value={d.p}>
+                <AccordionTrigger className="text-left font-display text-base font-semibold">
+                  {d.p}
+                </AccordionTrigger>
+                <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
+                  {d.r}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
         </div>
       </section>
 
