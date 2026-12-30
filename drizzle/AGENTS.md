@@ -1,0 +1,1 @@
+- Tables that accept direct writes and reference other tenant tables attach the `_vinculos_do_tenant('coluna','tabela',…)` trigger (migrations 0201/0202), so a row can never point at another account's record; RLS alone only checks the row's own tenant_id.
