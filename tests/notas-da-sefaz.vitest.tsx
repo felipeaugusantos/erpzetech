@@ -43,6 +43,7 @@ async function montar(
   parcial: Omit<FonteSefaz, "xml"> & Partial<FonteSefaz>,
   podeBuscar = true,
   cienciaPorChave?: (chave: string) => void,
+  importarXml?: (nota: ReturnType<typeof nota>) => void,
 ) {
   const fonte: FonteSefaz = { xml: async () => "<nfeProc/>", ...parcial };
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -55,6 +56,7 @@ async function montar(
           fonte={fonte}
           podeBuscar={podeBuscar}
           cienciaPorChave={cienciaPorChave}
+          importarXml={importarXml}
           acoes={(n) => (
             <span>{`acoes-${n.emitente}${n.manifestacao ? "-ja-" + n.manifestacao : ""}`}</span>
           )}
@@ -227,4 +229,22 @@ it("no 137 oferece dar ciência na chave digitada; em outra recusa não", async 
       expect(ciencia).toHaveBeenCalledWith("1".repeat(44));
     }
   }
+});
+
+it("oferece Importar XML apenas na nota completa não cancelada para quem pode buscar", async () => {
+  const importar = vi.fn();
+  const r = await montar({ listar: async () => lista(), buscar: vi.fn() }, true, undefined, importar);
+  const btns = botoes(r, "Importar XML");
+  expect(btns).toHaveLength(1);
+  await act(async () => btns[0]!.props.onClick());
+  expect(importar).toHaveBeenCalledTimes(1);
+  expect(importar.mock.calls[0]?.[0]?.chave).toBe("2".repeat(44));
+
+  const semPermissao = await montar(
+    { listar: async () => lista(), buscar: vi.fn() },
+    false,
+    undefined,
+    importar,
+  );
+  expect(botoes(semPermissao, "Importar XML")).toHaveLength(0);
 });

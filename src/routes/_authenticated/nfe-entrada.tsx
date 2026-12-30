@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -24,6 +24,7 @@ import { EmptyState, PageHeader, StatCard } from "@/components/app/PageHeader";
 import { DetalhesNotaEntrada, textoComposicao } from "@/components/app/DetalhesNotaEntrada";
 import { creditoPotencialDaCompra, textoCreditoIbsCbs } from "@/lib/credito-ibs-cbs";
 import { guardarXmlDeEntrada } from "@/lib/compra-xml";
+import { xmlDaSefaz } from "@/lib/distribuicao.functions";
 import { custosEntrada, impostosRecuperaveis, lerXmlNfe, type NfeXmlLida } from "@/lib/nfe-xml";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -47,8 +48,23 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+type BuscaEntrada = {
+  chave?: string;
+  cnpj?: string;
+  ambiente?: "producao" | "homologacao";
+};
+
 export const Route = createFileRoute("/_authenticated/nfe-entrada")({
   staticData: { sitemap: false },
+  validateSearch: (search: Record<string, unknown>): BuscaEntrada => {
+    const res: BuscaEntrada = {};
+    if (typeof search["chave"] === "string" && search["chave"]) res.chave = search["chave"];
+    if (typeof search["cnpj"] === "string" && search["cnpj"]) res.cnpj = search["cnpj"];
+    if (search["ambiente"] === "producao" || search["ambiente"] === "homologacao") {
+      res.ambiente = search["ambiente"];
+    }
+    return res;
+  },
   head: () => ({
     meta: [
       { title: "Importar XML da nota de entrada — EZRA ERP" },
@@ -123,10 +139,13 @@ function normaliza(v: string | null | undefined) {
 
 function NfeEntrada() {
   const navigate = useNavigate();
+  const search = Route.useSearch();
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   // Chamada de importação em andamento: dá para abandonar uma que travou e seguir com outra nota.
   const envio = useRef<AbortController | null>(null);
+  const chaveCarregada = useRef<string | null>(null);
+  const [carregandoSefaz, setCarregandoSefaz] = useState(false);
 
   const [lida, setLida] = useState<NfeXmlLida | null>(null);
   // compra que já recebeu esta nota (mesma chave, ou mesmo número, série e fornecedor)
@@ -248,6 +267,39 @@ function NfeEntrada() {
     setDuplicada((data as { compra_id: string; numero: number } | null) ?? null);
   }
 
+  function aplicarNotaLida(parsed: NfeXmlLida, xml: string | null, nomeArquivo: string) {
+    if (parsed.itens.length === 0) {
+      toast.error("O XML não tem itens de produto.");
+      return;
+    }
+    setLida(parsed);
+    setXmlOriginal(xml);
+    setArquivo(nomeArquivo);
+    setDuplicada(null);
+    void conferirDuplicada(parsed);
+    const inicial: Record<number, string> = {};
+    parsed.itens.forEach((item) => {
+      inicial[item.seq] = casarProduto(item);
+    });
+    setMapa(inicial);
+    // tira com o tamanho na descrição já vem com a grade preenchida
+    const gradesIniciais: Record<number, GradeEntrada> = {};
+    parsed.itens.forEach((item) => {
+      const t = ehTira(item.descricao) ? tamanhoNaDescricao(item.descricao) : null;
+      if (t) gradesIniciais[item.seq] = [{ tamanho: t, quantidade: item.quantidade }];
+    });
+    setGrades(gradesIniciais);
+    setQtdFisica({});
+    setFatores({});
+    setExtras([]);
+    setValorReal("");
+    setParcelas(String(parsed.nota.parcelas));
+    setVencimento(parsed.nota.primeiro_vencimento ?? "");
+    if (!depositoId && (depositos ?? []).length > 0) {
+      setDepositoId(depositos?.[0]?.id ?? "");
+    }
+  }
+
   async function aoEscolherArquivo(file: File) {
     abandonarEnvio();
     try {
@@ -269,40 +321,43 @@ function NfeEntrada() {
         xml = await file.text();
         parsed = lerXmlNfe(xml);
       }
-      if (parsed.itens.length === 0) {
-        toast.error("O XML não tem itens de produto.");
-        return;
-      }
-      setLida(parsed);
-      setXmlOriginal(xml);
-      setArquivo(file.name);
-      setDuplicada(null);
-      void conferirDuplicada(parsed);
-      const inicial: Record<number, string> = {};
-      parsed.itens.forEach((item) => {
-        inicial[item.seq] = casarProduto(item);
-      });
-      setMapa(inicial);
-      // tira com o tamanho na descrição já vem com a grade preenchida
-      const gradesIniciais: Record<number, GradeEntrada> = {};
-      parsed.itens.forEach((item) => {
-        const t = ehTira(item.descricao) ? tamanhoNaDescricao(item.descricao) : null;
-        if (t) gradesIniciais[item.seq] = [{ tamanho: t, quantidade: item.quantidade }];
-      });
-      setGrades(gradesIniciais);
-      setQtdFisica({});
-      setFatores({});
-      setExtras([]);
-      setValorReal("");
-      setParcelas(String(parsed.nota.parcelas));
-      setVencimento(parsed.nota.primeiro_vencimento ?? "");
-      if (!depositoId && (depositos ?? []).length > 0) {
-        setDepositoId(depositos?.[0]?.id ?? "");
-      }
+      aplicarNotaLida(parsed, xml, file.name);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível ler o arquivo.");
     }
   }
+
+  const prontoParaCasar =
+    depositos !== undefined && produtos !== undefined && vinculos !== undefined;
+
+  useEffect(() => {
+    const { chave, cnpj, ambiente } = search;
+    if (!chave || !cnpj || !prontoParaCasar) return;
+    if (chaveCarregada.current === chave) return;
+    chaveCarregada.current = chave;
+    let ativo = true;
+    setCarregandoSefaz(true);
+    void (async () => {
+      try {
+        const { xml } = await xmlDaSefaz({
+          data: { cnpj, ambiente: ambiente ?? "producao", chave },
+        });
+        if (!ativo) return;
+        const parsed = lerXmlNfe(xml);
+        aplicarNotaLida(parsed, xml, `NFe${chave}.xml`);
+      } catch (e) {
+        if (!ativo) return;
+        toast.error(
+          e instanceof Error ? e.message : "Não foi possível carregar o XML da Sefaz.",
+        );
+      } finally {
+        if (ativo) setCarregandoSefaz(false);
+      }
+    })();
+    return () => {
+      ativo = false;
+    };
+  }, [search.chave, search.cnpj, search.ambiente, prontoParaCasar]);
 
   const regime =
     (
@@ -585,15 +640,22 @@ function NfeEntrada() {
       />
 
       {!lida ? (
-        <EmptyState
-          title="Nenhuma nota carregada"
-          description="Selecione o arquivo XML enviado pelo fornecedor. O sistema identifica o fornecedor pelo CNPJ, casa os produtos pelo código ou código de barras e cadastra os que ainda não existem."
-          action={
-            <Button onClick={() => inputRef.current?.click()}>
-              <FileUp className="size-4" /> Escolher arquivo XML
-            </Button>
-          }
-        />
+        carregandoSefaz ? (
+          <EmptyState
+            title="Carregando XML da Sefaz…"
+            description="Lendo os produtos, impostos e parcelas da nota fiscal recebida."
+          />
+        ) : (
+          <EmptyState
+            title="Nenhuma nota carregada"
+            description="Selecione o arquivo XML enviado pelo fornecedor. O sistema identifica o fornecedor pelo CNPJ, casa os produtos pelo código ou código de barras e cadastra os que ainda não existem."
+            action={
+              <Button onClick={() => inputRef.current?.click()}>
+                <FileUp className="size-4" /> Escolher arquivo XML
+              </Button>
+            }
+          />
+        )
       ) : (
         <>
           {duplicada && (

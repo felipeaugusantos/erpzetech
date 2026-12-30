@@ -64,12 +64,14 @@ export function NotasDaSefaz({
   podeBuscar,
   acoes,
   cienciaPorChave,
+  importarXml,
 }: {
   chave: string;
   fonte: FonteSefaz;
   podeBuscar: boolean;
   acoes: (nota: NotaDaSefaz) => ReactNode;
   cienciaPorChave?: (chave: string) => void;
+  importarXml?: (nota: NotaDaSefaz) => void;
 }) {
   const qc = useQueryClient();
   const [pagina, setPagina] = useState(0);
@@ -234,6 +236,11 @@ export function NotasDaSefaz({
                         {formato.toUpperCase()}
                       </Button>
                     ))}
+                  {!n.resumo && podeBuscar && importarXml && (
+                    <Button size="sm" variant="secondary" onClick={() => importarXml(n)}>
+                      Importar XML
+                    </Button>
+                  )}
                   {/* o esquema do evento só aceita chave numérica (CNPJ alfanumérico ainda não) */}
                   {/^\d{44}$/.test(n.chave) ? (
                     acoes(n)

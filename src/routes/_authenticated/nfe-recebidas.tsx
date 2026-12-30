@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Search, RefreshCw } from "lucide-react";
@@ -93,6 +93,7 @@ type Nota = {
 };
 
 function NotasRecebidas() {
+  const navigate = useNavigate();
   const { data: sessao } = useSessionData();
   const podeConfigurar = PAPEIS_CONFIG_RECEBIDAS.some((p) => sessao?.roles.includes(p));
   const qc = useQueryClient();
@@ -320,6 +321,12 @@ function NotasRecebidas() {
               xml: async (chave) => (await xmlDaSefaz({ data: { cnpj, ambiente, chave } })).xml,
             }}
             acoes={botoesManifestacao}
+            importarXml={(nota) =>
+              void navigate({
+                to: "/nfe-entrada",
+                search: { chave: nota.chave, cnpj, ambiente },
+              })
+            }
             cienciaPorChave={(chave) => {
               setJustificativa("");
               const nota = { chave, emitente: "", emitenteCnpj: "", emissao: null, valor: NaN };
