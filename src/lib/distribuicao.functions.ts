@@ -157,6 +157,10 @@ export const buscarChaveNaSefaz = createServerFn({ method: "POST" })
         });
         if (error) throw new Error("Não foi possível gravar a nota recebida.");
       },
+      pausar: async () => {
+        const { error } = await supabaseAdmin.rpc("nfe_dist_pausar", chave);
+        if (error) console.error("nfe_dist_pausar:", error.message);
+      },
     });
   });
 

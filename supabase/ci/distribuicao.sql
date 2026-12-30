@@ -160,6 +160,12 @@ BEGIN
   UPDATE nfe_dist_estado SET chave_janela = now() - interval '61 minutes' WHERE tenant_id = ta;
   PERFORM ci.exige(nfe_dist_reservar_chave(ta, cnpj, 'producao'), 'depois de 1 hora volta');
   PERFORM ci.exige(nfe_dist_reservar_chave(tb, cnpj, 'homologacao'), 'primeira consulta cria o estado');
+  -- 656 numa consulta pela chave: espera de 1 hora nas duas buscas, sem mexer na numeração
+  PERFORM ci.deve_falhar(adm, format($c$SELECT nfe_dist_pausar(%L, %L, 'producao')$c$, ta, cnpj), 'pausa por usuário');
+  UPDATE nfe_dist_estado SET chave_janela = NULL, bloqueado_ate = NULL WHERE tenant_id = ta;
+  PERFORM nfe_dist_pausar(ta, cnpj, 'producao');
+  PERFORM ci.exige(NOT nfe_dist_reservar_chave(ta, cnpj, 'producao'), '656 para a consulta por chave');
+  PERFORM ci.exige((SELECT bloqueado_ate > now() + interval '59 minutes' AND ult_nsu = '000000000000006' FROM nfe_dist_estado WHERE tenant_id = ta), '656 espera 1 hora sem mexer na numeração');
   RAISE NOTICE 'distribuicao: tudo ok';
 END $$;
 ROLLBACK;

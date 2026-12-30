@@ -18,6 +18,17 @@ END $$;
 REVOKE ALL ON FUNCTION public.nfe_dist_reservar_chave(uuid, text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.nfe_dist_reservar_chave(uuid, text, text) TO service_role;
 
+-- A Sefaz recusou por excesso (656): espera 1 hora nas duas buscas do CNPJ, sem mexer na numeração.
+CREATE OR REPLACE FUNCTION public.nfe_dist_pausar(p_tenant uuid, p_cnpj text, p_ambiente text)
+RETURNS void LANGUAGE sql SET search_path = public AS $$
+  UPDATE public.nfe_dist_estado SET
+    chave_janela = now(), chave_consultas = 20,
+    bloqueado_ate = greatest(bloqueado_ate, now() + interval '1 hour')
+   WHERE tenant_id = p_tenant AND cnpj = p_cnpj AND ambiente = p_ambiente
+$$;
+REVOKE ALL ON FUNCTION public.nfe_dist_pausar(uuid, text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.nfe_dist_pausar(uuid, text, text) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.nfe_dist_gravar(
   p_tenant uuid, p_cnpj text, p_ambiente text, p_documentos jsonb, p_ult_nsu text, p_max_nsu text)
 RETURNS void LANGUAGE plpgsql SET search_path = public AS $$

@@ -183,6 +183,7 @@ function porChave(resposta: RespostaDist, liberado = true) {
     reservar: async () => liberado,
     enviar: async () => (enviados++, resposta),
     gravar: async (docs: DocumentoDist[]) => void gravados.push(docs),
+    pausar: async () => {},
   };
   return { deps, gravados, enviados: () => enviados };
 }
@@ -210,4 +211,16 @@ test("pela chave: passado o limite por hora, nem consulta a Sefaz", async () => 
   const r = await buscarPelaChave(c.deps);
   assert.deepEqual([r.encontrada, c.enviados()], [false, 0]);
   assert.match(r.mensagem, /20 consultas/);
+});
+
+test("pela chave: o 656 guarda a espera de 1 hora; outras recusas não", async () => {
+  for (const [cStat, esperas] of [
+    ["656", 1],
+    ["632", 0],
+  ] as const) {
+    let pausas = 0;
+    const c = porChave(resp(cStat, null, 0));
+    await buscarPelaChave({ ...c.deps, pausar: async () => void pausas++ });
+    assert.equal(pausas, esperas, cStat);
+  }
 });

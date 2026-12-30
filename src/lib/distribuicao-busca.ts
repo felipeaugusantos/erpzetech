@@ -89,14 +89,18 @@ export async function buscarPelaChave(d: {
   reservar: () => Promise<boolean>;
   enviar: () => Promise<RespostaDist>;
   gravar: (docs: DocumentoDist[]) => Promise<void>;
+  /** a Sefaz recusou por excesso: nenhuma consulta do CNPJ pela próxima hora */
+  pausar: () => Promise<void>;
 }): Promise<ResultadoChave> {
   if (!(await d.reservar())) {
     return {
       encontrada: false,
-      mensagem: "A Sefaz permite 20 consultas por chave a cada hora. Tente mais tarde.",
+      mensagem:
+        "A Sefaz permite 20 consultas por chave a cada hora e, quando recusa por excesso, pede 1 hora de espera. Tente mais tarde.",
     };
   }
   const r = await d.enviar();
+  if (r.cStat === "656") await d.pausar();
   const docs = r.documentos.filter((doc) => doc.chave === d.chave);
   if (!docs.length) {
     return { encontrada: false, mensagem: `A Sefaz não entregou a nota (${r.cStat}): ${r.motivo}` };
