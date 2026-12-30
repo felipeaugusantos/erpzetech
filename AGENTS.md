@@ -49,3 +49,10 @@
 - Resumo do histórico com IA (clínica): só veterinário e só empresa em `CLINICA_IA_EMPRESAS_LIBERADAS` (vazia = ninguém); lê por `clinica_historico`, envia só dado clínico do animal (`textoDoHistorico`: nunca tutor, nome do pet, microchip, foto nem veterinário), mostra como rascunho que não é gravado e a IA não diagnostica, não sugere tratamento/dose nem interpreta valores. Guia em docs/clinica-resumo-ia.md.
 - Key the entire clinical patient record by pet ID so switching patients remounts all drafts and mutation observers, including cached records and late AI responses.
 - Run mounted React lifecycle regressions in `tests/**/*.vitest.tsx` with Vitest and a matching React test renderer; keep existing Node tests separate to preserve their runner.
+
+
+## Skills de IA locais (piloto)
+
+- Consulte `docs/ai-skills.md` para seleção, versões e limites. O contexto comercial público em rascunho está em `.agents/product-marketing.md`.
+- Use as metodologias locais apenas no escopo autorizado; não instale integrações, hooks ou agentes adicionais sem aprovação. Referências `superpowers:<nome>` neste piloto apontam para a skill local `<nome>`, não para plugin global.
+- Não publique dados internos neste repositório público, não execute exemplos auxiliares automaticamente e não altere produção ou comunicação externa sem autorização específica. TDD não autoriza apagar trabalho preexistente nem reescrever histórico. Use os scripts e testes reais do ERP; reporte verificações não executadas explicitamente.
