@@ -21025,6 +21025,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      nfe_dist_reservar_chave: {
+        Args: { p_ambiente: string; p_cnpj: string; p_tenant: string }
+        Returns: boolean
+      }
       nfe_dist_reservar: {
         Args: { p_ambiente: string; p_cnpj: string; p_tenant: string }
         Returns: {

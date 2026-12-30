@@ -80,6 +80,31 @@ export async function rodarBusca(d: {
   return { novos, bloqueadoAte, mensagem };
 }
 
+export type ResultadoChave = { encontrada: boolean; mensagem: string };
+
+/** Consulta de uma nota pela chave. Não usa nem altera a numeração (NSU). */
+export async function buscarPelaChave(d: {
+  chave: string;
+  /** falso: já foram as 20 consultas da hora */
+  reservar: () => Promise<boolean>;
+  enviar: () => Promise<RespostaDist>;
+  gravar: (docs: DocumentoDist[]) => Promise<void>;
+}): Promise<ResultadoChave> {
+  if (!(await d.reservar())) {
+    return {
+      encontrada: false,
+      mensagem: "A Sefaz permite 20 consultas por chave a cada hora. Tente mais tarde.",
+    };
+  }
+  const r = await d.enviar();
+  const docs = r.documentos.filter((doc) => doc.chave === d.chave);
+  if (!docs.length) {
+    return { encontrada: false, mensagem: `A Sefaz não entregou a nota (${r.cStat}): ${r.motivo}` };
+  }
+  await d.gravar(docs);
+  return { encontrada: true, mensagem: "Nota recebida da Sefaz." };
+}
+
 /**
  * Duas consultas do mesmo CNPJ disputam o NSU e levam ao bloqueio 656: antes de consultar direto na Sefaz,
  * desliga a busca e a ciência automáticas do emissor. Se não der para confirmar, a consulta não acontece.

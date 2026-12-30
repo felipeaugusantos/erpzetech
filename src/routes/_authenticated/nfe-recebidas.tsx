@@ -46,7 +46,12 @@ import {
   painelNotasRecebidas,
   salvarConfigNotasRecebidas,
 } from "@/lib/nfe-recebidas.functions";
-import { buscarNaSefaz, listarDaSefaz, xmlDaSefaz } from "@/lib/distribuicao.functions";
+import {
+  buscarChaveNaSefaz,
+  buscarNaSefaz,
+  listarDaSefaz,
+  xmlDaSefaz,
+} from "@/lib/distribuicao.functions";
 import {
   PAPEIS_CONFIG_RECEBIDAS,
   PAPEIS_MANIFESTACAO,
@@ -310,6 +315,8 @@ function NotasRecebidas() {
             fonte={{
               listar: (p) => listarDaSefaz({ data: { cnpj, ambiente, pagina: p } }),
               buscar: () => buscarNaSefaz({ data: { cnpj, ambiente } }),
+              porChave: (chaveAcesso) =>
+                buscarChaveNaSefaz({ data: { cnpj, ambiente, chaveAcesso } }),
               xml: async (chave) => (await xmlDaSefaz({ data: { cnpj, ambiente, chave } })).xml,
             }}
             acoes={botoesManifestacao}

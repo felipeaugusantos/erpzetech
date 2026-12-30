@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 
-import { lerRetDist, montarDistNsu } from "../src/lib/distribuicao-dfe.ts";
+import { lerRetDist, montarConsChave, montarDistNsu } from "../src/lib/distribuicao-dfe.ts";
 
 const chave = "35261211222333000181550010000000101000000017";
 const NS = 'xmlns="http://www.portalfiscal.inf.br/nfe"';
@@ -114,4 +114,15 @@ test("resumo de nota cancelada (cSitNFe 3) já vem marcado", async () => {
   const xml = resumo.replace("<cSitNFe>1</cSitNFe>", "<cSitNFe>3</cSitNFe>");
   const r = await lerRetDist(resposta("138", docZip(8, "resNFe_v1.01.xsd", xml)));
   assert.equal(r.documentos[0]?.cancelada, true);
+});
+
+test("pedido pela chave, só para NF-e (modelo 55)", () => {
+  const p = { ambiente: "producao" as const, cUF: "35", cnpj: "11222333000181", chave };
+  assert.equal(
+    montarConsChave(p),
+    `<distDFeInt ${NS} versao="1.01"><tpAmb>1</tpAmb><cUFAutor>35</cUFAutor><CNPJ>11222333000181</CNPJ><consChNFe><chNFe>${chave}</chNFe></consChNFe></distDFeInt>`,
+  );
+  const nfce = chave.slice(0, 20) + "65" + chave.slice(22);
+  for (const ruim of ["123", `${chave}<x>`, nfce])
+    assert.throws(() => montarConsChave({ ...p, chave: ruim }), /chave/i);
 });

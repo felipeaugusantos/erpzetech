@@ -49,6 +49,12 @@ Ao voltar, a busca automática do emissor fica desligada: religue na tela se qui
 - A manifestação em produção é um ato fiscal de verdade. O serviço da VPS precisa ser atualizado (`pull` e
   reinício, como acima) antes do primeiro envio.
 
+## Buscar pela chave
+
+Traz uma nota específica (NF-e, modelo 55) pelos 44 números do DANFE, sem mexer na numeração da busca normal.
+A Sefaz permite 20 consultas por hora. Quando ela não entrega, a tela mostra o código e o motivo dela. Exige a
+migração `20270208000000_nfe_distribuicao_chave.sql`.
+
 ## Aviso "documentos não foram recebidos aqui"
 
 Na rejeição 656 a Sefaz informa o NSU da última consulta do CNPJ. Se ele estiver à frente do nosso (outro programa

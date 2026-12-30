@@ -167,3 +167,29 @@ it("chave com letras (CNPJ alfanumérico) manda manifestar pelo portal", async (
   expect(texto(r)).toContain("portal da Sefaz");
   expect(texto(r)).not.toContain("acoes-Fornecedor 1");
 });
+
+it("busca pela chave colada com espaços e mostra a resposta quando a Sefaz não entrega", async () => {
+  const porChave = vi.fn(async () => ({
+    encontrada: false,
+    mensagem: "A Sefaz não entregou (632)",
+  }));
+  const r = await montar({ listar: async () => lista(), buscar: vi.fn(), porChave });
+  const campo = r.root.find((n) => n.type === "input");
+  const form = r.root.find((n) => n.type === "form");
+  const enviar = () => act(async () => form.props.onSubmit({ preventDefault: () => {} }));
+  await act(async () => campo.props.onChange({ target: { value: "3526 1200" } }));
+  await enviar();
+  await esperar();
+  expect(porChave).not.toHaveBeenCalled();
+  expect(texto(r)).toContain("44 números");
+  await act(async () => campo.props.onChange({ target: { value: "1111 ".repeat(11) } }));
+  await enviar();
+  await esperar();
+  expect(porChave).toHaveBeenCalledWith("1".repeat(44));
+  expect(texto(r)).toContain("A Sefaz não entregou (632)");
+});
+
+it("quem não pode buscar não vê o campo da chave", async () => {
+  const r = await montar({ listar: async () => lista(), buscar: vi.fn() }, false);
+  expect(r.root.findAll((n) => n.type === "input")).toHaveLength(0);
+});

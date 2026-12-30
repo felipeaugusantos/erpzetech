@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- cliente Supabase sem tipos e retorno do emissor */
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/lib/auth-sem-contador";
-import { desligarBuscaDoEmissor, rodarBusca } from "./distribuicao-busca.ts";
-import { lerRetDist, montarDistNsu } from "./distribuicao-dfe.ts";
+import { buscarPelaChave, desligarBuscaDoEmissor, rodarBusca } from "./distribuicao-busca.ts";
+import { lerRetDist, montarConsChave, montarDistNsu } from "./distribuicao-dfe.ts";
 import { empresasDaPessoa, exigirPapel, usaConsultaDireta } from "./nfe-recebidas-escopo.ts";
 import {
   PAPEIS_MANIFESTACAO,
@@ -36,48 +36,66 @@ async function empresaLigada(supabase: any, userId: string, cnpjPedido: string) 
   return { tenantId, cnpj, empresa };
 }
 
+/** Permissão, certificado e emissor desligado: o que toda consulta à Sefaz precisa antes de sair. */
+async function prepararConsulta(context: unknown, data: ReturnType<typeof entrada>) {
+  const { supabase, userId } = context as Ctx;
+  await exigirPapel(
+    supabase,
+    userId,
+    PAPEIS_MANIFESTACAO,
+    "Somente administrador, gestor ou financeiro pode buscar notas na Sefaz.",
+  );
+  const { tenantId, cnpj, empresa } = await empresaLigada(supabase, userId, data.cnpj);
+  const { acbr, CODIGO_UF } = await import("./acbr.server");
+  const { certificadoDoCnpj } = await import("./certificado-da-empresa.server");
+  const { enviarSefaz } = await import("./sefaz-relay.server");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+  const cUF = CODIGO_UF[String(empresa.estado ?? "").toUpperCase()];
+  if (!cUF) throw new Error("Informe a UF no cadastro da empresa.");
+
+  const certificado = await certificadoDoCnpj(tenantId, empresa.id, cnpj);
+
+  const caminho = `/empresas/${cnpj}/distnfe`;
+  await desligarBuscaDoEmissor({
+    configurado: Boolean(process.env["ACBR_CLIENT_ID"] && process.env["ACBR_CLIENT_SECRET"]),
+    ler: async () => {
+      const r = await acbr<any>(data.ambiente, caminho);
+      return {
+        distribuicao_automatica: r?.distribuicao_automatica === true,
+        distribuicao_intervalo_horas: Number(r?.distribuicao_intervalo_horas ?? 24),
+        ciencia_automatica: r?.ciencia_automatica === true,
+      };
+    },
+    desligar: async (config) => {
+      await acbr(data.ambiente, caminho, {
+        method: "PUT",
+        body: { ...config, ambiente: data.ambiente },
+      });
+    },
+  });
+
+  const xmlDe = (xml: string) =>
+    enviarSefaz({
+      uf: "AN",
+      ambiente: data.ambiente,
+      servico: "distribuicao",
+      xml,
+      ...certificado,
+    }).then((r) => lerRetDist(r.corpo));
+  return {
+    supabaseAdmin,
+    enviar: xmlDe,
+    pedido: { ambiente: data.ambiente, cUF: String(cUF), cnpj },
+    chave: { p_tenant: tenantId, p_cnpj: cnpj, p_ambiente: data.ambiente },
+  };
+}
+
 export const buscarNaSefaz = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(entrada)
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context as unknown as Ctx;
-    await exigirPapel(
-      supabase,
-      userId,
-      PAPEIS_MANIFESTACAO,
-      "Somente administrador, gestor ou financeiro pode buscar notas na Sefaz.",
-    );
-    const { tenantId, cnpj, empresa } = await empresaLigada(supabase, userId, data.cnpj);
-    const { acbr, CODIGO_UF } = await import("./acbr.server");
-    const { certificadoDoCnpj } = await import("./certificado-da-empresa.server");
-    const { enviarSefaz } = await import("./sefaz-relay.server");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    const cUF = CODIGO_UF[String(empresa.estado ?? "").toUpperCase()];
-    if (!cUF) throw new Error("Informe a UF no cadastro da empresa.");
-
-    const certificado = await certificadoDoCnpj(tenantId, empresa.id, cnpj);
-
-    const caminho = `/empresas/${cnpj}/distnfe`;
-    await desligarBuscaDoEmissor({
-      configurado: Boolean(process.env["ACBR_CLIENT_ID"] && process.env["ACBR_CLIENT_SECRET"]),
-      ler: async () => {
-        const r = await acbr<any>(data.ambiente, caminho);
-        return {
-          distribuicao_automatica: r?.distribuicao_automatica === true,
-          distribuicao_intervalo_horas: Number(r?.distribuicao_intervalo_horas ?? 24),
-          ciencia_automatica: r?.ciencia_automatica === true,
-        };
-      },
-      desligar: async (config) => {
-        await acbr(data.ambiente, caminho, {
-          method: "PUT",
-          body: { ...config, ambiente: data.ambiente },
-        });
-      },
-    });
-
-    const chave = { p_tenant: tenantId, p_cnpj: cnpj, p_ambiente: data.ambiente };
+    const { supabaseAdmin, enviar, pedido, chave } = await prepararConsulta(context, data);
     return rodarBusca({
       reservar: async () => {
         const { data: linhas, error } = await supabaseAdmin.rpc("nfe_dist_reservar", chave);
@@ -90,16 +108,7 @@ export const buscarNaSefaz = createServerFn({ method: "POST" })
           nsuRecusado: l.nsu_recusado,
         };
       },
-      enviar: async (ultNsu) => {
-        const r = await enviarSefaz({
-          uf: "AN",
-          ambiente: data.ambiente,
-          servico: "distribuicao",
-          xml: montarDistNsu({ ambiente: data.ambiente, cUF: String(cUF), cnpj, ultNsu }),
-          ...certificado,
-        });
-        return lerRetDist(r.corpo);
-      },
+      enviar: (ultNsu) => enviar(montarDistNsu({ ...pedido, ultNsu })),
       gravar: async (docs, ultNsu, maxNsu) => {
         const { error } = await supabaseAdmin.rpc("nfe_dist_gravar", {
           ...chave,
@@ -119,6 +128,35 @@ export const buscarNaSefaz = createServerFn({ method: "POST" })
         if (error) console.error("nfe_dist_encerrar:", error.message);
       },
       agora: () => new Date(),
+    });
+  });
+
+export const buscarChaveNaSefaz = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { cnpj: string; ambiente?: string; chaveAcesso: string }) => ({
+    ...entrada(input),
+    chaveAcesso: String(input?.chaveAcesso ?? "").replace(/\s/g, ""),
+  }))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin, enviar, pedido, chave } = await prepararConsulta(context, data);
+    const xml = montarConsChave({ ...pedido, chave: data.chaveAcesso });
+    return buscarPelaChave({
+      chave: data.chaveAcesso,
+      reservar: async () => {
+        const { data: liberado, error } = await supabaseAdmin.rpc("nfe_dist_reservar_chave", chave);
+        if (error) throw new Error("Não foi possível iniciar a consulta.");
+        return liberado === true;
+      },
+      enviar: () => enviar(xml),
+      gravar: async (docs) => {
+        const { error } = await supabaseAdmin.rpc("nfe_dist_gravar", {
+          ...chave,
+          p_documentos: docs,
+          p_ult_nsu: null as unknown as string,
+          p_max_nsu: null as unknown as string,
+        });
+        if (error) throw new Error("Não foi possível gravar a nota recebida.");
+      },
     });
   });
 
