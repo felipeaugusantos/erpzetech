@@ -1450,6 +1450,13 @@
       "when": 1798642566578,
       "tag": "0206_pedido_sinal_adiantamento",
       "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1798651327808,
+      "tag": "0207_pedido_cobranca_sem_duplicar",
+      "breakpoints": true
     }
   ]
 }

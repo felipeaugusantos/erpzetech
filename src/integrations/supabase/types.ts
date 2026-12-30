@@ -18906,6 +18906,10 @@ export type Database = {
         Returns: undefined
       }
       _mf_soltar_reserva: { Args: { p_ordem: string }; Returns: undefined }
+      _pedido_cobranca: {
+        Args: { p_pedido_id: string }
+        Returns: Record<string, unknown>
+      }
       _pet_cobertura: {
         Args: { p_agendamento_id: string }
         Returns: {

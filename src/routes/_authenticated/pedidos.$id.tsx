@@ -76,6 +76,8 @@ import { planejadoPorItem, saldoItem, validaSaida } from "@/lib/saldo-pedido";
 import {
   erroDoSinal,
   resumoFinanceiroPedido,
+  recebidoNoCaixa,
+  erroDoRecebimento,
   valorDigitado,
   valorDoAtalhoSinal,
 } from "@/lib/pedido-sinal";
@@ -398,7 +400,7 @@ function PedidoDetalhe() {
     queryKey: ["pedido-financeiro", id, clienteRel?.id ?? ""],
     enabled: !!pedido,
     queryFn: async () => {
-      const [contas, doCliente] = await Promise.all([
+      const [contas, doCliente, caixa] = await Promise.all([
         supabase
           .from("contas_receber")
           .select("id, numero, parcela, parcelas, vencimento, valor, valor_recebido, situacao, sinal")
@@ -413,15 +415,21 @@ function PedidoDetalhe() {
           : Promise.resolve({
               data: [] as { valor: number; valor_recebido: number; vencimento: string }[],
             }),
+        // o que entrou direto no caixa pelo pedido (à vista sem parcela, venda de balcão)
+        supabase.from("caixa_movimentos").select("tipo, valor").eq("pedido_id", id),
       ]);
       const abertas = doCliente.data ?? [];
       const usado = abertas.reduce((s, c) => s + Number(c.valor) - Number(c.valor_recebido), 0);
-      return { contas: contas.data ?? [], usado };
+      return { contas: contas.data ?? [], usado, caixa: recebidoNoCaixa(caixa.data ?? []) };
     },
   });
 
   const contasPedido = financeiro?.contas ?? [];
-  const resumoFin = resumoFinanceiroPedido(Number(pedido?.total ?? 0), contasPedido);
+  const resumoFin = resumoFinanceiroPedido(
+    Number(pedido?.total ?? 0),
+    contasPedido,
+    financeiro?.caixa ?? 0,
+  );
   const limiteCliente = Number(clienteRel?.limite_credito ?? 0);
   const usadoCliente = financeiro?.usado ?? 0;
   const disponivelCliente = limiteCliente - usadoCliente;
@@ -493,8 +501,14 @@ function PedidoDetalhe() {
   /** Checkout: recebe o valor, baixa as parcelas abertas ou lança direto no caixa. */
   const checkout = useMutation({
     mutationFn: async () => {
-      const valor = Number(checkoutValor.replace(",", ".")) || 0;
-      if (valor <= 0) throw new Error("Informe o valor recebido.");
+      const valor = valorDigitado(checkoutValor);
+      const erro = erroDoRecebimento(
+        checkoutValor,
+        resumoFin.saldo,
+        checkoutForma,
+        Math.max(1, Number(checkoutParcelas) || 1),
+      );
+      if (erro) throw new Error(erro);
       const { data, error } = await supabase.rpc("pedido_checkout", {
         p_pedido_id: id,
         p_valor: valor,
@@ -705,7 +719,8 @@ function PedidoDetalhe() {
                 </Link>
               </Button>
             )}
-            {!resumoFin.temParcelas &&
+            {!!financeiro &&
+              !resumoFin.temParcelas &&
               resumoFin.aParcelar > 0 &&
               pedido.situacao !== "cancelado" && (
                 <Button
@@ -719,21 +734,18 @@ function PedidoDetalhe() {
                   <Wallet className="mr-2 size-4" /> Receber sinal
                 </Button>
               )}
-            {!resumoFin.temParcelas &&
+            {!!financeiro &&
+              !resumoFin.temParcelas &&
               resumoFin.aParcelar > 0 &&
               pedido.situacao !== "cancelado" && (
                 <Button variant="secondary" onClick={() => setContasOpen(true)}>
                   <Wallet className="mr-2 size-4" /> Gerar contas a receber
                 </Button>
               )}
-            {pedido.situacao !== "cancelado" && (
+            {pedido.situacao !== "cancelado" && !!financeiro && resumoFin.saldo > 0 && (
               <Button
                 onClick={() => {
-                  const aberto = contasPedido.reduce(
-                    (s, c) => s + Number(c.valor) - Number(c.valor_recebido),
-                    0,
-                  );
-                  setCheckoutValor(String((aberto > 0 ? aberto : resumoFin.saldo).toFixed(2)));
+                  setCheckoutValor(resumoFin.saldo.toFixed(2));
                   setCheckoutOpen(true);
                 }}
               >
@@ -1038,6 +1050,25 @@ function PedidoDetalhe() {
             )}
           </div>
 
+          {contasPedido.length === 0 && resumoFin.recebidoCaixa > 0 && (
+            <div className="panel p-4">
+              <p className="font-display font-semibold">Pagamento do pedido</p>
+              <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                <span>
+                  Total do pedido{" "}
+                  <strong className="text-numeric">{brl(Number(pedido.total))}</strong>
+                </span>
+                <span>
+                  Recebido no caixa{" "}
+                  <strong className="text-numeric">{brl(resumoFin.recebidoCaixa)}</strong>
+                </span>
+                <span>
+                  Falta receber <strong className="text-numeric">{brl(resumoFin.saldo)}</strong>
+                </span>
+              </div>
+            </div>
+          )}
+
           {contasPedido.length > 0 && (
             <div className="panel p-4">
               <p className="font-display font-semibold">Parcelas a receber</p>
@@ -1050,6 +1081,12 @@ function PedidoDetalhe() {
                   <span>
                     Sinal recebido{" "}
                     <strong className="text-numeric">{brl(resumoFin.sinalRecebido)}</strong>
+                  </span>
+                )}
+                {resumoFin.recebidoCaixa > 0 && (
+                  <span>
+                    Recebido no caixa{" "}
+                    <strong className="text-numeric">{brl(resumoFin.recebidoCaixa)}</strong>
                   </span>
                 )}
                 <span>
