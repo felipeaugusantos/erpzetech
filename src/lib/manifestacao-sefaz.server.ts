@@ -52,6 +52,7 @@ export async function manifestarNaSefaz(p: {
       if (error) throw error;
       return data;
     },
+    aceitaForaDaLista: pedido.tipo === "210210",
     jaRegistrada: async () => {
       const { data, error } = await eventoDaChave("registrado").limit(1);
       if (error) throw new Error(error.message);

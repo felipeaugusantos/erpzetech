@@ -320,6 +320,11 @@ function NotasRecebidas() {
               xml: async (chave) => (await xmlDaSefaz({ data: { cnpj, ambiente, chave } })).xml,
             }}
             acoes={botoesManifestacao}
+            cienciaPorChave={(chave) => {
+              setJustificativa("");
+              const nota = { chave, emitente: "", emitenteCnpj: "", emissao: null, valor: NaN };
+              setAlvo({ nota, tipo: "210210" });
+            }}
           />
         </>
       )}
@@ -595,8 +600,10 @@ function NotasRecebidas() {
           <DialogHeader>
             <DialogTitle>{alvo ? EVENTOS_MANIFESTACAO[alvo.tipo] : ""}</DialogTitle>
             <DialogDescription>
-              {alvo?.nota.emitente} — {alvo ? brl(alvo.nota.valor) : ""}. Este registro vai para a
-              Sefaz e
+              {alvo?.nota.emitente
+                ? `${alvo.nota.emitente} — ${brl(alvo.nota.valor)}`
+                : `Chave ${alvo?.nota.chave}`}
+              . Este registro vai para a Sefaz e
               {exigeJustificativa || alvo?.tipo === "210200"
                 ? " não pode ser desfeito"
                 : " fica no histórico"}

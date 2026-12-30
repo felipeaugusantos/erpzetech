@@ -39,7 +39,9 @@ export type FonteSefaz = {
     mensagem: string | null;
   }>;
   buscar: () => Promise<{ novos: number; bloqueadoAte: string | null; mensagem: string }>;
-  porChave?: (chave: string) => Promise<{ encontrada: boolean; mensagem: string }>;
+  porChave?: (
+    chave: string,
+  ) => Promise<{ encontrada: boolean; mensagem: string; cStat?: string | null }>;
   xml: (chave: string) => Promise<string>;
 };
 
@@ -61,11 +63,13 @@ export function NotasDaSefaz({
   fonte,
   podeBuscar,
   acoes,
+  cienciaPorChave,
 }: {
   chave: string;
   fonte: FonteSefaz;
   podeBuscar: boolean;
   acoes: (nota: NotaDaSefaz) => ReactNode;
+  cienciaPorChave?: (chave: string) => void;
 }) {
   const qc = useQueryClient();
   const [pagina, setPagina] = useState(0);
@@ -163,7 +167,18 @@ export function NotasDaSefaz({
       {recusa && (
         <Alert variant="destructive">
           <AlertTitle>A nota não veio</AlertTitle>
-          <AlertDescription>{recusa}</AlertDescription>
+          <AlertDescription className="space-y-2">
+            <p>{recusa}</p>
+            {cienciaPorChave && porChave.data?.cStat === "137" && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => cienciaPorChave(porChave.variables!)}
+              >
+                Dar ciência nesta nota
+              </Button>
+            )}
+          </AlertDescription>
         </Alert>
       )}
 

@@ -5,6 +5,8 @@ import type { ResultadoEvento } from "./manifestacao-sefaz.ts";
 export async function enviarManifestacao(d: {
   /** a nota entre as recebidas daquela conta, CNPJ e ambiente; null se não houver */
   nota: () => Promise<{ cancelada: boolean } | null>;
+  /** ciência pela chave: a nota ainda não chegou pela distribuição; quem recusa chave alheia é a Sefaz */
+  aceitaForaDaLista?: boolean;
   /** este mesmo evento já consta registrado para a chave? */
   jaRegistrada: () => Promise<boolean>;
   /** grava como pendente (ou reaproveita a pendência do mesmo evento): se a resposta não voltar, o envio não se perde */
@@ -26,8 +28,9 @@ export async function enviarManifestacao(d: {
   tentativa: { justificativa: string | null; autor_id: string };
 }) {
   const nota = await d.nota();
-  if (!nota) throw new Error("Esta chave não está entre as notas recebidas da empresa.");
-  if (nota.cancelada) throw new Error("A nota está cancelada: não cabe manifestação.");
+  if (!nota && !d.aceitaForaDaLista)
+    throw new Error("Esta chave não está entre as notas recebidas da empresa.");
+  if (nota?.cancelada) throw new Error("A nota está cancelada: não cabe manifestação.");
   // a Sefaz não aceita repetir o evento; um registro novo pareceria ser a manifestação em vigor
   if (await d.jaRegistrada()) {
     throw new Error(

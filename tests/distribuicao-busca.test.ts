@@ -224,3 +224,8 @@ test("pela chave: o 656 guarda a espera de 1 hora; outras recusas não", async (
     assert.equal(pausas, esperas, cStat);
   }
 });
+
+test("pela chave: devolve o código da Sefaz, para a tela oferecer a ciência só no 137", async () => {
+  assert.equal((await buscarPelaChave(porChave(resp("137", null, 0)).deps)).cStat, "137");
+  assert.equal((await buscarPelaChave(porChave(resp("138", null, 0), false).deps)).cStat, null);
+});

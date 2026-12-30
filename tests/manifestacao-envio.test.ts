@@ -152,3 +152,13 @@ test("registro que já estava pendente continua pendente quando o reenvio nem sa
   await assert.rejects(() => enviarManifestacao(c.d));
   assert.deepEqual(c.concluidos, []);
 });
+
+test("ciência pela chave vale para nota fora da lista; a cancelada continua recusada", async () => {
+  const fora = cenario({ nota: async () => null, aceitaForaDaLista: true });
+  assert.equal((await enviarManifestacao(fora.d)).status, "registrado");
+  const cancelada = cenario({
+    nota: async () => ({ cancelada: true }),
+    aceitaForaDaLista: true,
+  });
+  await assert.rejects(() => enviarManifestacao(cancelada.d), /cancelada/);
+});
