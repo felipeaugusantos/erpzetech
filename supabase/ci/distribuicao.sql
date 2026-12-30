@@ -147,6 +147,25 @@ BEGIN
   PERFORM ci.exige(r.nsu_recusado = '000000000000006', 'a recusa sobrevive a uma falha');
   PERFORM nfe_dist_gravar(ta, cnpj, 'producao', '[]', '000000000000006', '000000000000006');
   PERFORM ci.exige((SELECT nsu_recusado IS NULL FROM nfe_dist_estado WHERE tenant_id = ta), 'lote gravado esquece a recusa');
+  -- consulta pela chave: não mexe na numeração nem na espera, e tem limite de 20 por hora
+  PERFORM ci.deve_falhar(adm, format($c$SELECT nfe_dist_reservar_chave(%L, %L, 'producao')$c$, ta, cnpj), 'reserva por chave por usuário');
+  PERFORM nfe_dist_encerrar(ta, cnpj, 'producao', now() + interval '1 hour', 'sem novos');
+  PERFORM nfe_dist_gravar(ta, cnpj, 'producao', jsonb_build_array(jsonb_build_object('nsu', '', 'tipo', 'resumo', 'chave', repeat('8', 44))), NULL, NULL);
+  PERFORM ci.exige((SELECT count(*) = 1 FROM nfe_dist_documentos WHERE tenant_id = ta AND chave_acesso = repeat('8', 44)), 'nota pela chave gravada');
+  PERFORM ci.exige((SELECT ult_nsu = '000000000000006' AND bloqueado_ate > now() + interval '30 minutes' FROM nfe_dist_estado WHERE tenant_id = ta), 'pela chave não mexe na numeração nem encurta a espera');
+  FOR i IN 1..20 LOOP
+    PERFORM ci.exige(nfe_dist_reservar_chave(ta, cnpj, 'producao'), 'até 20 por hora');
+  END LOOP;
+  PERFORM ci.exige(NOT nfe_dist_reservar_chave(ta, cnpj, 'producao'), 'a 21ª é recusada');
+  UPDATE nfe_dist_estado SET chave_janela = now() - interval '61 minutes' WHERE tenant_id = ta;
+  PERFORM ci.exige(nfe_dist_reservar_chave(ta, cnpj, 'producao'), 'depois de 1 hora volta');
+  PERFORM ci.exige(nfe_dist_reservar_chave(tb, cnpj, 'homologacao'), 'primeira consulta cria o estado');
+  -- 656 numa consulta pela chave: espera de 1 hora nas duas buscas, sem mexer na numeração
+  PERFORM ci.deve_falhar(adm, format($c$SELECT nfe_dist_pausar(%L, %L, 'producao')$c$, ta, cnpj), 'pausa por usuário');
+  UPDATE nfe_dist_estado SET chave_janela = NULL, bloqueado_ate = NULL WHERE tenant_id = ta;
+  PERFORM nfe_dist_pausar(ta, cnpj, 'producao');
+  PERFORM ci.exige(NOT nfe_dist_reservar_chave(ta, cnpj, 'producao'), '656 para a consulta por chave');
+  PERFORM ci.exige((SELECT bloqueado_ate > now() + interval '59 minutes' AND ult_nsu = '000000000000006' FROM nfe_dist_estado WHERE tenant_id = ta), '656 espera 1 hora sem mexer na numeração');
   RAISE NOTICE 'distribuicao: tudo ok';
 END $$;
 ROLLBACK;

@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { desligarBuscaDoEmissor, rodarBusca } from "../src/lib/distribuicao-busca.ts";
+import {
+  buscarPelaChave,
+  desligarBuscaDoEmissor,
+  rodarBusca,
+} from "../src/lib/distribuicao-busca.ts";
 import type { DocumentoDist, RespostaDist } from "../src/lib/distribuicao-dfe.ts";
 
 const AGORA = new Date("2026-12-29T12:00:00.000Z");
@@ -168,4 +172,55 @@ test("137 que não avança a numeração encerra e espera 1 hora, mesmo com maxN
   const r = await rodarBusca(c.deps);
   assert.equal(c.enviados.length, 1);
   assert.equal(r.bloqueadoAte, EM_1H);
+});
+
+const CHAVE = "1".repeat(44);
+function porChave(resposta: RespostaDist, liberado = true) {
+  const gravados: DocumentoDist[][] = [];
+  let enviados = 0;
+  const deps = {
+    chave: CHAVE,
+    reservar: async () => liberado,
+    enviar: async () => (enviados++, resposta),
+    gravar: async (docs: DocumentoDist[]) => void gravados.push(docs),
+    pausar: async () => {},
+  };
+  return { deps, gravados, enviados: () => enviados };
+}
+
+test("pela chave: grava só a nota pedida", async () => {
+  const outra = { ...doc(2), chave: "2".repeat(44) } as DocumentoDist;
+  const c = porChave(resp("138", null, 0, [doc(1), outra]));
+  const r = await buscarPelaChave(c.deps);
+  assert.equal(r.encontrada, true);
+  assert.deepEqual(c.gravados, [[doc(1)]]);
+});
+
+test("pela chave: recusa da Sefaz aparece com o código e o motivo, sem gravar", async () => {
+  for (const cStat of ["137", "632", "656", "138"]) {
+    const c = porChave(resp(cStat, null, 0));
+    const r = await buscarPelaChave(c.deps);
+    assert.equal(r.encontrada, false);
+    assert.match(r.mensagem, new RegExp(`${cStat}.*motivo ${cStat}`));
+    assert.deepEqual(c.gravados, []);
+  }
+});
+
+test("pela chave: passado o limite por hora, nem consulta a Sefaz", async () => {
+  const c = porChave(resp("138", null, 0, [doc(1)]), false);
+  const r = await buscarPelaChave(c.deps);
+  assert.deepEqual([r.encontrada, c.enviados()], [false, 0]);
+  assert.match(r.mensagem, /20 consultas/);
+});
+
+test("pela chave: o 656 guarda a espera de 1 hora; outras recusas não", async () => {
+  for (const [cStat, esperas] of [
+    ["656", 1],
+    ["632", 0],
+  ] as const) {
+    let pausas = 0;
+    const c = porChave(resp(cStat, null, 0));
+    await buscarPelaChave({ ...c.deps, pausar: async () => void pausas++ });
+    assert.equal(pausas, esperas, cStat);
+  }
 });

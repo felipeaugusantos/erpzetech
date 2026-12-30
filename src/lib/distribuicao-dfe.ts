@@ -26,20 +26,27 @@ export type RespostaDist = {
   documentos: DocumentoDist[];
 };
 
-export function montarDistNsu(p: {
-  ambiente: "producao" | "homologacao";
-  cUF: string;
-  cnpj: string;
-  ultNsu: string;
-}): string {
+type Pedido = { ambiente: "producao" | "homologacao"; cUF: string; cnpj: string };
+
+function montarPedido(p: Pedido, consulta: string): string {
   if (!/^[0-9A-Z]{12}\d{2}$/.test(p.cnpj)) throw new Error("CNPJ inválido para a consulta");
   if (!/^\d{2}$/.test(p.cUF)) throw new Error("UF inválida para a consulta");
-  if (!/^\d{1,15}$/.test(p.ultNsu)) throw new Error("NSU inválido");
   return (
     `<distDFeInt ${NS} versao="1.01"><tpAmb>${p.ambiente === "producao" ? 1 : 2}</tpAmb>` +
-    `<cUFAutor>${p.cUF}</cUFAutor><CNPJ>${p.cnpj}</CNPJ>` +
-    `<distNSU><ultNSU>${p.ultNsu.padStart(15, "0")}</ultNSU></distNSU></distDFeInt>`
+    `<cUFAutor>${p.cUF}</cUFAutor><CNPJ>${p.cnpj}</CNPJ>${consulta}</distDFeInt>`
   );
+}
+
+export function montarDistNsu(p: Pedido & { ultNsu: string }): string {
+  if (!/^\d{1,15}$/.test(p.ultNsu)) throw new Error("NSU inválido");
+  return montarPedido(p, `<distNSU><ultNSU>${p.ultNsu.padStart(15, "0")}</ultNSU></distNSU>`);
+}
+
+/** Uma nota pela chave. A distribuição só atende NF-e (modelo 55, posições 21 e 22 da chave). */
+export function montarConsChave(p: Pedido & { chave: string }): string {
+  if (!/^\d{6}[0-9A-Z]{12}\d{26}$/.test(p.chave) || p.chave.slice(20, 22) !== "55")
+    throw new Error("A chave precisa ser de uma NF-e, com 44 números.");
+  return montarPedido(p, `<consChNFe><chNFe>${p.chave}</chNFe></consChNFe>`);
 }
 
 const ENTIDADES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };

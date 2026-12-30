@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/app/PageHeader";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { brl, dateBR, dateTimeBR } from "@/lib/format";
 import type { TipoEvento } from "@/lib/nfe-recebidas";
 
@@ -38,6 +39,7 @@ export type FonteSefaz = {
     mensagem: string | null;
   }>;
   buscar: () => Promise<{ novos: number; bloqueadoAte: string | null; mensagem: string }>;
+  porChave?: (chave: string) => Promise<{ encontrada: boolean; mensagem: string }>;
   xml: (chave: string) => Promise<string>;
 };
 
@@ -94,6 +96,22 @@ export function NotasDaSefaz({
     },
     onError: (e: Error) => void toast.error(e.message),
   });
+  const [digitada, setDigitada] = useState("");
+  const porChave = useMutation({
+    mutationFn: async (chaveDaNota: string) => {
+      if (chaveDaNota.length !== 44) throw new Error("A chave tem 44 números (está no DANFE).");
+      return fonte.porChave!(chaveDaNota);
+    },
+    onSuccess: (r) => {
+      if (!r.encontrada) return;
+      toast.success(r.mensagem);
+      setDigitada("");
+      setPagina(0);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["nfe-sefaz", chave] }),
+  });
+  const recusa =
+    porChave.error?.message ?? (porChave.data?.encontrada ? null : porChave.data?.mensagem);
   const ate = notas.data?.bloqueadoAte ?? null;
   const esperando = useEspera(ate);
   const paginas = notas.data ? Math.ceil(notas.data.total / notas.data.porPagina) : 0;
@@ -121,6 +139,33 @@ export function NotasDaSefaz({
           </Button>
         )}
       </div>
+
+      {podeBuscar && fonte.porChave && (
+        <form
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            porChave.mutate(digitada.replace(/\s/g, ""));
+          }}
+        >
+          <Input
+            aria-label="Chave de acesso da nota"
+            placeholder="Chave de acesso (44 números)"
+            className="max-w-md"
+            value={digitada}
+            onChange={(e) => setDigitada(e.target.value)}
+          />
+          <Button type="submit" variant="outline" disabled={!digitada || porChave.isPending}>
+            {porChave.isPending ? "Consultando…" : "Buscar pela chave"}
+          </Button>
+        </form>
+      )}
+      {recusa && (
+        <Alert variant="destructive">
+          <AlertTitle>A nota não veio</AlertTitle>
+          <AlertDescription>{recusa}</AlertDescription>
+        </Alert>
+      )}
 
       {buscar.isError && (
         <Alert variant="destructive">
