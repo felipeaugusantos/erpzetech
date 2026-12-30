@@ -144,6 +144,10 @@ export const contabilAnexarXml = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabase } = context as unknown as Ctx;
+    // só entra como "XML original" o arquivo cuja assinatura do emitente confere
+    const { conferirAssinaturaNfe } = await import("./nfe-xml-assinatura.ts");
+    const assinatura = conferirAssinaturaNfe(data.xml);
+    if (!assinatura.ok) throw new Error(`XML recusado: ${assinatura.motivo}`);
     const { error } = await supabase.rpc("compra_xml_anexar", {
       p_compra_id: data.compraId,
       p_xml: data.xml,

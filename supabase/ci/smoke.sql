@@ -2738,6 +2738,18 @@ BEGIN
   PERFORM ci.deve_falhar(adm, format($c$SELECT importar_nfe_entrada(%L::jsonb, %L::jsonb, %L::jsonb, %L)$c$, nota, forn, itens, dep), 'a mesma nota importada de novo');
   PERFORM ci.exige((SELECT count(*) = 1 FROM compras WHERE tenant_id = demo AND nfe_chave = 'CHAVE-XML-CI-1'), 'a nota repetida não gera outra compra');
   PERFORM ci.exige((SELECT quantidade = 10 FROM estoque_lotes WHERE produto_id = prod AND deposito_id = dep AND lote = 'L1'), 'a nota repetida não soma o lote de novo');
+
+  -- limites da importação: parcelas, custo, total e chave
+  PERFORM ci.deve_falhar(adm, format($c$SELECT importar_nfe_entrada(%L::jsonb, %L::jsonb, %L::jsonb, %L, true, 121)$c$,
+    nota || jsonb_build_object('chave', 'CHAVE-XML-CI-LIM1', 'numero', '9301'), forn, itens, dep), 'nota com 121 parcelas');
+  PERFORM ci.deve_falhar(adm, format($c$SELECT importar_nfe_entrada(%L::jsonb, %L::jsonb, %L::jsonb, %L)$c$,
+    nota || jsonb_build_object('chave', 'CHAVE-XML-CI-LIM2', 'numero', '9302'), forn,
+    jsonb_build_array((itens -> 1) || jsonb_build_object('custo_unitario', -1)), dep), 'item com custo negativo');
+  PERFORM ci.deve_falhar(adm, format($c$SELECT importar_nfe_entrada(%L::jsonb, %L::jsonb, %L::jsonb, %L)$c$,
+    nota || jsonb_build_object('chave', 'CHAVE-XML-CI-LIM3', 'numero', '9303', 'total', -10), forn, itens, dep), 'nota com total negativo');
+  PERFORM ci.deve_falhar(adm, format($c$SELECT importar_nfe_entrada(%L::jsonb, %L::jsonb, %L::jsonb, %L)$c$,
+    nota || jsonb_build_object('chave', 'CHAVE XML; CI', 'numero', '9304'), forn, itens, dep), 'chave com caracteres inválidos');
+  PERFORM ci.deve_falhar(vend, 'INSERT INTO nfe_entrada_produtos (tenant_id, fornecedor_id, codigo_fornecedor, produto_id) SELECT tenant_id, fornecedor_id, codigo_fornecedor || ''-X'', produto_id FROM nfe_entrada_produtos LIMIT 1', 'vínculo de produto do fornecedor gravado direto');
   -- mesma nota com outra chave digitada: barrada por número + série + fornecedor
   PERFORM ci.deve_falhar(adm, format($c$SELECT importar_nfe_entrada(%L::jsonb, %L::jsonb, %L::jsonb, %L)$c$,
     nota || jsonb_build_object('chave', 'CHAVE-XML-CI-OUTRA'), forn, itens, dep), 'mesmo número, série e fornecedor com outra chave');

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -24,6 +25,7 @@ import { EmptyState, PageHeader, StatCard } from "@/components/app/PageHeader";
 import { DetalhesNotaEntrada, textoComposicao } from "@/components/app/DetalhesNotaEntrada";
 import { creditoPotencialDaCompra, textoCreditoIbsCbs } from "@/lib/credito-ibs-cbs";
 import { guardarXmlDeEntrada } from "@/lib/compra-xml";
+import { contabilAnexarXml } from "@/lib/contabil.functions";
 import { xmlDaSefaz } from "@/lib/distribuicao.functions";
 import { custosEntrada, impostosRecuperaveis, lerXmlNfe, type NfeXmlLida } from "@/lib/nfe-xml";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -116,23 +118,6 @@ class ImportacaoAbandonada extends Error {
   }
 }
 
-async function gravarXml(compraId: string, xml: string) {
-  // Esta função da migração de XML ainda não consta nos tipos gerados da instalação.
-  // Limita a tipagem à chamada existente, mantendo o mesmo cliente e suas permissões.
-  const clienteXml = supabase as unknown as {
-    rpc(
-      nome: "compra_xml_anexar",
-      args: { p_compra_id: string; p_xml: string },
-    ): {
-      abortSignal(signal: AbortSignal): PromiseLike<{ error: { message: string } | null }>;
-    };
-  };
-  const { error } = await clienteXml
-    .rpc("compra_xml_anexar", { p_compra_id: compraId, p_xml: xml })
-    .abortSignal(AbortSignal.timeout(20_000));
-  return error?.message ?? null;
-}
-
 function normaliza(v: string | null | undefined) {
   return (v ?? "").trim().toUpperCase();
 }
@@ -154,6 +139,15 @@ function NfeEntrada() {
   const [arquivo, setArquivo] = useState<string>("");
   // texto do XML escolhido, guardado depois da importação; null quando a nota veio do PDF
   const [xmlOriginal, setXmlOriginal] = useState<string | null>(null);
+  /** Motivo pelo qual a assinatura do XML escolhido não confere (o aviso não impede a entrada). */
+  const [avisoAssinatura, setAvisoAssinatura] = useState<string | null>(null);
+  const conferenciaAssinatura = useRef(0);
+  const anexarXml = useServerFn(contabilAnexarXml);
+  const gravarXml = (compraId: string, xml: string) =>
+    anexarXml({ data: { compraId, xml } }).then(
+      () => null,
+      (e: unknown) => (e instanceof Error ? e.message : "falha ao gravar"),
+    );
   const [depositoId, setDepositoId] = useState("");
   const [mapa, setMapa] = useState<Record<number, string>>({});
   const [gerarConta, setGerarConta] = useState(true);
@@ -276,6 +270,16 @@ function NfeEntrada() {
     setLida(parsed);
     setXmlOriginal(xml);
     setArquivo(nomeArquivo);
+    const conferencia = ++conferenciaAssinatura.current;
+    setAvisoAssinatura(null);
+    if (xml) {
+      void import("@/lib/nfe-xml-assinatura").then(({ conferirAssinaturaNfe }) => {
+        const r = conferirAssinaturaNfe(xml);
+        if (conferenciaAssinatura.current === conferencia) {
+          setAvisoAssinatura(r.ok ? null : r.motivo);
+        }
+      });
+    }
     setDuplicada(null);
     void conferirDuplicada(parsed);
     const inicial: Record<number, string> = {};
@@ -511,6 +515,7 @@ function NfeEntrada() {
           .rpc("importar_nfe_entrada", {
             p_nota: {
               chave: lida.nota.chave,
+              ...(lida.destinatario?.cnpj ? { destinatario_cnpj: lida.destinatario.cnpj } : {}),
               numero: lida.nota.numero,
               emissao: lida.nota.emissao,
               frete: lida.nota.frete,
@@ -674,6 +679,17 @@ function NfeEntrada() {
                 >
                   Abrir compra
                 </Link>
+              </AlertDescription>
+            </Alert>
+          )}
+          {avisoAssinatura && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertTriangle className="size-4" />
+              <AlertTitle>A assinatura deste XML não confere</AlertTitle>
+              <AlertDescription>
+                Motivo: {avisoAssinatura}. Peça o arquivo original ao fornecedor antes de dar
+                entrada. Se importar assim mesmo, o XML não será guardado como original para a
+                contabilidade.
               </AlertDescription>
             </Alert>
           )}
