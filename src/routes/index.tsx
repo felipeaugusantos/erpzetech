@@ -391,6 +391,10 @@ const duvidas = [
     p: "Tenho mais de uma loja. Como funciona?",
     r: `O plano ${NOME_DO_PLANO.rede} inclui 2 empresas, cada uma com 1 filial, com estoque e custo por depósito. Cada filial extra custa R$ 99/mês e R$ 390 de implantação. Uma empresa adicional com sua primeira filial custa R$ 149/mês e R$ 599 de implantação. Esses adicionais são separados da implantação inicial do sistema.`,
   },
+  {
+    p: "Quem pode fazer o backup dos meus dados?",
+    r: "O próprio cliente pode fazer o backup dos dados da sua empresa pelos recursos disponíveis no sistema. Se preferir, pode contratar a equipe Ze Registra para realizar esse serviço, com custo sob consulta. A abrangência da cópia, a frequência e as condições de recuperação devem ser combinadas antes da contratação. Fotos, anexos e outros arquivos armazenados precisam de cópia separada; não estão incluídos no backup dos dados.",
+  },
 ];
 
 /** Cartão com spotlight (21st.dev): o brilho menta acompanha o cursor. Só apresentação. */
@@ -933,6 +937,34 @@ function Landing() {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="backup-titulo" className="border-t border-border bg-secondary">
+        <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 sm:px-8 lg:grid-cols-2">
+          <div>
+            <Cloud className="mb-4 size-8 text-brand-strong" aria-hidden="true" />
+            <h2 id="backup-titulo" className="font-display text-3xl font-extrabold tracking-[-0.025em] sm:text-4xl">
+              Backup: você faz ou conta com a nossa equipe
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Faça o backup dos dados da sua empresa pelos recursos disponíveis no sistema ou
+              contrate a equipe Ze Registra para cuidar desse serviço.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
+            <p className="font-display text-xl font-bold">Serviço da equipe: custo sob consulta</p>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              Consulte a abrangência da cópia, a frequência e as condições de recuperação antes
+              de contratar. Fotos, anexos e outros arquivos armazenados precisam de cópia
+              separada; não estão incluídos no backup dos dados.
+            </p>
+            <Button asChild variant="outline" className="mt-5">
+              <a href="https://wa.me/5516988547561?text=Ol%C3%A1!%20Quero%20consultar%20o%20servi%C3%A7o%20de%20backup%20do%20EZRA%20ERP" target="_blank" rel="noopener noreferrer">
+                <MessageCircle className="mr-2 size-4" /> Consultar serviço de backup
+              </a>
+            </Button>
           </div>
         </div>
       </section>
