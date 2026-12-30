@@ -1408,6 +1408,20 @@
       "when": 1798637144035,
       "tag": "0200_seguranca_importacao_xml_entrada",
       "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1798637753949,
+      "tag": "0201_seguranca_financeiro_compras_vinculos",
+      "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "7",
+      "when": 1798637821740,
+      "tag": "0202_seguranca_vinculos_financeiro_compras_locacoes",
+      "breakpoints": true
     }
   ]
 }
