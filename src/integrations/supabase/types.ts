@@ -10407,6 +10407,8 @@ export type Database = {
         Row: {
           ambiente: string
           bloqueado_ate: string | null
+          chave_consultas: number
+          chave_janela: string | null
           cnpj: string
           max_nsu: string | null
           mensagem: string | null
@@ -10419,6 +10421,8 @@ export type Database = {
         Insert: {
           ambiente: string
           bloqueado_ate?: string | null
+          chave_consultas?: number
+          chave_janela?: string | null
           cnpj: string
           max_nsu?: string | null
           mensagem?: string | null
@@ -10430,6 +10434,8 @@ export type Database = {
         Update: {
           ambiente?: string
           bloqueado_ate?: string | null
+          chave_consultas?: number
+          chave_janela?: string | null
           cnpj?: string
           max_nsu?: string | null
           mensagem?: string | null
@@ -21029,10 +21035,6 @@ export type Database = {
         Args: { p_ambiente: string; p_cnpj: string; p_tenant: string }
         Returns: undefined
       }
-      nfe_dist_reservar_chave: {
-        Args: { p_ambiente: string; p_cnpj: string; p_tenant: string }
-        Returns: boolean
-      }
       nfe_dist_reservar: {
         Args: { p_ambiente: string; p_cnpj: string; p_tenant: string }
         Returns: {
@@ -21041,6 +21043,10 @@ export type Database = {
           reservado: boolean
           ult_nsu: string
         }[]
+      }
+      nfe_dist_reservar_chave: {
+        Args: { p_ambiente: string; p_cnpj: string; p_tenant: string }
+        Returns: boolean
       }
       nfe_entrada_completar_impostos: {
         Args: { p_compra_id: string; p_itens: Json; p_nota: Json }
