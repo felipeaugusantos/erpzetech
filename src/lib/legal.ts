@@ -2,17 +2,17 @@
 // Qualquer mudança de conteúdo exige trocar VERSAO_LEGAL (AAAA-MM-DD): todo mundo aceita de novo na próxima entrada.
 
 /** Versão vigente dos dois documentos. É a chave do aceite gravado no banco (aceites_legais.versao). */
-export const VERSAO_LEGAL = "2026-11-16";
+export const VERSAO_LEGAL = "2026-12-30";
 
 /** Dados da empresa que aparecem nos documentos. Preencha razão social, CNPJ e foro antes de publicar. */
 export const DADOS_LEGAIS = {
   nome: "EZRA",
-  razaoSocial: "",
-  cnpj: "",
+  razaoSocial: "ZE REGISTRA ESPECIALISTA EM TECNOLOGIA, MARCAS E PROPRIEDADE INTELECTUAL LTDA",
+  cnpj: "51.622.684/0001-02",
   email: "contato@zeregistra.com.br",
   /** Contato do encarregado (DPO) para pedidos dos titulares. */
   emailPrivacidade: "contato@zeregistra.com.br",
-  foro: "",
+  foro: "Ribeirão Preto - São Paulo",
 };
 
 export type SecaoLegal = { titulo: string; paragrafos: string[] };
