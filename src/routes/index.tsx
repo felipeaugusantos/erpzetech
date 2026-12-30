@@ -174,7 +174,7 @@ const destaques = [
   {
     icon: WifiOff,
     title: "Vende sem internet",
-    text: "As vendas ficam guardadas e são enviadas quando a conexão volta.",
+    text: "Com os dados carregados e o caixa aberto no aparelho, as vendas ficam guardadas para sincronizar depois.",
   },
   {
     icon: Bike,
@@ -198,8 +198,8 @@ const destaques = [
   },
   {
     icon: ShieldCheck,
-    title: "Liberado pelo CNAE",
-    text: "Cada empresa vê só os módulos do seu ramo, sem complicação.",
+    title: "Módulos para o seu ramo",
+    text: "Os módulos disponíveis dependem da atividade e da liberação da empresa. A equipe ajuda a conferir.",
   },
 ];
 
@@ -208,7 +208,7 @@ const destaqueAmplo = new Set([
   "Busca com IA no caixa",
   "Financeiro completo",
   "Logística",
-  "Liberado pelo CNAE",
+  "Módulos para o seu ramo",
 ]);
 
 const planos = [
@@ -347,12 +347,12 @@ const confianca = [
   {
     icon: Cloud,
     k: "Na nuvem, vende sem internet",
-    v: "As vendas ficam guardadas e sobem quando a conexão volta.",
+    v: "Frente de caixa com dados carregados e caixa aberto no aparelho.",
   },
   {
     icon: Receipt,
     k: "NF-e, NFC-e e NFS-e",
-    v: "Emissão direto do sistema, com PDF e XML, sem taxa por nota.",
+    v: "Conforme plano, configuração e autorizações fiscais. Exige internet.",
   },
   {
     icon: Landmark,
@@ -532,7 +532,13 @@ function Landing() {
             <WhatsButton dark className="w-full sm:w-auto" />
           </div>
           <p className="lp-fade lp-d3 mt-4 text-xs text-white/60">
-            Sem cartão de crédito • Sem taxa por nota emitida • Sem limite de produtos
+            Sem cartão de crédito • 15 dias nos planos Profissional e Empresarial
+          </p>
+          <p className="mt-2 text-xs text-white/60">
+            Após o teste, planos com teste a partir de R$ 299/mês. Implantação cobrada à parte.{' '}
+            <a href="#planos" className="font-semibold text-white underline underline-offset-4">
+              Ver planos e custos
+            </a>
           </p>
           <div className="lp-mock lp-d4 relative mx-auto mt-10 max-w-4xl">
             <div aria-hidden className="pointer-events-none absolute -inset-8 lp-glow lp-aurora" />
@@ -714,6 +720,10 @@ function Landing() {
               Escolha pelo tamanho da operação. Teste grátis de 15 dias nos planos{" "}
               {NOME_DO_PLANO.loja} e {NOME_DO_PLANO.rede}.
             </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Mensalidades abaixo. Implantação inicial à parte: R$ 1.500 nos demais segmentos ou
+              R$ 299 para pet shop, clínica veterinária e lava-rápido. Essencial sem teste grátis.
+            </p>
           </div>
           <div className="mt-12 grid items-stretch gap-5 lg:grid-cols-3">
             {planos.map((p) =>
@@ -753,7 +763,9 @@ function Landing() {
                           Testar 15 dias
                         </Link>
                       ) : (
-                        <Link to="/auth">Começar agora</Link>
+                        <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">
+                          Contratar Essencial
+                        </a>
                       )}
                     </Button>
                   </div>
@@ -772,6 +784,11 @@ function Landing() {
                   {p.teste && (
                     <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-brand/25 bg-mint/10 px-2.5 py-0.5 text-[11px] font-semibold text-brand-strong">
                       <Check className="size-3" /> 15 dias grátis
+                    </p>
+                  )}
+                  {!p.teste && (
+                    <p className="mt-3 text-xs font-medium text-muted-foreground">
+                      Sem teste grátis • Contratação com a equipe
                     </p>
                   )}
                   <ul className="mt-6 flex-1 space-y-2.5">
@@ -794,7 +811,9 @@ function Landing() {
                         Testar 15 dias
                       </Link>
                     ) : (
-                      <Link to="/auth">Começar agora</Link>
+                      <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">
+                        Contratar Essencial
+                      </a>
                     )}
                   </Button>
                 </div>
@@ -953,6 +972,11 @@ function Landing() {
             Mostramos o sistema funcionando no seu ramo e ajudamos a escolher o plano certo.
           </p>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+            <Button asChild size="lg">
+              <Link to="/auth" search={{ aba: "criar" }}>
+                Testar 15 dias grátis
+              </Link>
+            </Button>
             <Button
               asChild
               size="lg"
@@ -973,6 +997,9 @@ function Landing() {
               <Link to="/contato">Outros contatos</Link>
             </Button>
           </div>
+          <p className="text-xs">
+            Teste nos planos Profissional e Empresarial, sem informar cartão. Implantação à parte.
+          </p>
         </div>
       </section>
 

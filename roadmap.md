@@ -1,5 +1,10 @@
 # Roadmap
 
+## Página inicial — revisão antes da divulgação
+- [x] Testes grátis abrem Criar conta e Entrar abre o acesso existente; contratação do Essencial direcionada à equipe. Destinos do WhatsApp, planos, funcionalidades, contato, termos e privacidade conferidos no computador e no celular, sem criar conta nem enviar mensagem.
+- [x] Condições do teste e implantação visíveis junto dos botões e preços; disponibilidade fiscal, módulos e venda sem internet esclarecidos. Página sem rolagem lateral; compilação OK.
+- [ ] Dados legais para divulgação: razão social, CNPJ e foro ainda não informados; depende do usuário.
+
 ## Radar de legislação (MAPA e NF-e)
 - [x] Leitura diária (06h10 de Brasília) do portal da NF-e e das páginas de legislação de produtos veterinários do MAPA; base inicial de 281 publicações sem chamado; tela Radar de legislação na área da equipe. 6 testes; tela conferida.
 - [x] Avisos à equipe por WhatsApp e e-mail depois do chamado, com quadro de configuração e aviso de teste na tela do radar. 8 testes; tela conferida; e-mail de teste enviado.
