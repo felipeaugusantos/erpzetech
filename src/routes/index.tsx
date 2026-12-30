@@ -369,27 +369,27 @@ const confianca = [
 const duvidas = [
   {
     p: "Preciso de cartão de crédito para testar?",
-    r: `Não. Você cria a conta e usa o sistema por 15 dias nos planos ${NOME_DO_PLANO.loja} e ${NOME_DO_PLANO.rede}, sem informar cartão.`,
+    r: `Não é necessário informar cartão para criar a conta. O teste grátis de 15 dias está disponível nos planos ${NOME_DO_PLANO.loja} e ${NOME_DO_PLANO.rede}; o plano ${NOME_DO_PLANO.balcao} não oferece teste grátis.`,
   },
   {
     p: "Como meus produtos e clientes entram no sistema?",
-    r: "A implantação inclui o cadastro inicial, a importação dos produtos e o treinamento da equipe. As notas de compra também entram pelo XML, já com custo e contas a pagar.",
+    r: "Você pode cadastrar produtos e clientes ou importá-los por planilha CSV, conferindo os dados antes de confirmar. A implantação é cobrada à parte e inclui cadastro inicial, importação de produtos e treinamento. Na entrada de compras por XML de NF-e, você confere os produtos e custos e escolhe se deseja gerar contas a pagar antes de concluir.",
   },
   {
     p: "Quais notas fiscais o sistema emite?",
-    r: "NF-e, NFC-e e NFS-e, com download em PDF e XML. Não cobramos taxa por nota emitida.",
+    r: "O sistema tem recursos para emitir NF-e, NFC-e e NFS-e. A disponibilidade depende do plano e da configuração fiscal da empresa. A emissão exige conexão e as credenciais e autorizações aplicáveis, como certificado digital e credenciamento; para NFS-e, também depende da integração com o município ou o padrão nacional. Confirme com a equipe a modalidade adequada à sua empresa antes de contratar.",
   },
   {
     p: "Funciona no celular?",
-    r: "Sim. O sistema abre no navegador do celular, do tablet e do computador, e pode ser instalado como aplicativo.",
+    r: "Sim. Você acessa pelo navegador do celular, tablet ou computador. Nos aparelhos e navegadores compatíveis, pode adicionar o sistema à tela inicial como aplicativo web, sem precisar baixar pelas lojas de aplicativos. Impressoras, leitores e outras integrações dependem da compatibilidade do equipamento.",
   },
   {
     p: "E se a internet cair no meio da venda?",
-    r: "A frente de caixa continua vendendo. As vendas ficam guardadas no aparelho e são enviadas quando a conexão volta.",
+    r: "A Frente de caixa permite guardar vendas sem internet quando você já acessou o sistema, carregou os dados e abriu o caixa naquele aparelho. As vendas ficam no navegador e são reenviadas quando a conexão volta; se houver uma recusa, ficam pendentes para conferência. Não apague os dados do navegador antes de sincronizar. A emissão fiscal e algumas operações, como cobranças vinculadas ao pet shop e ao lava-rápido, precisam de conexão.",
   },
   {
     p: "Tenho mais de uma loja. Como funciona?",
-    r: `O plano ${NOME_DO_PLANO.rede} inclui 2 empresas, cada uma com 1 filial, com estoque e custo separados por depósito. Outras filiais entram por R$ 99 por mês cada, mais a implantação.`,
+    r: `O plano ${NOME_DO_PLANO.rede} inclui 2 empresas, cada uma com 1 filial, com estoque e custo por depósito. Cada filial extra custa R$ 99/mês e R$ 390 de implantação. Uma empresa adicional com sua primeira filial custa R$ 149/mês e R$ 599 de implantação. Esses adicionais são separados da implantação inicial do sistema.`,
   },
 ];
 
