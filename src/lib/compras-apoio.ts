@@ -116,7 +116,10 @@ export function divergenciaDeCusto(
   if (!Number.isFinite(n) || !Number.isFinite(ref) || n <= 0 || ref <= 0) return null;
   const dif = (n - ref) / ref;
   if (Math.abs(dif) < TOLERANCIA_CUSTO) return null;
-  return { sentido: dif > 0 ? "acima" : "abaixo", percentual: Math.round(Math.abs(dif) * 1000) / 10 };
+  return {
+    sentido: dif > 0 ? "acima" : "abaixo",
+    percentual: Math.round(Math.abs(dif) * 1000) / 10,
+  };
 }
 
 export type Divergencia =
@@ -195,7 +198,11 @@ export function compararNotaComPedido(
   pedido.forEach((p, k) => {
     const f = falta[k] ?? 0;
     if (f > 1e-9)
-      r.push({ tipo: "falta_chegar", produto: p.descricao, quantidade: Math.round(f * 1000) / 1000 });
+      r.push({
+        tipo: "falta_chegar",
+        produto: p.descricao,
+        quantidade: Math.round(f * 1000) / 1000,
+      });
   });
   return r;
 }
@@ -220,3 +227,70 @@ export function textoDivergencia(d: Divergencia): string {
 /** Só os dígitos e letras do CNPJ, para comparar o fornecedor da nota com o do pedido. */
 export const cnpjLimpo = (v: string | null | undefined) =>
   (v ?? "").replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+
+export type PropostaParaDividir = {
+  id: string;
+  fornecedor_id: string | null;
+  fornecedor: string;
+  prazo_entrega_dias: number | null;
+  created_at: string;
+};
+export type PrecoCotado = {
+  cotacao_id: string;
+  compra_item_id: string | null;
+  custo_unitario: number;
+};
+export type ItemParaDividir = { id: string; descricao: string; quantidade: number };
+export type PreviaDivisao = {
+  pedidos: { fornecedor_id: string; fornecedor: string; itens: number; total: number }[];
+  semPreco: string[];
+};
+
+/**
+ * Prévia da divisão da cotação, pela mesma regra de `compra_dividir_por_cotacao`: só vale preço
+ * respondido item a item (proposta só com valor total não entra); vence o menor preço e, no
+ * empate, o menor prazo de entrega, depois a proposta mais antiga. Item sem preço impede dividir.
+ */
+export function previaDivisaoCotacao(
+  itens: ItemParaDividir[],
+  propostas: PropostaParaDividir[],
+  precos: PrecoCotado[],
+): PreviaDivisao {
+  const porId = new Map(propostas.filter((p) => p.fornecedor_id).map((p) => [p.id, p]));
+  const pedidos = new Map<string, PreviaDivisao["pedidos"][number]>();
+  const semPreco: string[] = [];
+  for (const item of itens) {
+    const candidatos = precos
+      .filter((p) => p.compra_item_id === item.id && Number(p.custo_unitario) > 0)
+      .flatMap((p) => {
+        const proposta = porId.get(p.cotacao_id);
+        return proposta ? [{ custo: Number(p.custo_unitario), proposta }] : [];
+      })
+      .sort(
+        (a, b) =>
+          a.custo - b.custo ||
+          (a.proposta.prazo_entrega_dias ?? Infinity) -
+            (b.proposta.prazo_entrega_dias ?? Infinity) ||
+          a.proposta.created_at.localeCompare(b.proposta.created_at) ||
+          a.proposta.id.localeCompare(b.proposta.id),
+      );
+    const vencedor = candidatos[0];
+    if (!vencedor) {
+      semPreco.push(item.descricao || "produto");
+      continue;
+    }
+    const fornecedorId = vencedor.proposta.fornecedor_id ?? "";
+    const atual = pedidos.get(fornecedorId) ?? {
+      fornecedor_id: fornecedorId,
+      fornecedor: vencedor.proposta.fornecedor,
+      itens: 0,
+      total: 0,
+    };
+    atual.itens += 1;
+    atual.total =
+      Math.round((atual.total + Math.round(item.quantidade * vencedor.custo * 100) / 100) * 100) /
+      100;
+    pedidos.set(fornecedorId, atual);
+  }
+  return { pedidos: [...pedidos.values()].sort((a, b) => b.total - a.total), semPreco };
+}

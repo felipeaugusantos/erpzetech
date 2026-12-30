@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSessionData } from "@/hooks/useSessionData";
 import { brl, num } from "@/lib/format";
+import { previaDivisaoCotacao } from "@/lib/compras-apoio";
 import {
   avaliarPropostas,
   baixarArquivo,
@@ -73,6 +74,7 @@ type Cotacao = {
   condicao_pagamento: string | null;
   observacao: string | null;
   escolhida: boolean;
+  created_at: string;
   fornecedores: { nome_fantasia: string | null; razao_social: string } | null;
 };
 
@@ -109,7 +111,7 @@ function Cotacoes() {
       const { data, error } = await supabase
         .from("compras")
         .select(
-          "id, numero, situacao, subtotal, total, created_at, compra_itens(id, produto_id, quantidade, unidade, custo_unitario, total, produtos(descricao, codigo_interno, custo)), compra_cotacoes(id, fornecedor_id, valor_total, prazo_entrega_dias, condicao_pagamento, observacao, escolhida, fornecedores(nome_fantasia, razao_social))",
+          "id, numero, situacao, subtotal, total, created_at, compra_itens(id, produto_id, quantidade, unidade, custo_unitario, total, produtos(descricao, codigo_interno, custo)), compra_cotacoes(id, fornecedor_id, valor_total, prazo_entrega_dias, condicao_pagamento, observacao, escolhida, created_at, fornecedores(nome_fantasia, razao_social))",
         )
         .in("situacao", ["rascunho", "cotacao"])
         .order("numero", { ascending: false });
@@ -281,6 +283,26 @@ function Cotacoes() {
   const fornecedoresComPreco = new Set(
     itensCotados.filter((i) => Number(i.custo_unitario) > 0).map((i) => i.cotacao_id),
   ).size;
+  const previa = previaDivisaoCotacao(
+    itens.map((i) => ({
+      id: i.id,
+      descricao: i.produtos?.descricao ?? "",
+      quantidade: Number(i.quantidade),
+    })),
+    cotacoes.map((q) => ({
+      id: q.id,
+      fornecedor_id: q.fornecedor_id,
+      fornecedor: nomeFornecedor(q.fornecedores),
+      prazo_entrega_dias: q.prazo_entrega_dias,
+      created_at: q.created_at ?? "",
+    })),
+    itensCotados.map((i) => ({
+      cotacao_id: i.cotacao_id,
+      compra_item_id: i.compra_item_id,
+      custo_unitario: Number(i.custo_unitario),
+    })),
+  );
+  const propostasSoComTotal = cotacoes.filter((q) => !respondidosPorCotacao.get(q.id)).length;
   const dividir = useMutation({
     mutationFn: async () => {
       if (!compraAtual) throw new Error("Escolha a compra");
@@ -546,14 +568,42 @@ function Cotacoes() {
                 <p className="text-sm text-muted-foreground">
                   Cada item vai para o fornecedor que respondeu o menor preço. O sistema gera um
                   pedido de compra para cada fornecedor, já como enviado, e atualiza o custo dos
-                  produtos. Todos os itens precisam ter preço em alguma proposta. Depois de
-                  dividir, a compra sai da cotação.
+                  produtos. Depois de dividir, a compra sai da cotação.
                 </p>
+                {previa.pedidos.length > 0 && (
+                  <ul className="space-y-1 text-sm" aria-label="Pedidos que serão gerados">
+                    {previa.pedidos.map((p) => (
+                      <li key={p.fornecedor_id} className="flex justify-between gap-3">
+                        <span className="min-w-0 truncate font-medium">{p.fornecedor}</span>
+                        <span className="shrink-0 text-numeric text-muted-foreground">
+                          {p.itens} {p.itens === 1 ? "item" : "itens"} · {brl(p.total)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {propostasSoComTotal > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {propostasSoComTotal === 1
+                      ? "Uma proposta tem só o valor total e não entra na divisão"
+                      : `${propostasSoComTotal} propostas têm só o valor total e não entram na divisão`}
+                    : vale apenas o preço respondido item a item.
+                  </p>
+                )}
+                {previa.semPreco.length > 0 && (
+                  <p className="rounded-md bg-warning/20 p-3 text-sm text-warning-foreground">
+                    Sem preço em nenhuma proposta: {previa.semPreco.join(", ")}. Importe o preço ou
+                    retire o item do pedido antes de dividir.
+                  </p>
+                )}
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setDividirAberto(false)}>
                     Cancelar
                   </Button>
-                  <Button onClick={() => dividir.mutate()} disabled={dividir.isPending}>
+                  <Button
+                    onClick={() => dividir.mutate()}
+                    disabled={dividir.isPending || previa.semPreco.length > 0}
+                  >
                     Gerar pedidos
                   </Button>
                 </DialogFooter>
