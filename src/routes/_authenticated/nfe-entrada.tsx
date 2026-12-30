@@ -28,7 +28,13 @@ import { guardarXmlDeEntrada } from "@/lib/compra-xml";
 import { contabilAnexarXml } from "@/lib/contabil.functions";
 import { xmlDaSefaz } from "@/lib/distribuicao.functions";
 import { custosEntrada, impostosRecuperaveis, lerXmlNfe, type NfeXmlLida } from "@/lib/nfe-xml";
-import { divergenciaDeCusto } from "@/lib/compras-apoio";
+import {
+  cnpjLimpo,
+  compararNotaComPedido,
+  divergenciaDeCusto,
+  textoDivergencia,
+  type Divergencia,
+} from "@/lib/compras-apoio";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -207,6 +213,24 @@ function NfeEntrada() {
         .order("descricao");
       if (error) throw error;
       return (data ?? []) as ProdutoOpcao[];
+    },
+  });
+
+  // pedidos de compra a caminho: a nota pode ser ligada a um deles
+  const [pedidoVinculo, setPedidoVinculo] = useState("");
+  const { data: pedidosAbertos } = useQuery({
+    queryKey: ["compras-a-caminho"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("compras")
+        .select(
+          "id, numero, total, previsao_entrega, origem, fornecedores(razao_social, cnpj), compra_itens(produto_id, quantidade, quantidade_recebida, custo_unitario, produtos(descricao))",
+        )
+        .in("situacao", ["aprovado", "pedido_enviado", "parcialmente_recebido"])
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      return (data ?? []).filter((c) => c.origem !== "xml_nfe");
     },
   });
 
@@ -395,11 +419,56 @@ function NfeEntrada() {
     return { nota: r.slice(0, lida.itens.length), extras: r.slice(lida.itens.length) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lida, custos, extras, qtdFisica, fatores, mapa, produtos, valorRealNum]);
+  const pedidosDoFornecedor = useMemo(() => {
+    const cnpj = cnpjLimpo(lida?.fornecedor.cnpj);
+    if (!cnpj) return [];
+    return (pedidosAbertos ?? []).filter(
+      (c) => cnpjLimpo((c.fornecedores as { cnpj: string | null } | null)?.cnpj) === cnpj,
+    );
+  }, [pedidosAbertos, lida]);
+  const pedidoEscolhido = pedidosDoFornecedor.find((c) => c.id === pedidoVinculo) ?? null;
   const conferenciaAtiva =
     valorRealNum != null ||
     extras.length > 0 ||
     Object.values(qtdFisica).some((v) => numero(v) > 0) ||
     (lida?.itens.some((i) => fatorDoItem(i) !== 1) ?? false);
+  // o custo da nota só se compara com o do cadastro quando está na unidade de estoque:
+  // nota em caixa sem "unidades por embalagem" informado ainda está por caixa
+  const custoComparavel = (item: { seq: number; unidade: string }) =>
+    fatorDoItem(item) !== 1 || normaliza(item.unidade) === normaliza(unidadeEstoque(item));
+  const divergenciasDoPedido: Divergencia[] =
+    lida && pedidoEscolhido
+      ? compararNotaComPedido(
+          lida.itens.map((i, idx) => {
+            const escolha = mapa[i.seq] ?? NOVO;
+            return {
+              produto_id: escolha === NOVO ? null : escolha,
+              descricao: i.descricao,
+              quantidade: qtdRecebida(i),
+              custo: !custoComparavel(i)
+                ? 0
+                : conferenciaAtiva
+                  ? (custosReais.nota[idx] ?? 0)
+                  : (custos[idx]?.custo_unitario ?? i.custo_unitario),
+            };
+          }),
+          (
+            pedidoEscolhido.compra_itens as {
+              produto_id: string | null;
+              quantidade: number;
+              quantidade_recebida: number | null;
+              custo_unitario: number;
+              produtos: { descricao: string } | null;
+            }[]
+          ).map((p) => ({
+            produto_id: p.produto_id,
+            descricao: p.produtos?.descricao ?? "Produto",
+            quantidade: Number(p.quantidade),
+            quantidade_recebida: Number(p.quantidade_recebida ?? 0),
+            custo_unitario: Number(p.custo_unitario),
+          })),
+        )
+      : [];
   const ajuste = lida ? ajusteComercial(lida.nota.total, valorRealNum) : 0;
 
   const resumo = useMemo(() => {
@@ -548,10 +617,31 @@ function NfeEntrada() {
           })
           .abortSignal(controle.signal);
         if (error) throw error;
+        const importada = data as { compra_id: string; numero: number; produtos_criados: number };
+        // a nota já entrou: ligar ao pedido é um passo à parte e a falha dele não desfaz a entrada
+        let vinculo: { numero: number; situacao: string; divergencias: Divergencia[] } | null = null;
+        let erroVinculo: string | null = null;
+        if (pedidoEscolhido) {
+          const lig = await supabase.rpc("compra_vincular_nota", {
+            p_pedido_id: pedidoEscolhido.id,
+            p_nota_compra_id: importada.compra_id,
+          });
+          if (lig.error) erroVinculo = lig.error.message;
+          else {
+            const d = lig.data as {
+              pedido_numero: number;
+              situacao: string;
+              divergencias: Divergencia[];
+            };
+            vinculo = { numero: d.pedido_numero, situacao: d.situacao, divergencias: d.divergencias };
+          }
+        }
         return {
-          ...(data as { compra_id: string; numero: number; produtos_criados: number }),
+          ...importada,
           xml: xmlOriginal,
           chave: lida.nota.chave,
+          vinculo,
+          erroVinculo,
         };
       } catch (e) {
         if (controle.signal.aborted) throw new ImportacaoAbandonada();
@@ -567,6 +657,21 @@ function NfeEntrada() {
           ? `Nota importada. Compra nº ${res.numero} criada e ${res.produtos_criados} produto(s) cadastrado(s).`
           : `Nota importada. Compra nº ${res.numero} criada e estoque atualizado.`,
       );
+      if (res.vinculo) {
+        const d = res.vinculo.divergencias;
+        const baixa = res.vinculo.situacao === "recebido" ? "recebido por completo" : "recebido em parte";
+        if (d.length === 0) toast.success(`Pedido nº ${res.vinculo.numero} ${baixa}, sem divergências.`);
+        else
+          toast.warning(
+            `Pedido nº ${res.vinculo.numero} ${baixa}. Divergências: ${d.slice(0, 4).map(textoDivergencia).join("; ")}${d.length > 4 ? ` e mais ${d.length - 4}` : ""}.`,
+            { duration: 20_000 },
+          );
+      } else if (res.erroVinculo) {
+        toast.warning(`A nota entrou, mas não foi ligada ao pedido: ${res.erroVinculo}`, {
+          duration: 20_000,
+        });
+      }
+      setPedidoVinculo("");
       // em segundo plano: a nota já entrou, e guardar o XML não segura a tela
       void guardarXmlDeEntrada(gravarXml, res.compra_id, res.xml, res.chave).then((aviso) => {
         if (aviso) toast.warning(aviso, { duration: 12_000 });
@@ -715,6 +820,46 @@ function NfeEntrada() {
             <StatCard label="Valor dos produtos" value={brl(resumo.total)} tone="accent" />
           </div>
 
+          {pedidosDoFornecedor.length > 0 && (
+            <div className="panel mb-4 p-4">
+              <Label htmlFor="pedido-vinculo">Esta nota é de um pedido de compra já emitido?</Label>
+              <Select
+                value={pedidoEscolhido ? pedidoEscolhido.id : "nao"}
+                onValueChange={(v) => setPedidoVinculo(v === "nao" ? "" : v)}
+              >
+                <SelectTrigger id="pedido-vinculo" className="mt-1 max-w-xl">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="nao">Não ligar a nenhum pedido</SelectItem>
+                  {pedidosDoFornecedor.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      Pedido nº {c.numero} · {brl(Number(c.total))}
+                      {c.previsao_entrega ? ` · previsto para ${dateBR(c.previsao_entrega)}` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {pedidoEscolhido &&
+                (divergenciasDoPedido.length === 0 ? (
+                  <p className="mt-2 text-sm text-success">
+                    A nota confere com o pedido. Ao confirmar a entrada, o pedido recebe a baixa.
+                  </p>
+                ) : (
+                  <div className="mt-2 rounded-md bg-warning/20 p-3 text-sm text-warning-foreground">
+                    <p className="font-medium">
+                      A nota entra inteira no estoque. Diferenças em relação ao pedido:
+                    </p>
+                    <ul className="mt-1 list-disc pl-5">
+                      {divergenciasDoPedido.map((d, k) => (
+                        <li key={k}>{textoDivergencia(d)}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+            </div>
+          )}
+
           <div className="panel mb-4 grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-4">
             <div>
               <Label>Depósito que recebe</Label>
@@ -836,10 +981,12 @@ function NfeEntrada() {
                     escolha === NOVO
                       ? null
                       : ((produtos ?? []).find((p) => p.id === escolha)?.custo ?? null);
-                  const diferenca = divergenciaDeCusto(
-                    conferenciaAtiva ? custosReais.nota[idx] : custo?.custo_unitario,
-                    custoAnterior,
-                  );
+                  const diferenca = custoComparavel(item)
+                    ? divergenciaDeCusto(
+                        conferenciaAtiva ? custosReais.nota[idx] : custo?.custo_unitario,
+                        custoAnterior,
+                      )
+                    : null;
                   return (
                     <TableRow key={item.seq}>
                       <TableCell>

@@ -100,6 +100,7 @@ function Fornecedores() {
             "id, numero, situacao, total, created_at, previsao_entrega, condicao_pagamento, compra_itens(quantidade, unidade, custo_unitario, produtos(descricao, codigo_interno))",
           )
           .eq("fornecedor_id", historicoId!)
+          .is("pedido_origem_id", null)
           .order("numero", { ascending: false })
           .limit(20),
         supabase
@@ -132,6 +133,8 @@ function Fornecedores() {
       const { data, error } = await supabase
         .from("compras")
         .select("fornecedor_id, total, situacao")
+        // nota ligada a um pedido não soma de novo: o pedido já conta a compra
+        .is("pedido_origem_id", null)
         .neq("situacao", "cancelado");
       if (error) throw error;
       return data;

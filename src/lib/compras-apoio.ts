@@ -118,3 +118,105 @@ export function divergenciaDeCusto(
   if (Math.abs(dif) < TOLERANCIA_CUSTO) return null;
   return { sentido: dif > 0 ? "acima" : "abaixo", percentual: Math.round(Math.abs(dif) * 1000) / 10 };
 }
+
+export type Divergencia =
+  | { tipo: "fora_do_pedido"; produto: string; quantidade: number }
+  | { tipo: "quantidade_a_mais"; produto: string; quantidade: number }
+  | { tipo: "falta_chegar"; produto: string; quantidade: number }
+  | { tipo: "custo_acima"; produto: string; custo_nota: number; custo_pedido: number };
+
+export type ItemDaNota = {
+  produto_id: string | null;
+  descricao: string;
+  quantidade: number;
+  custo: number;
+};
+export type ItemPendenteDoPedido = {
+  produto_id: string | null;
+  descricao: string;
+  quantidade: number;
+  quantidade_recebida: number;
+  custo_unitario: number;
+};
+
+/**
+ * Prévia do que a nota diverge do pedido, pela mesma regra do banco (compra_vincular_nota):
+ * a nota entra inteira; aqui só se avisa item fora do pedido, quantidade a mais,
+ * custo mais de 1% acima do combinado e o que ainda falta chegar.
+ */
+export function compararNotaComPedido(
+  nota: ItemDaNota[],
+  pedido: ItemPendenteDoPedido[],
+): Divergencia[] {
+  const r: Divergencia[] = [];
+  const falta = pedido.map((p) => Math.max(0, p.quantidade - p.quantidade_recebida));
+  const porProduto = new Map<string, { descricao: string; qtd: number; valor: number }>();
+  for (const i of nota) {
+    if (!(i.quantidade > 0)) continue;
+    if (!i.produto_id) {
+      r.push({ tipo: "fora_do_pedido", produto: i.descricao, quantidade: i.quantidade });
+      continue;
+    }
+    const a = porProduto.get(i.produto_id) ?? { descricao: i.descricao, qtd: 0, valor: 0 };
+    a.qtd += i.quantidade;
+    a.valor += i.quantidade * i.custo;
+    porProduto.set(i.produto_id, a);
+  }
+  for (const [produtoId, n] of porProduto) {
+    const linhas = pedido.map((p, k) => ({ p, k })).filter((x) => x.p.produto_id === produtoId);
+    const primeira = linhas[0];
+    if (!primeira) {
+      r.push({ tipo: "fora_do_pedido", produto: n.descricao, quantidade: n.qtd });
+      continue;
+    }
+    let resta = n.qtd;
+    for (const { k } of linhas) {
+      const usar = Math.min(resta, falta[k] ?? 0);
+      falta[k] = (falta[k] ?? 0) - usar;
+      resta -= usar;
+    }
+    const nome = primeira.p.descricao || n.descricao;
+    if (resta > 1e-9)
+      r.push({
+        tipo: "quantidade_a_mais",
+        produto: nome,
+        quantidade: Math.round(resta * 1000) / 1000,
+      });
+    const custoNota = n.valor / n.qtd;
+    const custoPedido = primeira.p.custo_unitario;
+    if (custoPedido > 0 && custoNota > custoPedido * 1.01)
+      r.push({
+        tipo: "custo_acima",
+        produto: nome,
+        custo_nota: Math.round(custoNota * 10000) / 10000,
+        custo_pedido: custoPedido,
+      });
+  }
+  pedido.forEach((p, k) => {
+    const f = falta[k] ?? 0;
+    if (f > 1e-9)
+      r.push({ tipo: "falta_chegar", produto: p.descricao, quantidade: Math.round(f * 1000) / 1000 });
+  });
+  return r;
+}
+
+const numeroBR = (v: number, casas = 3) =>
+  v.toLocaleString("pt-BR", { maximumFractionDigits: casas });
+const moedaBR = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+export function textoDivergencia(d: Divergencia): string {
+  switch (d.tipo) {
+    case "fora_do_pedido":
+      return `${d.produto}: ${numeroBR(d.quantidade)} fora do pedido`;
+    case "quantidade_a_mais":
+      return `${d.produto}: ${numeroBR(d.quantidade)} a mais que o pedido`;
+    case "falta_chegar":
+      return `${d.produto}: ainda faltam ${numeroBR(d.quantidade)}`;
+    case "custo_acima":
+      return `${d.produto}: custo de ${moedaBR(d.custo_nota)} na nota contra ${moedaBR(d.custo_pedido)} no pedido`;
+  }
+}
+
+/** Só os dígitos e letras do CNPJ, para comparar o fornecedor da nota com o do pedido. */
+export const cnpjLimpo = (v: string | null | undefined) =>
+  (v ?? "").replace(/[^0-9A-Za-z]/g, "").toUpperCase();

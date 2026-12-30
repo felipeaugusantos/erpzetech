@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  compararNotaComPedido,
   diasDeAtraso,
   divergenciaDeCusto,
   linkEmailFornecedor,
@@ -83,5 +84,43 @@ describe("compras: divergência de custo na entrada", () => {
     assert.equal(divergenciaDeCusto(96, 100), null);
     assert.equal(divergenciaDeCusto(100, 0), null);
     assert.equal(divergenciaDeCusto(100, null), null);
+  });
+});
+
+describe("compras: nota ligada a um pedido", () => {
+  const pedido = [
+    { produto_id: "a", descricao: "Ração", quantidade: 10, quantidade_recebida: 0, custo_unitario: 4 },
+    { produto_id: "b", descricao: "Coleira", quantidade: 5, quantidade_recebida: 2, custo_unitario: 20 },
+  ];
+  it("nota igual ao pedido não tem divergência", () => {
+    assert.deepEqual(
+      compararNotaComPedido(
+        [
+          { produto_id: "a", descricao: "RACAO NF", quantidade: 10, custo: 4 },
+          { produto_id: "b", descricao: "COLEIRA NF", quantidade: 3, custo: 20.1 },
+        ],
+        pedido,
+      ),
+      [],
+    );
+  });
+  it("avisa quantidade a mais, custo acima, item fora do pedido e o que falta chegar", () => {
+    assert.deepEqual(
+      compararNotaComPedido(
+        [
+          { produto_id: "a", descricao: "RACAO NF", quantidade: 12, custo: 4.5 },
+          { produto_id: "c", descricao: "Brinquedo", quantidade: 1, custo: 9 },
+          { produto_id: null, descricao: "Produto novo", quantidade: 2, custo: 3 },
+        ],
+        pedido,
+      ),
+      [
+        { tipo: "fora_do_pedido", produto: "Produto novo", quantidade: 2 },
+        { tipo: "quantidade_a_mais", produto: "Ração", quantidade: 2 },
+        { tipo: "custo_acima", produto: "Ração", custo_nota: 4.5, custo_pedido: 4 },
+        { tipo: "fora_do_pedido", produto: "Brinquedo", quantidade: 1 },
+        { tipo: "falta_chegar", produto: "Coleira", quantidade: 3 },
+      ],
+    );
   });
 });

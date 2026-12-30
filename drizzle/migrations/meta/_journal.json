@@ -1429,6 +1429,20 @@
       "when": 1798638591633,
       "tag": "0203_seguranca_clinica_cardapio_clientes_inativos",
       "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1798639203656,
+      "tag": "0204_compras_vincular_nota_e_dividir_cotacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1798639251995,
+      "tag": "0205_compras_dividir_cotacao_ordem",
+      "breakpoints": true
     }
   ]
 }

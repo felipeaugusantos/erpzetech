@@ -277,6 +277,34 @@ function Cotacoes() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const [dividirAberto, setDividirAberto] = useState(false);
+  const fornecedoresComPreco = new Set(
+    itensCotados.filter((i) => Number(i.custo_unitario) > 0).map((i) => i.cotacao_id),
+  ).size;
+  const dividir = useMutation({
+    mutationFn: async () => {
+      if (!compraAtual) throw new Error("Escolha a compra");
+      const { data, error } = await supabase.rpc("compra_dividir_por_cotacao", {
+        p_compra_id: compraAtual.id,
+      });
+      if (error) throw error;
+      return (data ?? []) as { numero: number; fornecedor: string | null; total: number }[];
+    },
+    onSuccess: (pedidos) => {
+      toast.success(
+        `${pedidos.length} pedido(s) gerado(s): ${pedidos
+          .map((p) => `nº ${p.numero} (${p.fornecedor ?? "fornecedor"})`)
+          .join(", ")}.`,
+        { duration: 12_000 },
+      );
+      setDividirAberto(false);
+      setCompraId("");
+      void queryClient.invalidateQueries({ queryKey: ["compras-cotacao"] });
+      void queryClient.invalidateQueries({ queryKey: ["compras"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const custoNaProposta = (item: CompraItem, cotacaoId?: string) => {
     if (cotacaoId) {
       const encontrado = itensCotados.find(
@@ -502,7 +530,35 @@ function Cotacoes() {
           </div>
 
           <div className="panel p-4">
-            <h2 className="mb-1 font-display text-lg font-semibold">Preço por produto</h2>
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-lg font-semibold">Preço por produto</h2>
+              {fornecedoresComPreco >= 2 && (
+                <Button variant="outline" size="sm" onClick={() => setDividirAberto(true)}>
+                  Dividir pelo menor preço de cada item
+                </Button>
+              )}
+            </div>
+            <Dialog open={dividirAberto} onOpenChange={setDividirAberto}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Dividir a compra entre os fornecedores</DialogTitle>
+                </DialogHeader>
+                <p className="text-sm text-muted-foreground">
+                  Cada item vai para o fornecedor que respondeu o menor preço. O sistema gera um
+                  pedido de compra para cada fornecedor, já como enviado, e atualiza o custo dos
+                  produtos. Todos os itens precisam ter preço em alguma proposta. Depois de
+                  dividir, a compra sai da cotação.
+                </p>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setDividirAberto(false)}>
+                    Cancelar
+                  </Button>
+                  <Button onClick={() => dividir.mutate()} disabled={dividir.isPending}>
+                    Gerar pedidos
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
             <p className="mb-3 text-xs text-muted-foreground">
               Cada coluna mostra o preço que o fornecedor respondeu na planilha; sem resposta item a
               item, o sistema usa o valor total da proposta.

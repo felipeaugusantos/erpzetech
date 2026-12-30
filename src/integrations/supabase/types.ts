@@ -3048,6 +3048,7 @@ export type Database = {
           numero: number | null
           observacoes: string | null
           origem: string
+          pedido_origem_id: string | null
           previsao_entrega: string | null
           situacao: Database["public"]["Enums"]["compra_situacao"]
           solicitante_id: string | null
@@ -3078,6 +3079,7 @@ export type Database = {
           numero?: number | null
           observacoes?: string | null
           origem?: string
+          pedido_origem_id?: string | null
           previsao_entrega?: string | null
           situacao?: Database["public"]["Enums"]["compra_situacao"]
           solicitante_id?: string | null
@@ -3107,6 +3109,7 @@ export type Database = {
           numero?: number | null
           observacoes?: string | null
           origem?: string
+          pedido_origem_id?: string | null
           previsao_entrega?: string | null
           situacao?: Database["public"]["Enums"]["compra_situacao"]
           solicitante_id?: string | null
@@ -3149,6 +3152,13 @@ export type Database = {
             columns: ["fornecedor_id"]
             isOneToOne: false
             referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compras_pedido_origem_id_fkey"
+            columns: ["pedido_origem_id"]
+            isOneToOne: false
+            referencedRelation: "compras"
             referencedColumns: ["id"]
           },
           {
@@ -19771,9 +19781,17 @@ export type Database = {
         }
         Returns: string
       }
+      compra_dividir_por_cotacao: {
+        Args: { p_compra_id: string }
+        Returns: Json
+      }
       compra_escolher_cotacao: {
         Args: { p_cotacao_id: string }
         Returns: undefined
+      }
+      compra_vincular_nota: {
+        Args: { p_nota_compra_id: string; p_pedido_id: string }
+        Returns: Json
       }
       compra_xml_anexar: {
         Args: { p_compra_id: string; p_xml: string }

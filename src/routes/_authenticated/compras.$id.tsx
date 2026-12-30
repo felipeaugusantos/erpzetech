@@ -197,6 +197,20 @@ function CompraDetalhe() {
     },
   });
 
+  // notas de entrada ligadas a este pedido
+  const { data: notasLigadas = [] } = useQuery({
+    queryKey: ["compra-notas-ligadas", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("compras")
+        .select("id, numero, nfe_numero, total")
+        .eq("pedido_origem_id", id)
+        .order("created_at");
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const { data: cotacoes = [] } = useQuery({
     queryKey: ["compra-cotacoes", id],
     queryFn: async () => {
@@ -662,6 +676,34 @@ function CompraDetalhe() {
           </p>
         </div>
       </div>
+
+      {(notasLigadas.length > 0 || compra.pedido_origem_id) && (
+        <div className="panel mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 p-4 text-sm">
+          {notasLigadas.length > 0 && (
+            <span className="text-muted-foreground">Notas de entrada ligadas a este pedido:</span>
+          )}
+          {notasLigadas.map((n) => (
+            <Link
+              key={n.id}
+              to="/compras/$id"
+              params={{ id: n.id }}
+              className="font-medium text-primary underline"
+            >
+              Compra nº {n.numero}
+              {n.nfe_numero ? ` (NF ${n.nfe_numero})` : ""} · {brl(Number(n.total))}
+            </Link>
+          ))}
+          {compra.pedido_origem_id && (
+            <Link
+              to="/compras/$id"
+              params={{ id: compra.pedido_origem_id }}
+              className="font-medium text-primary underline"
+            >
+              Esta nota atendeu um pedido de compra: abrir o pedido
+            </Link>
+          )}
+        </div>
+      )}
 
       {editavel && (
         <div className="panel mb-5 p-4">
