@@ -606,3 +606,7 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 - [x] Aviso de diferença de custo (5% ou mais) em cada item na entrada da nota, contra o último custo do produto. Regra com teste; aviso não visto na tela com nota real.
 - [x] Vincular a NF-e de entrada a um pedido de compra já emitido: a entrada oferece os pedidos a caminho do mesmo fornecedor, mostra as diferenças antes de confirmar, a nota entra inteira e o pedido recebe a baixa total ou parcial. Rotina testada no banco (sem gravar) e regra com teste; a ligação não foi feita na tela com nota nova para não mexer no estoque real.
 - [x] Dividir a cotação em um pedido por fornecedor com o menor preço de cada item (botão em Cotações). Rotina testada no banco (sem gravar); botão não clicado na tela por falta de cotação com preços de dois fornecedores.
+
+## Sinal do cliente no pedido de venda (30/12)
+- [x] Botão "Receber sinal" no pedido (valor livre ou 30%/50%, à vista, no caixa aberto), resumo com sinal, recebido e saldo, e parcelas/recebimento final cobrando só o que falta. Rotina testada no banco (sem gravar) e tela conferida até antes de confirmar.
+- [ ] Adiantamento a fornecedor (entrada em pedido de compra, abatida na nota): aguarda o usuário pedir.

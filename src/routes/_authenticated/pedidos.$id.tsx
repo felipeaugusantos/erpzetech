@@ -73,6 +73,12 @@ import { PedidoAtendimento } from "@/components/app/PedidoAtendimento";
 import { LotesDoPedido } from "@/components/app/LotesDoPedido";
 import { aplicarLeitura, mensagemLeitura } from "@/lib/leitura-pedido";
 import { planejadoPorItem, saldoItem, validaSaida } from "@/lib/saldo-pedido";
+import {
+  erroDoSinal,
+  resumoFinanceiroPedido,
+  valorDigitado,
+  valorDoAtalhoSinal,
+} from "@/lib/pedido-sinal";
 
 export const Route = createFileRoute("/_authenticated/pedidos/$id")({
   staticData: { sitemap: false },
@@ -319,6 +325,11 @@ function PedidoDetalhe() {
   const [checkoutForma, setCheckoutForma] = useState("dinheiro");
   const [checkoutParcelas, setCheckoutParcelas] = useState("1");
   const [checkoutVencimento, setCheckoutVencimento] = useState(hojeISO());
+  const [sinalOpen, setSinalOpen] = useState(false);
+  const [sinalValor, setSinalValor] = useState("");
+  const [sinalForma, setSinalForma] = useState("pix");
+  // a mesma chave vale para a mesma janela aberta: clique repetido não lança dois sinais
+  const [sinalChave, setSinalChave] = useState("");
   const [viaOpen, setViaOpen] = useState(false);
   const [formato, setFormato] = useState<FormatoDocumento>("a4");
   const { data: session } = useSessionData();
@@ -390,7 +401,7 @@ function PedidoDetalhe() {
       const [contas, doCliente] = await Promise.all([
         supabase
           .from("contas_receber")
-          .select("id, numero, parcela, parcelas, vencimento, valor, valor_recebido, situacao")
+          .select("id, numero, parcela, parcelas, vencimento, valor, valor_recebido, situacao, sinal")
           .eq("pedido_id", id)
           .order("parcela"),
         clienteRel?.id
@@ -410,6 +421,7 @@ function PedidoDetalhe() {
   });
 
   const contasPedido = financeiro?.contas ?? [];
+  const resumoFin = resumoFinanceiroPedido(Number(pedido?.total ?? 0), contasPedido);
   const limiteCliente = Number(clienteRel?.limite_credito ?? 0);
   const usadoCliente = financeiro?.usado ?? 0;
   const disponivelCliente = limiteCliente - usadoCliente;
@@ -420,11 +432,11 @@ function PedidoDetalhe() {
       if (
         formaReceber === "crediario" &&
         limiteCliente > 0 &&
-        Number(pedido?.total ?? 0) > disponivelCliente
+        resumoFin.aParcelar > disponivelCliente
       ) {
         const { error: eAut } = await supabase.rpc("solicitar_autorizacao_credito", {
           p_cliente_id: clienteRel?.id ?? "",
-          p_valor: Number(pedido?.total ?? 0),
+          p_valor: resumoFin.aParcelar,
           p_pedido_id: id,
           p_motivo: "Crediário acima do limite disponível do cliente",
         });
@@ -448,6 +460,34 @@ function PedidoDetalhe() {
       void queryClient.invalidateQueries({ queryKey: ["contas-receber"] });
     },
     onError: (e: Error) => toast.error(e.message),
+  });
+
+  /** Sinal: entrada recebida antes da entrega; as parcelas geradas depois cobrem só o saldo. */
+  const receberSinal = useMutation({
+    mutationFn: async () => {
+      const erro = erroDoSinal(sinalValor, resumoFin.aParcelar, sinalForma);
+      if (erro) throw new Error(erro);
+      const { error } = await supabase.rpc("pedido_receber_sinal", {
+        p_pedido_id: id,
+        p_valor: valorDigitado(sinalValor),
+        p_forma: sinalForma as never,
+        p_chave: sinalChave,
+      });
+      if (error) throw error;
+      return valorDigitado(sinalValor);
+    },
+    onSuccess: (valor) => {
+      toast.success("Sinal recebido", {
+        description: `${brl(valor)} lançados no caixa. Falta receber ${brl(
+          Math.max(0, resumoFin.saldo - valor),
+        )}.`,
+      });
+      setSinalOpen(false);
+      setSinalValor("");
+      void queryClient.invalidateQueries();
+    },
+    onError: (e: Error) =>
+      toast.error("Não foi possível receber o sinal", { description: e.message }),
   });
 
   /** Checkout: recebe o valor, baixa as parcelas abertas ou lança direto no caixa. */
@@ -665,11 +705,27 @@ function PedidoDetalhe() {
                 </Link>
               </Button>
             )}
-            {contasPedido.length === 0 && pedido.situacao !== "cancelado" && (
-              <Button variant="secondary" onClick={() => setContasOpen(true)}>
-                <Wallet className="mr-2 size-4" /> Gerar contas a receber
-              </Button>
-            )}
+            {!resumoFin.temParcelas &&
+              resumoFin.aParcelar > 0 &&
+              pedido.situacao !== "cancelado" && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setSinalValor("");
+                    setSinalChave(crypto.randomUUID());
+                    setSinalOpen(true);
+                  }}
+                >
+                  <Wallet className="mr-2 size-4" /> Receber sinal
+                </Button>
+              )}
+            {!resumoFin.temParcelas &&
+              resumoFin.aParcelar > 0 &&
+              pedido.situacao !== "cancelado" && (
+                <Button variant="secondary" onClick={() => setContasOpen(true)}>
+                  <Wallet className="mr-2 size-4" /> Gerar contas a receber
+                </Button>
+              )}
             {pedido.situacao !== "cancelado" && (
               <Button
                 onClick={() => {
@@ -677,9 +733,7 @@ function PedidoDetalhe() {
                     (s, c) => s + Number(c.valor) - Number(c.valor_recebido),
                     0,
                   );
-                  setCheckoutValor(
-                    String(aberto > 0 ? aberto.toFixed(2) : Number(pedido.total).toFixed(2)),
-                  );
+                  setCheckoutValor(String((aberto > 0 ? aberto : resumoFin.saldo).toFixed(2)));
                   setCheckoutOpen(true);
                 }}
               >
@@ -987,6 +1041,24 @@ function PedidoDetalhe() {
           {contasPedido.length > 0 && (
             <div className="panel p-4">
               <p className="font-display font-semibold">Parcelas a receber</p>
+              <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                <span>
+                  Total do pedido{" "}
+                  <strong className="text-numeric">{brl(Number(pedido.total))}</strong>
+                </span>
+                {resumoFin.sinal > 0 && (
+                  <span>
+                    Sinal recebido{" "}
+                    <strong className="text-numeric">{brl(resumoFin.sinalRecebido)}</strong>
+                  </span>
+                )}
+                <span>
+                  Já recebido <strong className="text-numeric">{brl(resumoFin.recebido)}</strong>
+                </span>
+                <span>
+                  Falta receber <strong className="text-numeric">{brl(resumoFin.saldo)}</strong>
+                </span>
+              </div>
               <div className="mt-3 overflow-x-auto">
                 <Table>
                   <TableHeader>
@@ -1003,7 +1075,7 @@ function PedidoDetalhe() {
                     {contasPedido.map((c) => (
                       <TableRow key={c.id}>
                         <TableCell className="text-numeric">
-                          {c.parcela}/{c.parcelas}
+                          {c.sinal ? "Sinal" : `${c.parcela}/${c.parcelas}`}
                         </TableCell>
                         <TableCell className="text-sm">{dateBR(c.vencimento)}</TableCell>
                         <TableCell className="text-sm">{labelForma(formaReceber)}</TableCell>
@@ -1404,6 +1476,8 @@ function PedidoDetalhe() {
             <DialogTitle>Gerar contas a receber</DialogTitle>
             <DialogDescription>
               Total do pedido: {brl(Number(pedido.total))}
+              {resumoFin.sinal > 0 &&
+                ` · Sinal: ${brl(resumoFin.sinal)} · A parcelar: ${brl(resumoFin.aParcelar)}`}
               {limiteCliente > 0 && ` · Crédito disponível do cliente: ${brl(disponivelCliente)}`}
             </DialogDescription>
           </DialogHeader>
@@ -1463,6 +1537,79 @@ function PedidoDetalhe() {
         </DialogContent>
       </Dialog>
 
+      {/* SINAL / ADIANTAMENTO */}
+      <Dialog open={sinalOpen} onOpenChange={setSinalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Receber sinal</DialogTitle>
+            <DialogDescription>
+              Total do pedido: {brl(Number(pedido.total))}
+              {resumoFin.sinal > 0 && ` · sinal já recebido: ${brl(resumoFin.sinalRecebido)}`}
+              {` · cabe até ${brl(resumoFin.aParcelar)}`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <div>
+              <Label htmlFor="sn-valor">Valor do sinal (R$)</Label>
+              <Input
+                id="sn-valor"
+                inputMode="decimal"
+                value={sinalValor}
+                onChange={(e) => setSinalValor(e.target.value)}
+              />
+              <div className="mt-2 flex flex-wrap gap-2">
+                {[30, 50].map((pct) => (
+                  <Button
+                    key={pct}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      setSinalValor(
+                        valorDoAtalhoSinal(Number(pedido.total), pct, resumoFin.aParcelar)
+                          .toFixed(2)
+                          .replace(".", ","),
+                      )
+                    }
+                  >
+                    {pct}%
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <Label>Forma de pagamento</Label>
+              <Select value={sinalForma} onValueChange={setSinalForma}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {formasPagamento
+                    .filter((f) => f.value !== "crediario" && f.value !== "boleto")
+                    .map((f) => (
+                      <SelectItem key={f.value} value={f.value}>
+                        {f.label}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              O sinal entra no caixa aberto e fica registrado neste pedido. Ao gerar as parcelas ou
+              receber o restante, o sistema cobra só o que falta.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSinalOpen(false)}>
+              Voltar
+            </Button>
+            <Button onClick={() => receberSinal.mutate()} disabled={receberSinal.isPending}>
+              Confirmar sinal
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* CHECKOUT DE PAGAMENTO */}
       <Dialog open={checkoutOpen} onOpenChange={setCheckoutOpen}>
         <DialogContent>
@@ -1470,7 +1617,9 @@ function PedidoDetalhe() {
             <DialogTitle>Receber pagamento</DialogTitle>
             <DialogDescription>
               Total do pedido: {brl(Number(pedido.total))}
-              {contasPedido.length > 0 && " · há parcelas em aberto neste pedido"}
+              {resumoFin.recebido > 0 &&
+                ` · já recebido ${brl(resumoFin.recebido)} · falta ${brl(resumoFin.saldo)}`}
+              {resumoFin.temParcelas && " · há parcelas geradas neste pedido"}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">

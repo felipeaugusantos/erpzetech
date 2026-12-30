@@ -3491,6 +3491,8 @@ export type Database = {
           pedido_id: string | null
           recorrencia_id: string | null
           recorrencia_parcela: number | null
+          sinal: boolean
+          sinal_chave: string | null
           situacao: Database["public"]["Enums"]["conta_situacao"]
           tenant_id: string
           updated_at: string
@@ -3518,6 +3520,8 @@ export type Database = {
           pedido_id?: string | null
           recorrencia_id?: string | null
           recorrencia_parcela?: number | null
+          sinal?: boolean
+          sinal_chave?: string | null
           situacao?: Database["public"]["Enums"]["conta_situacao"]
           tenant_id: string
           updated_at?: string
@@ -3544,6 +3548,8 @@ export type Database = {
           pedido_id?: string | null
           recorrencia_id?: string | null
           recorrencia_parcela?: number | null
+          sinal?: boolean
+          sinal_chave?: string | null
           situacao?: Database["public"]["Enums"]["conta_situacao"]
           tenant_id?: string
           updated_at?: string
@@ -21221,6 +21227,16 @@ export type Database = {
       pedido_item_definir_lote: {
         Args: { p_lote_id: string; p_pedido_item_id: string }
         Returns: undefined
+      }
+      pedido_receber_sinal: {
+        Args: {
+          p_chave?: string
+          p_forma?: Database["public"]["Enums"]["forma_pagamento"]
+          p_observacao?: string
+          p_pedido_id: string
+          p_valor: number
+        }
+        Returns: Json
       }
       pedido_registrar_entrega: {
         Args: {
