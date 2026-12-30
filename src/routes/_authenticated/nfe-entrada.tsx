@@ -145,6 +145,7 @@ function NfeEntrada() {
   // Chamada de importação em andamento: dá para abandonar uma que travou e seguir com outra nota.
   const envio = useRef<AbortController | null>(null);
   const chaveCarregada = useRef<string | null>(null);
+  const pedidoSefaz = useRef(0);
   const [carregandoSefaz, setCarregandoSefaz] = useState(false);
 
   const [lida, setLida] = useState<NfeXmlLida | null>(null);
@@ -302,6 +303,8 @@ function NfeEntrada() {
 
   async function aoEscolherArquivo(file: File) {
     abandonarEnvio();
+    pedidoSefaz.current += 1;
+    setCarregandoSefaz(false);
     try {
       const ehPdf = file.name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf";
       let parsed: NfeXmlLida;
@@ -335,28 +338,27 @@ function NfeEntrada() {
     if (!chave || !cnpj || !prontoParaCasar) return;
     if (chaveCarregada.current === chave) return;
     chaveCarregada.current = chave;
-    let ativo = true;
+    // A busca não é cancelada na limpeza do efeito: ele roda uma vez por chave, e uma limpeza
+    // (remontagem, mudança de dependência) deixaria a tela presa em "Carregando". Só perde a vez
+    // para um pedido mais novo (outro arquivo escolhido ou outra chave).
+    const pedido = ++pedidoSefaz.current;
+    const atual = () => pedidoSefaz.current === pedido;
     setCarregandoSefaz(true);
     void (async () => {
       try {
         const { xml } = await xmlDaSefaz({
           data: { cnpj, ambiente: ambiente ?? "producao", chave },
         });
-        if (!ativo) return;
+        if (!atual()) return;
         const parsed = lerXmlNfe(xml);
         aplicarNotaLida(parsed, xml, `NFe${chave}.xml`);
       } catch (e) {
-        if (!ativo) return;
-        toast.error(
-          e instanceof Error ? e.message : "Não foi possível carregar o XML da Sefaz.",
-        );
+        if (!atual()) return;
+        toast.error(e instanceof Error ? e.message : "Não foi possível carregar o XML da Sefaz.");
       } finally {
-        if (ativo) setCarregandoSefaz(false);
+        if (atual()) setCarregandoSefaz(false);
       }
     })();
-    return () => {
-      ativo = false;
-    };
   }, [search.chave, search.cnpj, search.ambiente, prontoParaCasar]);
 
   const regime =
