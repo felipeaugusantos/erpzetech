@@ -80,7 +80,7 @@ export async function rodarBusca(d: {
   return { novos, bloqueadoAte, mensagem };
 }
 
-export type ResultadoChave = { encontrada: boolean; mensagem: string };
+export type ResultadoChave = { encontrada: boolean; mensagem: string; cStat: string | null };
 
 /** Consulta de uma nota pela chave. Não usa nem altera a numeração (NSU). */
 export async function buscarPelaChave(d: {
@@ -95,6 +95,7 @@ export async function buscarPelaChave(d: {
   if (!(await d.reservar())) {
     return {
       encontrada: false,
+      cStat: null,
       mensagem:
         "A Sefaz permite 20 consultas por chave a cada hora e, quando recusa por excesso, pede 1 hora de espera. Tente mais tarde.",
     };
@@ -103,10 +104,11 @@ export async function buscarPelaChave(d: {
   if (r.cStat === "656") await d.pausar();
   const docs = r.documentos.filter((doc) => doc.chave === d.chave);
   if (!docs.length) {
-    return { encontrada: false, mensagem: `A Sefaz não entregou a nota (${r.cStat}): ${r.motivo}` };
+    const mensagem = `A Sefaz não entregou a nota (${r.cStat}): ${r.motivo}`;
+    return { encontrada: false, cStat: r.cStat, mensagem };
   }
   await d.gravar(docs);
-  return { encontrada: true, mensagem: "Nota recebida da Sefaz." };
+  return { encontrada: true, cStat: r.cStat, mensagem: "Nota recebida da Sefaz." };
 }
 
 /**

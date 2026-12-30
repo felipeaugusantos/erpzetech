@@ -39,7 +39,11 @@ const botaoBuscar = (r: Arvore) =>
     .find((b) => /Buscar/.test([b.props.children].flat(3).join("")))!;
 const esperar = () => act(async () => new Promise((ok) => setTimeout(ok, 20)));
 
-async function montar(parcial: Omit<FonteSefaz, "xml"> & Partial<FonteSefaz>, podeBuscar = true) {
+async function montar(
+  parcial: Omit<FonteSefaz, "xml"> & Partial<FonteSefaz>,
+  podeBuscar = true,
+  cienciaPorChave?: (chave: string) => void,
+) {
   const fonte: FonteSefaz = { xml: async () => "<nfeProc/>", ...parcial };
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   let r!: Arvore;
@@ -50,6 +54,7 @@ async function montar(parcial: Omit<FonteSefaz, "xml"> & Partial<FonteSefaz>, po
           chave="c1"
           fonte={fonte}
           podeBuscar={podeBuscar}
+          cienciaPorChave={cienciaPorChave}
           acoes={(n) => (
             <span>{`acoes-${n.emitente}${n.manifestacao ? "-ja-" + n.manifestacao : ""}`}</span>
           )}
@@ -192,4 +197,34 @@ it("busca pela chave colada com espaços e mostra a resposta quando a Sefaz não
 it("quem não pode buscar não vê o campo da chave", async () => {
   const r = await montar({ listar: async () => lista(), buscar: vi.fn() }, false);
   expect(r.root.findAll((n) => n.type === "input")).toHaveLength(0);
+});
+
+it("no 137 oferece dar ciência na chave digitada; em outra recusa não", async () => {
+  for (const [cStat, oferece] of [
+    ["137", true],
+    ["656", false],
+  ] as const) {
+    const ciencia = vi.fn();
+    const porChave = vi.fn(async () => ({ encontrada: false, mensagem: "recusa", cStat }));
+    const r = await montar(
+      { listar: async () => lista(), buscar: vi.fn(), porChave },
+      true,
+      ciencia,
+    );
+    await act(async () =>
+      r.root.find((n) => n.type === "input").props.onChange({ target: { value: "1".repeat(44) } }),
+    );
+    await act(async () =>
+      r.root.find((n) => n.type === "form").props.onSubmit({ preventDefault: () => {} }),
+    );
+    await esperar();
+    const botao = r.root
+      .findAll((n) => n.type === "button")
+      .find((b) => [b.props.children].flat(3).join("").includes("ciência"));
+    expect(Boolean(botao)).toBe(oferece);
+    if (botao) {
+      await act(async () => botao.props.onClick());
+      expect(ciencia).toHaveBeenCalledWith("1".repeat(44));
+    }
+  }
 });
