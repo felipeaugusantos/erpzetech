@@ -2,8 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/lib/auth-sem-contador";
 import {
-  contatoAlteradoPeloRemetente,
-  ESPERA_CONTATO_ALTERADO_H,
+  esperaContatoAlterado,
   MAX_CAMPANHA,
   MAX_CAMPANHA_DIA,
   textoCampanha,
@@ -90,10 +89,11 @@ export const campanhaEnviar = createServerFn({ method: "POST" })
     const c = cliente.data;
     if (!c || !c.ativo || c.deleted_at) throw new Error("Tutor não encontrado.");
     if (!c.aceita_mensagens) throw new Error("Este tutor não aceita receber mensagens.");
-    // o número vem do cadastro, que a equipe edita: quem acabou de trocá-lo não envia para ele
-    if (contatoAlteradoPeloRemetente(c.contato_alterado_em, c.contato_alterado_por, context.userId))
+    // o número vem do cadastro, que a equipe edita: telefone recém-trocado não recebe campanha
+    const falta = esperaContatoAlterado(c.contato_alterado_em, c.contato_alterado_por, context.userId);
+    if (falta > 0)
       throw new Error(
-        `Você alterou o telefone deste tutor há menos de ${ESPERA_CONTATO_ALTERADO_H} horas. Aguarde ou peça a outra pessoa da equipe para enviar.`,
+        `O telefone deste tutor foi alterado há pouco tempo. Campanhas para ele ficam liberadas em ${falta} hora(s).`,
       );
     // só tutor com paciente já atendido na clínica: impede usar um cadastro recém-criado para mandar a qualquer número
     const atendido = await db

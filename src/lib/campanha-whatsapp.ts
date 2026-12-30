@@ -40,21 +40,27 @@ export function validarCampanha(modelo: string, quantidade: number): string | nu
   return null;
 }
 
-/** Espera depois de trocar o telefone de um tutor antes de quem trocou poder mandar campanha para ele. */
+/** Espera depois de qualquer troca do telefone de um tutor antes de ele receber campanha. */
 export const ESPERA_CONTATO_ALTERADO_H = 24;
+/** Espera maior quando quem envia é a mesma pessoa que trocou o telefone. */
+export const ESPERA_CONTATO_REMETENTE_H = 24 * 7;
 
 /**
- * Quem acabou de trocar o telefone do tutor não manda campanha para esse número:
+ * Horas que ainda faltam para o tutor poder receber campanha deste remetente (0 = liberado).
+ * Telefone recém-trocado não recebe campanha de ninguém; quem trocou espera mais:
  * impede usar o cadastro para disparar mensagem a um número escolhido por quem envia.
  */
-export function contatoAlteradoPeloRemetente(
+export function esperaContatoAlterado(
   alteradoEm: string | null | undefined,
   alteradoPor: string | null | undefined,
   remetente: string,
   agora: Date = new Date(),
-): boolean {
-  if (!alteradoEm || !alteradoPor || alteradoPor !== remetente) return false;
+): number {
+  if (!alteradoEm) return 0;
   const quando = new Date(alteradoEm).getTime();
-  if (Number.isNaN(quando)) return false;
-  return agora.getTime() - quando < ESPERA_CONTATO_ALTERADO_H * 3600 * 1000;
+  if (Number.isNaN(quando)) return 0;
+  const espera =
+    alteradoPor && alteradoPor === remetente ? ESPERA_CONTATO_REMETENTE_H : ESPERA_CONTATO_ALTERADO_H;
+  const falta = espera - (agora.getTime() - quando) / 3600000;
+  return falta > 0 ? Math.ceil(falta) : 0;
 }

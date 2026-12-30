@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/lib/auth-sem-contador";
-import { entradaTesteWhatsApp, textoTesteWhatsApp } from "./whatsapp-teste";
+import { entradaTesteWhatsApp, limiteTesteWhatsApp, textoTesteWhatsApp } from "./whatsapp-teste";
 import { telefoneWhatsApp } from "./contato-pet.ts";
 import { exigirAcessoTesteWhatsApp } from "./whatsapp-teste-acesso";
 
@@ -80,6 +80,18 @@ export const whatsappTeste = createServerFn({ method: "POST" })
       .maybeSingle();
     if (existente.error) throw new Error("Não foi possível conferir o teste anterior.");
     if (existente.data) return { texto, situacao: existente.data.situacao };
+    // o telefone do cadastro é editado pela própria pessoa: teto diário e poucos números diferentes
+    const desde = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+    const anteriores = await supabaseAdmin
+      .from("clinica_wa_testes")
+      .select("numero,created_at")
+      .eq("tenant_id", tenantId)
+      .eq("criado_por", context.userId)
+      .gte("created_at", desde)
+      .limit(1000);
+    if (anteriores.error) throw new Error("Não foi possível conferir os testes anteriores.");
+    const limite = limiteTesteWhatsApp(anteriores.data ?? [], proprio);
+    if (limite) throw new Error(limite);
     const reserva = await supabaseAdmin.from("clinica_wa_testes").insert({
       id: data.envio.id,
       tenant_id: tenantId,

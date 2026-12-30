@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  contatoAlteradoPeloRemetente,
+  esperaContatoAlterado,
   MAX_CAMPANHA,
   nomesPets,
   textoCampanha,
@@ -31,13 +31,17 @@ describe("campanha de WhatsApp", () => {
 
 describe("campanha: telefone do tutor recém-alterado", () => {
   const agora = new Date("2027-01-10T12:00:00Z");
-  it("quem trocou o telefone há menos de 24 horas não envia para esse tutor", () => {
-    assert.equal(contatoAlteradoPeloRemetente("2027-01-10T09:00:00Z", "eu", "eu", agora), true);
-    assert.equal(contatoAlteradoPeloRemetente("2027-01-09T12:00:01Z", "eu", "eu", agora), true);
+  it("telefone trocado há menos de 24 horas não recebe campanha de ninguém", () => {
+    assert.equal(esperaContatoAlterado("2027-01-10T09:00:00Z", "outra", "eu", agora), 21);
+    assert.equal(esperaContatoAlterado("2027-01-10T09:00:00Z", null, "eu", agora), 21);
   });
-  it("libera depois de 24 horas, quando outra pessoa trocou ou quando não há registro", () => {
-    assert.equal(contatoAlteradoPeloRemetente("2027-01-09T12:00:00Z", "eu", "eu", agora), false);
-    assert.equal(contatoAlteradoPeloRemetente("2027-01-10T09:00:00Z", "outra", "eu", agora), false);
-    assert.equal(contatoAlteradoPeloRemetente(null, null, "eu", agora), false);
+  it("quem trocou o telefone espera 7 dias para enviar a esse tutor", () => {
+    assert.equal(esperaContatoAlterado("2027-01-09T12:00:00Z", "eu", "eu", agora), 144);
+    assert.equal(esperaContatoAlterado("2027-01-03T12:00:01Z", "eu", "eu", agora), 1);
+    assert.equal(esperaContatoAlterado("2027-01-03T12:00:00Z", "eu", "eu", agora), 0);
+  });
+  it("libera depois de 24 horas quando outra pessoa trocou e quando não há registro", () => {
+    assert.equal(esperaContatoAlterado("2027-01-09T12:00:00Z", "outra", "eu", agora), 0);
+    assert.equal(esperaContatoAlterado(null, null, "eu", agora), 0);
   });
 });
