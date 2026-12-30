@@ -1,13 +1,29 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, PackageCheck, Plus, Printer, Search, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Mail,
+  MessageCircle,
+  PackageCheck,
+  Plus,
+  Printer,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useSessionData } from "@/hooks/useSessionData";
 import { brl, dateBR, dateTimeBR, num } from "@/lib/format";
 import { CONSULTAS_APOS_RECEBIMENTO } from "@/lib/compras-depositos";
+import {
+  diasDeAtraso,
+  linkEmailFornecedor,
+  linkWhatsAppFornecedor,
+  textoPedidoFornecedor,
+  ultimasCompras,
+} from "@/lib/compras-apoio";
 import {
   corCompra,
   divergencias,
@@ -122,7 +138,7 @@ function CompraDetalhe() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("compras")
-        .select("*, fornecedores(razao_social), depositos(nome)")
+        .select("*, fornecedores(razao_social, whatsapp, telefone, email), depositos(nome)")
         .eq("id", id)
         .maybeSingle();
       if (error) throw error;
@@ -140,6 +156,44 @@ function CompraDetalhe() {
         .order("created_at");
       if (error) throw error;
       return data;
+    },
+  });
+
+  // último preço pago por produto, em recebimentos de outras compras
+  const idsDosProdutos = itens
+    .map((i) => i.produto_id)
+    .filter((x): x is string => Boolean(x))
+    .sort();
+  const { data: ultimas = {} } = useQuery({
+    queryKey: ["compra-ultimos-precos", id, idsDosProdutos.join(",")],
+    enabled: idsDosProdutos.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("compra_recebimento_itens")
+        .select(
+          "produto_id, custo_unitario, compra_recebimentos(data_recebimento, compra_id, compras(fornecedores(razao_social)))",
+        )
+        .in("produto_id", idsDosProdutos)
+        .order("created_at", { ascending: false })
+        .limit(1000);
+      if (error) throw error;
+      return ultimasCompras(
+        (data ?? []).map((l) => {
+          const rec = l.compra_recebimentos as {
+            data_recebimento: string | null;
+            compra_id: string | null;
+            compras: { fornecedores: { razao_social: string } | null } | null;
+          } | null;
+          return {
+            produto_id: l.produto_id,
+            custo_unitario: l.custo_unitario,
+            data: rec?.data_recebimento ?? null,
+            compra_id: rec?.compra_id ?? null,
+            fornecedor: rec?.compras?.fornecedores?.razao_social ?? null,
+          };
+        }),
+        id,
+      );
     },
   });
 
@@ -436,6 +490,57 @@ function CompraDetalhe() {
     );
 
   const proximas = proximasCompra(compra.situacao).filter((s) => s !== "cancelado");
+  const fornecedorDaCompra = compra.fornecedores as {
+    razao_social: string;
+    whatsapp: string | null;
+    telefone: string | null;
+    email: string | null;
+  } | null;
+  const atraso = diasDeAtraso(compra.situacao, compra.previsao_entrega, hojeISO());
+  const empresaNome =
+    session?.empresa?.nome_fantasia || session?.empresa?.razao_social || "nossa empresa";
+  const textoPedido = textoPedidoFornecedor({
+    numero: compra.numero ?? "",
+    empresa: empresaNome,
+    fornecedor: fornecedorDaCompra?.razao_social ?? null,
+    itens: itens.map((i) => {
+      const prod = i.produtos as {
+        codigo_interno: string;
+        descricao: string;
+        unidade: string;
+        unidade_compra: string | null;
+        fator_conversao: number | null;
+      } | null;
+      const f =
+        compraEmUnidadeFornecedor && prod?.unidade_compra && Number(prod.fator_conversao) > 1
+          ? Number(prod.fator_conversao)
+          : 1;
+      return {
+        codigo: prod?.codigo_interno ?? null,
+        descricao: prod?.descricao ?? "Produto",
+        quantidade: num(Math.round((Number(i.quantidade) / f) * 1000) / 1000, 3),
+        unidade: (f > 1 ? prod?.unidade_compra : (i.unidade ?? prod?.unidade)) ?? null,
+        custo: brl(Math.round(Number(i.custo_unitario) * f * 10000) / 10000),
+      };
+    }),
+    total: brl(Number(compra.total)),
+    condicao: compra.condicao_pagamento,
+    previsao: compra.previsao_entrega ? dateBR(compra.previsao_entrega) : null,
+    observacoes: compra.observacoes,
+  });
+  const linkZap = linkWhatsAppFornecedor(
+    fornecedorDaCompra?.whatsapp || fornecedorDaCompra?.telefone,
+    textoPedido,
+  );
+  const linkMail = linkEmailFornecedor(
+    fornecedorDaCompra?.email,
+    `Pedido de compra nº ${compra.numero} - ${empresaNome}`,
+    textoPedido,
+  );
+  const podeEnviarAoFornecedor =
+    ["aprovado", "pedido_enviado", "parcialmente_recebido"].includes(compra.situacao) &&
+    itens.length > 0 &&
+    Boolean(compra.fornecedor_id);
 
   return (
     <div>
@@ -469,6 +574,38 @@ function CompraDetalhe() {
             {["recebido", "parcialmente_recebido"].includes(compra.situacao) && (
               <DevolucaoCompra compraId={id} itens={itens as never} temChave={!!compra.nfe_chave} />
             )}
+            {podeEnviarAoFornecedor &&
+              (linkZap ? (
+                <Button variant="outline" asChild>
+                  <a href={linkZap} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle className="size-4" /> Enviar por WhatsApp
+                  </a>
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    toast.error("Cadastre o WhatsApp ou telefone com DDD deste fornecedor.")
+                  }
+                >
+                  <MessageCircle className="size-4" /> Enviar por WhatsApp
+                </Button>
+              ))}
+            {podeEnviarAoFornecedor &&
+              (linkMail ? (
+                <Button variant="outline" asChild>
+                  <a href={linkMail}>
+                    <Mail className="size-4" /> Enviar por e-mail
+                  </a>
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() => toast.error("Cadastre o e-mail deste fornecedor.")}
+                >
+                  <Mail className="size-4" /> Enviar por e-mail
+                </Button>
+              ))}
             {podeReceber(compra.situacao) && (
               <Button variant="outline" onClick={abrirRecebimento}>
                 <PackageCheck className="size-4" /> Registrar recebimento
@@ -507,6 +644,11 @@ function CompraDetalhe() {
           <span className="text-sm text-muted-foreground">
             Previsão: {dateBR(compra.previsao_entrega)}
           </span>
+          {atraso > 0 && (
+            <Badge className="bg-destructive/15 text-destructive">
+              Entrega atrasada há {atraso} dia(s)
+            </Badge>
+          )}
           {compra.condicao_pagamento && (
             <span className="text-sm text-muted-foreground">
               Pagamento: {compra.condicao_pagamento}
@@ -634,6 +776,16 @@ function CompraDetalhe() {
                         {f > 1 && (
                           <p className="text-xs text-muted-foreground">
                             Entra no estoque: {num(Number(i.quantidade), 3)} {prod?.unidade}
+                          </p>
+                        )}
+                        {i.produto_id && ultimas[i.produto_id] && (
+                          <p className="text-xs text-muted-foreground">
+                            Última compra: {brl((ultimas[i.produto_id]?.custo ?? 0) * f)}
+                            {f > 1 ? `/${prod?.unidade_compra}` : ""} em{" "}
+                            {dateBR(ultimas[i.produto_id]?.data)}
+                            {ultimas[i.produto_id]?.fornecedor
+                              ? ` (${ultimas[i.produto_id]?.fornecedor})`
+                              : ""}
                           </p>
                         )}
                       </TableCell>

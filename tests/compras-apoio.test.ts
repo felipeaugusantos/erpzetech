@@ -1,0 +1,87 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import {
+  diasDeAtraso,
+  divergenciaDeCusto,
+  linkEmailFornecedor,
+  linkWhatsAppFornecedor,
+  textoPedidoFornecedor,
+  ultimasCompras,
+} from "../src/lib/compras-apoio.ts";
+
+describe("compras: pedido atrasado", () => {
+  it("conta os dias depois da previsão só em pedido a caminho", () => {
+    assert.equal(diasDeAtraso("pedido_enviado", "2027-01-05", "2027-01-08"), 3);
+    assert.equal(diasDeAtraso("aprovado", "2027-01-05", "2027-01-06"), 1);
+    assert.equal(diasDeAtraso("parcialmente_recebido", "2027-01-05", "2027-01-10"), 5);
+  });
+  it("não marca atraso no dia da previsão, sem previsão ou em pedido encerrado ou em rascunho", () => {
+    assert.equal(diasDeAtraso("pedido_enviado", "2027-01-05", "2027-01-05"), 0);
+    assert.equal(diasDeAtraso("pedido_enviado", null, "2027-01-08"), 0);
+    assert.equal(diasDeAtraso("recebido", "2027-01-05", "2027-01-08"), 0);
+    assert.equal(diasDeAtraso("cancelado", "2027-01-05", "2027-01-08"), 0);
+    assert.equal(diasDeAtraso("rascunho", "2027-01-05", "2027-01-08"), 0);
+  });
+});
+
+describe("compras: pedido para o fornecedor", () => {
+  const texto = textoPedidoFornecedor({
+    numero: 42,
+    empresa: "Loja Zé",
+    fornecedor: "Atacado Sul",
+    itens: [
+      { codigo: "P1", descricao: "Ração 15kg", quantidade: "10", unidade: "UN", custo: "R$ 120,00" },
+      { descricao: "Coleira", quantidade: "5" },
+    ],
+    total: "R$ 1.300,00",
+    condicao: "28 dias",
+    previsao: "05/01/2027",
+  });
+  it("traz número, itens com quantidade, pagamento e entrega", () => {
+    assert.match(texto, /pedido de compra nº 42 da Loja Zé/);
+    assert.match(texto, /1\. P1 - Ração 15kg: 10 UN \(R\$ 120,00 cada\)/);
+    assert.match(texto, /2\. Coleira: 5/);
+    assert.match(texto, /Pagamento: 28 dias/);
+    assert.match(texto, /Entrega prevista: 05\/01\/2027/);
+  });
+  it("só monta link com telefone com DDD ou e-mail válido", () => {
+    assert.equal(linkWhatsAppFornecedor("(16) 98854-7561", "oi"), "https://wa.me/5516988547561?text=oi");
+    assert.equal(linkWhatsAppFornecedor("8854-7561", "oi"), null);
+    assert.equal(linkWhatsAppFornecedor(null, "oi"), null);
+    assert.equal(
+      linkEmailFornecedor("vendas@sul.com.br", "Pedido 42", "a b"),
+      "mailto:vendas@sul.com.br?subject=Pedido%2042&body=a%20b",
+    );
+    assert.equal(linkEmailFornecedor("sem-arroba", "x", "y"), null);
+  });
+});
+
+describe("compras: último preço pago", () => {
+  it("pega o recebimento mais recente de cada produto e ignora a compra aberta", () => {
+    const r = ultimasCompras(
+      [
+        { produto_id: "a", custo_unitario: 40, data: "2026-11-01", compra_id: "c1", fornecedor: "X" },
+        { produto_id: "a", custo_unitario: 42.5, data: "2026-11-15", compra_id: "c2", fornecedor: "Y" },
+        { produto_id: "a", custo_unitario: 50, data: "2026-12-01", compra_id: "atual", fornecedor: "Z" },
+        { produto_id: "b", custo_unitario: 0, data: "2026-12-01", compra_id: "c3", fornecedor: "X" },
+      ],
+      "atual",
+    );
+    assert.deepEqual(r["a"], { custo: 42.5, data: "2026-11-15", fornecedor: "Y" });
+    assert.equal(r["b"], undefined);
+  });
+});
+
+describe("compras: divergência de custo na entrada", () => {
+  it("avisa a partir de 5% de diferença, para cima ou para baixo", () => {
+    assert.deepEqual(divergenciaDeCusto(105, 100), { sentido: "acima", percentual: 5 });
+    assert.deepEqual(divergenciaDeCusto(112.5, 100), { sentido: "acima", percentual: 12.5 });
+    assert.deepEqual(divergenciaDeCusto(90, 100), { sentido: "abaixo", percentual: 10 });
+  });
+  it("não avisa abaixo de 5% nem sem custo anterior", () => {
+    assert.equal(divergenciaDeCusto(104.9, 100), null);
+    assert.equal(divergenciaDeCusto(96, 100), null);
+    assert.equal(divergenciaDeCusto(100, 0), null);
+    assert.equal(divergenciaDeCusto(100, null), null);
+  });
+});

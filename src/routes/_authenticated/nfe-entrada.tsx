@@ -28,6 +28,7 @@ import { guardarXmlDeEntrada } from "@/lib/compra-xml";
 import { contabilAnexarXml } from "@/lib/contabil.functions";
 import { xmlDaSefaz } from "@/lib/distribuicao.functions";
 import { custosEntrada, impostosRecuperaveis, lerXmlNfe, type NfeXmlLida } from "@/lib/nfe-xml";
+import { divergenciaDeCusto } from "@/lib/compras-apoio";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -96,6 +97,7 @@ type ProdutoOpcao = {
   unidade_compra: string | null;
   fator_conversao: number;
   ncm: string | null;
+  custo: number | null;
 };
 
 const NOVO = "__novo__";
@@ -198,7 +200,7 @@ function NfeEntrada() {
       const { data, error } = await supabase
         .from("produtos")
         .select(
-          "id, codigo_interno, codigo_barras, descricao, unidade, unidade_compra, fator_conversao, ncm",
+          "id, codigo_interno, codigo_barras, descricao, unidade, unidade_compra, fator_conversao, ncm, custo",
         )
         .eq("ativo", true)
         .is("deleted_at", null)
@@ -830,6 +832,14 @@ function NfeEntrada() {
                 {lida.itens.map((item, idx) => {
                   const custo = custos[idx];
                   const escolha = mapa[item.seq] ?? NOVO;
+                  const custoAnterior =
+                    escolha === NOVO
+                      ? null
+                      : ((produtos ?? []).find((p) => p.id === escolha)?.custo ?? null);
+                  const diferenca = divergenciaDeCusto(
+                    conferenciaAtiva ? custosReais.nota[idx] : custo?.custo_unitario,
+                    custoAnterior,
+                  );
                   return (
                     <TableRow key={item.seq}>
                       <TableCell>
@@ -981,6 +991,18 @@ function NfeEntrada() {
                               total {brl(custo.composicao.total)}
                             </p>
                           )
+                        )}
+                        {diferenca && (
+                          <p
+                            className={
+                              diferenca.sentido === "acima"
+                                ? "mt-1 rounded bg-warning/20 px-1.5 py-0.5 text-xs font-medium text-warning-foreground"
+                                : "mt-1 text-xs font-normal text-success"
+                            }
+                          >
+                            {num(diferenca.percentual, 1)}% {diferenca.sentido} do último custo (
+                            {brl(custoAnterior)})
+                          </p>
                         )}
                       </TableCell>
                     </TableRow>

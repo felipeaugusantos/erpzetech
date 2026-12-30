@@ -598,3 +598,11 @@ Caminhos lidos: prontuário, atendimento (já tem volta), carteirinha (já tem v
 - [x] Manter a marca EZRA ERP na página inicial e no app instalável, conforme escolha do usuário; preferência registrada, sem renomear o site.
 - [x] Sitemap automático com início, funcionalidades, contato, termos e privacidade; áreas internas excluídas por ancestral, portais/acessos/endpoints fora. Três testes passaram; sitemap e robots conferidos no servidor atualizado, cinco páginas respondem 200; sem datas de alteração inventadas. Publicação não realizada nesta tarefa.
 - [x] Correção do aviso de sitemap registrada após conferir a resposta; aguarda reavaliação do scanner.
+
+## Melhorias no módulo de Compras (30/12)
+- [x] Pedidos com entrega atrasada: aba "Atrasadas", cartão "Entrega atrasada" e aviso no pedido. Tela conferida.
+- [x] Envio do pedido ao fornecedor por WhatsApp e e-mail (abre a conversa ou o e-mail com o texto pronto; nada sai sozinho). Texto e links com teste; botões não conferidos na tela por falta de pedido aprovado.
+- [x] Último preço pago em cada item do pedido. Tela conferida.
+- [x] Aviso de diferença de custo (5% ou mais) em cada item na entrada da nota, contra o último custo do produto. Regra com teste; aviso não visto na tela com nota real.
+- [ ] Vincular a NF-e de entrada a um pedido de compra já emitido (baixa total ou parcial do pedido e aviso de preço acima do combinado): muda a rotina que dá entrada no estoque; depende de o usuário confirmar como tratar item fora do pedido e quantidade a mais.
+- [ ] Dividir a cotação em um pedido por fornecedor com o menor preço de cada item: a tela de Cotações já mostra o menor preço por produto; falta gerar os pedidos separados. Depende de o usuário confirmar.

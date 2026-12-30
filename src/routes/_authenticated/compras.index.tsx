@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSessionData } from "@/hooks/useSessionData";
 import { brl, dateBR } from "@/lib/format";
-import { corCompra, labelCompra, situacoesCompra } from "@/lib/financeiro";
+import { corCompra, hojeISO, labelCompra, situacoesCompra } from "@/lib/financeiro";
+import { diasDeAtraso } from "@/lib/compras-apoio";
 import { depositoDaCompra } from "@/lib/compras-depositos";
 import { PageHeader, EmptyState, StatCard } from "@/components/app/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -125,16 +126,19 @@ function Compras() {
     [depositos, depositoFiltro],
   );
 
+  const hoje = hojeISO();
   const lista = useMemo(() => {
     const t = busca.trim().toLowerCase();
     return compras.filter((c) => {
       if (depositoFiltro && c.deposito_id !== depositoFiltro) return false;
-      if (filtro !== "todos" && c.situacao !== filtro) return false;
+      if (filtro === "atrasadas") {
+        if (diasDeAtraso(c.situacao, c.previsao_entrega, hoje) === 0) return false;
+      } else if (filtro !== "todos" && c.situacao !== filtro) return false;
       if (!t) return true;
       const forn = (c.fornecedores as { razao_social: string } | null)?.razao_social ?? "";
       return `${c.numero} ${forn}`.toLowerCase().includes(t);
     });
-  }, [compras, filtro, busca, depositoFiltro]);
+  }, [compras, filtro, busca, depositoFiltro, hoje]);
 
   const comprasDoDeposito = compras.filter(
     (c) => !depositoFiltro || c.deposito_id === depositoFiltro,
@@ -147,6 +151,9 @@ function Compras() {
   );
   const aguardando = comprasDoDeposito.filter((c) =>
     ["aprovado", "pedido_enviado", "parcialmente_recebido"].includes(c.situacao),
+  );
+  const atrasadas = comprasDoDeposito.filter(
+    (c) => diasDeAtraso(c.situacao, c.previsao_entrega, hoje) > 0,
   );
   const recebidasMes = comprasDoDeposito.filter(
     (c) =>
@@ -254,9 +261,14 @@ function Compras() {
         }
       />
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Compras em aberto" value={String(abertas.length)} icon={ShoppingCart} />
         <StatCard label="Aguardando recebimento" value={String(aguardando.length)} tone="warning" />
+        <StatCard
+          label="Entrega atrasada"
+          value={String(atrasadas.length)}
+          tone={atrasadas.length > 0 ? "warning" : "success"}
+        />
         <StatCard label="Recebidas no mês" value={String(recebidasMes.length)} tone="success" />
         <StatCard
           label="Valor em aberto"
@@ -287,6 +299,9 @@ function Compras() {
         <Tabs value={filtro} onValueChange={setFiltro}>
           <TabsList className="flex-wrap">
             <TabsTrigger value="todos">Todas</TabsTrigger>
+            <TabsTrigger value="atrasadas">
+              Atrasadas{atrasadas.length > 0 ? ` (${atrasadas.length})` : ""}
+            </TabsTrigger>
             {situacoesCompra.map((s) => (
               <TabsTrigger key={s.value} value={s.value}>
                 {s.label}
@@ -349,7 +364,14 @@ function Compras() {
                   <TableCell className="text-sm">
                     {(c.depositos as { nome: string } | null)?.nome ?? "—"}
                   </TableCell>
-                  <TableCell className="text-sm">{dateBR(c.previsao_entrega)}</TableCell>
+                  <TableCell className="text-sm">
+                    {dateBR(c.previsao_entrega)}
+                    {diasDeAtraso(c.situacao, c.previsao_entrega, hoje) > 0 && (
+                      <p className="text-xs font-medium text-destructive">
+                        Atrasada há {diasDeAtraso(c.situacao, c.previsao_entrega, hoje)} dia(s)
+                      </p>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <Badge className={corCompra(c.situacao)}>{labelCompra(c.situacao)}</Badge>
                   </TableCell>
